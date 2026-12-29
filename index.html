@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23111827%27/%3E%3Ctext x=%2716%27 y=%2722%27 text-anchor=%27middle%27 font-size=%2718%27 fill=%27%23f59e0b%27 font-family=%27sans-serif%27 font-weight=%27bold%27%3ESC%3C/text%3E%3C/svg%3E">
 <title>Star Citizen Alpha 5.0 — Loot, Mining &amp; Wikelo Guide</title>
 <style>
 
@@ -300,6 +301,8 @@ tr.item-row{display:table-row !important;cursor:pointer}
 tr.item-row:hover{background:#161b22}
 tr.item-row.open{background:#1b2636}
 .chev{display:inline-block;width:14px;color:#8b949e;margin-right:3px}
+.tab-pill{display:inline-block;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:600;background:#1c2536;color:#93c5fd;border:1px solid #2b3a55;white-space:nowrap}
+.cross-banner{font-size:12.5px;color:#93c5fd;margin:0 0 8px;padding:6px 10px;background:#131b2b;border:1px solid #253450;border-radius:6px}
 </style>
 </head>
 <body>
@@ -336,7 +339,7 @@ tr.item-row.open{background:#1b2636}
 
   <div class="tabs" id="loot-tabs"></div>
   <div class="bar" id="loot-filter-bar">
-    <input id="q" type="search" placeholder="Search loot items…">
+    <input id="q" type="search" placeholder="Search all loot (medals, drugs…)">
     <span class="chip" data-f="sys" data-v="Nyx"><span class="sys Nyx">Nyx</span></span>
     <span class="chip" data-f="sys" data-v="Pyro"><span class="sys Pyro">Pyro</span></span>
     <span class="chip" data-f="sys" data-v="Stanton"><span class="sys Stanton">Stanton</span></span>
@@ -347,6 +350,8 @@ tr.item-row.open{background:#1b2636}
     <span class="chip" data-f="rar" data-v="rare" style="color:var(--rare)">Rare</span>
     <span class="chip" data-f="ver" data-v="Sell">Sell</span>
     <span class="chip" data-f="ver" data-v="Keep">Keep</span>
+    <span class="chip" data-f="ver" data-v="Use">Use</span>
+    <span class="chip" data-f="ver" data-v="Trash">Trash</span>
   </div>
   <div id="loot-view" class="loot-view"></div>
 
@@ -377,7 +382,7 @@ tr.item-row.open{background:#1b2636}
   <div class="sub">Alpha 5.0 (<code>5.0.0-LIVE.13486822</code>) · All 38 Ship, ROC &amp; Hand Ores/Gems + All 53 Mining Lasers, Modules &amp; Gadgets</div>
   <div class="note">
     <b>How 5.0 rock difficulty works:</b> Crack difficulty comes from the rock's <b>Mass (kg)</b>, <b>Resistance (%)</b>, and <b>Instability</b> — AND in 5.0.0-LIVE game files, <b>every mineral carries its own exact Resistance % and Instability modifier</b> (shown in each ore's drop-down).<br>
-    <b>Quantainium &amp; Wikelo:</b> Volatile (0.07/s decay in game files; ~15 min timer before detonation). Wikelo trades <b>24 SCU refined Quantainium = 1 Polaris Bit</b> (Idris-P needs 50 Bits = <b>1,200 SCU</b>).<br>
+    <b>Quantainium &amp; Wikelo:</b> Volatile (0.07/s decay in 5.0 game files; ~15 min timer is a community report, unverified for 5.0). Wikelo trades <b>24 SCU refined Quantainium (Commodity) = 1 Polaris Bit</b> (verified: 5.0 mission data; Idris-P needs 50 Bits = <b>1,200 SCU</b>).<br>
     <b>Quality:</b> Keep <b>Q700+</b> for Stileron, Ouratite, Titanium &amp; Riccite (Metamaterials #146/#152) and <b>Q600+</b> for Savrilium (#173).
   </div>
 
@@ -561,7 +566,7 @@ tr.item-row.open{background:#1b2636}
     <thead><tr><th>Metamaterial</th><th>Verified 5.0 LIVE Ingredients</th><th>Unlocks From Contracts</th><th>Notes</th></tr></thead>
     <tbody>
       <tr><td><strong><a href="#item-metamaterial-test-146">Metamaterial Test #146</a></strong></td><td>1 SCU <a href="#item-stileron">Stileron</a> (min Q700) + 1 SCU <a href="#item-ouratite">Ouratite</a> (min Q700)</td><td>Clipper Fight Now, Ironclad Work Harder, Starlite Shine Brighter</td><td>Mine high-quality ore; Q0 shop ore will not meet Q700.</td></tr>
-      <tr><td><strong><a href="#item-metamaterial-test-152">Metamaterial Test #152</a></strong></td><td>6 SCU <a href="#item-titanium">Titanium</a> (min Q700) + 2 SCU <a href="#item-riccite">Riccite</a> (min Q700) + 4× <a href="#item-yormandi-eye">Yormandi Eye</a></td><td>Extra Special Wolf, Ironclad Fight Better, Starlite Shine Brighter</td><td>Mine Q700+ Titanium/Riccite + Onyx Site B Yormandi boss.</td></tr>
+      <tr><td><strong><a href="#item-metamaterial-test-152">Metamaterial Test #152</a></strong></td><td>6 SCU <a href="#item-titanium">Titanium</a> (min Q700) + 2 SCU <a href="#item-riccite">Riccite</a> (min Q700) + 4× <a href="#item-yormandi-eye">Yormandi Eye</a></td><td>Extra Special Wolf, Ironclad Fight Better, Starlite Shine Brighter</td><td>Mine Q700+ Titanium/Riccite + Onyx Facility Site B caves (Yormandi; verified: starcitizen.tools).</td></tr>
       <tr><td><strong><a href="#item-metamaterial-test-173">Metamaterial Test #173</a></strong></td><td>10 SCU <a href="#item-savrilium">Savrilium</a> (min Q600) + 8 SCU <a href="#item-widow">WiDoW</a> + 4× <a href="#item-pouchweed">Pouchweed</a></td><td>Ironclad Fight Better, Ironclad Work Harder, Pitbull No Bark, Tiburon? You want?</td><td>Savrilium from Glaciem Ring (Nyx); Pouchweed on Nyx I; WiDoW is illicit.</td></tr>
       <tr><td><strong><a href="#item-metamaterial-test-188">Metamaterial Test #188</a></strong></td><td>1× <a href="#item-carinite-pure">Carinite (Pure)</a> + 4 SCU <a href="#item-elespo">Elespo</a> + 4× <a href="#item-valakkar-fang-apex">Valakkar Fang (Apex)</a></td><td>Ironclad Fight Better, Ironclad Work Harder, Tiburon? You want?</td><td><span class="badge b-warn">⚠ Check UI</span> Live blueprint lists <em>Valakkar Fang (Apex)</em> (non-irradiated UUID); PTU notes said Irradiated.</td></tr>
     </tbody>
