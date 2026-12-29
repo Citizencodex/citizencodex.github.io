@@ -7,7 +7,7 @@ const LDATA = window.LOOT_DATA;
 const CRAFT_ICONS = {"component": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" role=\"img\" aria-label=\"Ship component\"><title>Ship component</title><path d=\"M19.83 17.8c-.11 0-.22-.04-.29-.11a.543.543 0 0 1-.15-.77c.99-1.46 1.5-3.18 1.5-4.97s-.51-3.51-1.5-4.97c-.18-.26-.11-.58.15-.77s.58-.11.77.15c1.1 1.64 1.68 3.54 1.68 5.55s-.58 3.94-1.68 5.55c-.15.26-.29.33-.47.33Zm-15.7 0c-.18 0-.33-.07-.44-.22-1.1-1.61-1.68-3.54-1.68-5.55s.58-3.94 1.68-5.55c.18-.26.51-.29.77-.15.26.18.33.51.15.77-1.02 1.42-1.53 3.1-1.53 4.93s.51 3.51 1.5 4.97c.18.26.11.58-.15.77-.07 0-.18.04-.29.04ZM17.24 4.69c-.11 0-.22-.04-.29-.11-2.88-1.97-7.01-1.97-9.9 0-.26.18-.58.11-.77-.15s-.11-.58.15-.77c3.25-2.23 7.85-2.23 11.1 0 .26.18.33.51.15.77-.11.18-.26.26-.44.26M11.98 22c-2.01 0-3.94-.58-5.55-1.68a.543.543 0 0 1-.15-.77c.18-.26.51-.33.77-.15 2.88 1.97 7.01 1.97 9.9 0 .26-.18.58-.11.77.15s.11.58-.15.77c-1.64 1.1-3.58 1.68-5.59 1.68m2.92-10.81-4.45 6.94h-.48l1.35-5.4H9.06l1.1-6.28h3.98l-1.9 4.74z\"/></svg>", "mining": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"2 1 20 20\" fill=\"currentColor\" role=\"img\" aria-label=\"Mining gear\"><title>Mining gear</title><path d=\"M12 8.47c.92 0 1.68.75 1.68 1.68 0 .62-.34 1.17-.85 1.46v10.4h-1.65v-10.4a1.67 1.67 0 0 1-.85-1.46c0-.93.75-1.68 1.67-1.68\"/><path d=\"M12.68 4.83c.97.12 1.86.51 2.59 1.08l2.01-2.01.96.96-2.01 2.01c.57.73.96 1.62 1.08 2.59h2.87v1.36H16v-.68c0-2.2-1.8-4-4-4s-3.99 1.8-3.99 4v.68H3.82V9.46h2.87c.12-.97.51-1.86 1.08-2.59L5.76 4.86l.96-.96 2.01 2.01c.73-.57 1.62-.96 2.59-1.08V2h1.36zm2.138 9.102.961-.961 2.454 2.453-.962.962zm-9.057 1.496 2.454-2.454.962.962-2.454 2.453z\"/></svg>", "fps": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" role=\"img\" aria-label=\"FPS weapon\"><title>FPS weapon</title><g transform=\"translate(12 12) rotate(-35) scale(.44) translate(-25 -25)\"><path d=\"M50 20.4h-1.6l-1.1-2.2h-1.2l-.1.2h-1.6l-.1-.2h-.6l-.1.2H42v-.1h-.6l-.1.2h-1.6l-.1-.2H39v.1h-1.6l-.1-.2h-.6l-.1.2H35v-.1h-.6l-.1.2h-1.6l-.1-.2H32v.1h-1.6l-.1-.2h-.6l-.1.2H28v-.1h-.6l-.1.2h-1.6l-.1-.2h-.5L22 17.1l-1.6.7H5.9l-.3.3H2l-1.6 1s-.5.3-.4.9l.6 3.6.2 3.9s-.2.5.5.6 2.3.4 2.3.4l.2.5 2 1.2 1.3-.6 14.7 3.3s.9.2 1.8-.2c.9-.3 5-1.4 5-1.4L27.4 25l.1-.2 1-1.2.3-.6.3.5h15l.7-.4h1.7l.6-.8.2-.1.2-.2H50zM3.3 26.3s-.6.7-.8.7-.4-.6-.4-.6-.3-1-.3-1.2.1-.3.1-.3 1.4-1.1 1.5-1.3c.1-.1.3-.1.3-.1H5c.2 0 .1.3.1.3zm10.8.2c-.4.6-1.5 2.6-1.5 2.6-4.9-.2-7-1.4-7.6-1.7s-.4-.8-.4-.8l1.6-2.1-.1-.2.4-.3h.2s3.1-.9 3.5-1 .4-.4.4-.4l-.1-.6h1.6l.1.7 1 .7h.9s1.2-.1 1.2.7c.1 1-.7 1.7-1.2 2.4m4.3-2.1h.3l-.1.3v.8l.5.4h.5l-.4-.6v-.5l.6-.5h.7c.6.1.6.7.6.7s-.4.8-.6 1.1-.4.3-.4.3h-1.4l-.7-.6v-1.1zm2.8 7.6-4.6-1.1v-.4l-.2-.2s.4-1.2.5-1.4c0-.2.3-.5.6-.6.4-.1 0-.5 0-.8s.2-.6.2-.6h.7l.3-.1h1.7l1.9 1.5s.2.6.5 2.4c.3 1.9-1.6 1.3-1.6 1.3\"/></g></svg>", "vehicle": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"2 2 20 20\" fill=\"currentColor\" role=\"img\" aria-label=\"Vehicle weapon\"><title>Vehicle weapon</title><path d=\"M13.97 19.63h2.67v.53H5.8v-.8l3.63-.77-.87-2.7-2.5.63c-.8-.47-1.23-.73-2.03-1.2l-.53-2.07 8.07-2.1.27 1.07 8.07-2.1.4 1.53-8.07 2.1.27 1.07-2.17.63 1 3.17 2.27.3.37.7ZM12.57 7.5l.27 1.07-6.43 1.67c-.8-.47-1.23-.73-2.03-1.2l-.53-2.07 8.07-2.1.27 1.03 7.93-2.07.4 1.53-7.93 2.07v.07Z\"/></svg>", "armor": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Armor\"><title>Armor (custom icon)</title><path d=\"M8.5 3.5 12 6l3.5-2.5 3 1.5 1.5 4-3.5 1.5V21h-9V10.5L5 9l1.5-4z\"/><path d=\"M5 9 2.5 7.5 6 4l2.5-.5M19 9l2.5-1.5L18 4l-2.5-.5\"/><path d=\"M7.5 14.5 12 16l4.5-1.5M9 21v-3.5h6V21\"/></svg>"};
 
 const WBADGE = '<span class="W" title="Needed for Wikelo — click to jump to trade">W</span>';
-const LOOT_TABS = ["Materials", "Valuables & Collectibles", "Weapons", "Armor", "Attachments & Gear", "Consumables & Contraband", "Wikelo & Mission", "Loot Spots"];
+const LOOT_TABS = ["Materials", "Valuables & Collectibles", "Weapons", "Armor", "Clothing", "Attachments & Gear", "Consumables & Contraband", "Ship Components", "Wikelo & Mission", "Loot Spots"];
 const MAIN_TABS = ["loot", "mining", "trades", "guide", "mylist"];
 const LISTKEY = "sc-loot-cheatsheet-mylist-v1";
 const WKEY = "wikelo-all-rewards-5.0-v1";
@@ -25,11 +25,13 @@ const BY_NAME = new Map();
 for (const tabName of Object.keys(LDATA.tabs)) {
   const rows = LDATA.tabs[tabName].rows;
   rows.forEach((r, idx) => {
-    const key = "loot-" + slug(r.n);
-    const entry = { key, source: "loot", tab: tabName, idx, r };
+    const baseKey = "loot-" + slug(r.n);
+    const key = BY_KEY.has(baseKey) ? ("loot-" + slug(tabName) + "-" + slug(r.n)) : baseKey;
+    const _hay = (r.n + " " + (r.for || "") + " " + (r.cat || "") + " " + (r.kind || "") + " " + (r.where || "") + " " + (r.ver || "") + " " + (r.vr || "") + " " + (r.dmg || "") + " " + (r.lvl || "") + " " + (r.slot || "") + " " + (r.grade || "") + " " + (r.sz || "") + " " + (r.base || "") + " " + (r.spot || "") + " " + tabName + " " + (r.sys || []).join(" ")).toLowerCase();
+    const entry = { key, source: "loot", tab: tabName, idx, r, _hay };
     ALL_ITEMS.push(entry);
     BY_KEY.set(key, entry);
-    BY_NAME.set(r.n.toLowerCase(), entry);
+    if (!BY_NAME.has(r.n.toLowerCase())) BY_NAME.set(r.n.toLowerCase(), entry);
   });
 }
 MDATA.ores.forEach((r, idx) => {
@@ -225,7 +227,9 @@ let curMiningTab = "ores";
 let curLocFilter = "";
 let openDropKeys = new Set(); // open inline dropdowns in current view
 
-const LF = { q: "", sys: new Set(), only: false, w: false, hl: false, rar: new Set(), ver: new Set() };
+const LF = { q: "", sys: new Set(), only: false, w: false, hl: false, rar: new Set(), ver: new Set(), hideTrash: false };
+let lootPageLimit = 150;
+let openVarGroups = new Set();
 const MF = { q: "", method: new Set(), sys: new Set(), only: false, w: false, hl: false, rar: new Set() };
 const GF = { q: "", sec: "all" };
 
@@ -364,13 +368,26 @@ function renderUsedInWikeloHtml(key) {
 }
 
 // ==================== LOOT TAB ====================
+function renderVerdictBadge(r) {
+  const vc = r.vc || "Trash";
+  const lbl = r.ver || vc.replace("-", " – ");
+  return `<span class="vbadge v-${esc(vc)}">${esc(lbl)}</span>`;
+}
+
 function renderLootTabs() {
   const el = $("loot-tabs");
   if (!el) return;
   el.innerHTML = LOOT_TABS.map(t => {
-    const cnt = t === "Loot Spots" ? Object.keys(LDATA.spots).length : LDATA.tabs[t].rows.length;
-    return `<button type="button" class="tab${t === curLootTab ? " active" : ""}" data-ltab="${esc(t)}">${esc(t)} <span class="muted">(${cnt})</span></button>`;
+    const cnt = t === "Loot Spots" ? Object.keys(LDATA.spots).length : (LDATA.tabs[t]?.rows?.length || 0);
+    return `<button type="button" class="tab${t === curLootTab ? " active" : ""}" data-ltab="${esc(t)}">${esc(t)} <span class="muted">(${cnt.toLocaleString()})</span></button>`;
   }).join("");
+  const sel = $("loot-tab-select");
+  if (sel) {
+    sel.innerHTML = LOOT_TABS.map(t => {
+      const cnt = t === "Loot Spots" ? Object.keys(LDATA.spots).length : (LDATA.tabs[t]?.rows?.length || 0);
+      return `<option value="${esc(t)}"${t === curLootTab ? " selected" : ""}>${esc(t)} (${cnt.toLocaleString()})</option>`;
+    }).join("");
+  }
 }
 
 function renderLocBar() {
@@ -384,20 +401,14 @@ function renderLocBar() {
 function lootMatches(entry, hlNeeds) {
   const r = entry.r;
   if (curLocFilter && r.spot !== curLocFilter) return false;
-  if (LF.q) {
-    const hay = (r.n + " " + (r.for || "") + " " + (r.cat || "") + " " + (r.kind || "") + " " + (r.where || "") + " " + (r.ver || "") + " " + (r.dmg || "") + " " + (r.lvl || "") + " " + (r.spot || "") + " " + entry.tab + " " + (r.sys || []).join(" ")).toLowerCase();
-    if (!hay.includes(LF.q)) return false;
-  }
+  if (LF.hideTrash && r.vc === "Trash") return false;
+  if (LF.q && !entry._hay.includes(LF.q)) return false;
   if (LF.sys.size && !(r.sys || []).some(s => LF.sys.has(s))) return false;
   if (LF.only && (r.sys || []).length !== 1) return false;
   if (LF.w && !r.w) return false;
   if (LF.hl && !hlNeeds.has(entry.key)) return false;
   if (LF.rar.size && !LF.rar.has(r.r)) return false;
-  if (LF.ver.size) {
-    const v = (r.ver || "").toLowerCase();
-    const ok = [...LF.ver].some(f => v.includes(f.toLowerCase()));
-    if (!ok) return false;
-  }
+  if (LF.ver.size && !LF.ver.has(r.vc)) return false;
   return true;
 }
 
@@ -411,27 +422,34 @@ function renderLootDetailRow(entry, colSpan) {
       <b>Hazards:</b> <span class="muted">${esc(spotObj.hazards)}</span><br>
       <b>Also found here:</b> <span class="muted">${esc(spotObj.also)}</span>
     </div>` : "";
+  const vrHtml = r.vr ? `<div style="margin-bottom:5px">${renderVerdictBadge(r)} <span style="margin-left:4px">${esc(r.vr)}</span></div>` : "";
   const forHtml = r.for ? `<div style="margin-bottom:4px"><b>What it's for:</b> ${esc(r.for)}</div>` : "";
-  const scuHtml = r.scu ? `<div style="margin-top:4px;font-size:12.5px"><b>Size:</b> <span class="muted">${esc(r.scu)}</span></div>` : "";
-  const body = r.missionOnly
-    ? `<div class="detail-body">${forHtml || "<div><b>Mission item</b> — used to progress or unlock a mission objective.</div>"}<div><b>Where to find:</b> ${esc(r.where || "Verify in-game")}</div>${spotHtml}</div>`
-    : `<div class="detail-body">
-        ${forHtml}
-        <div><b>Where to find:</b> ${esc(r.where || "Verify in-game")}</div>
-        ${scuHtml}
-        ${spotHtml}
-        ${renderUsedInWikeloHtml(entry.key)}
-        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          ${renderSaveBtn(entry.key, false)}
-        </div>
-      </div>`;
+  const extraParts = [];
+  if (r.scu) extraParts.push(`<b>Size:</b> ${esc(r.scu)}`);
+  if (r.sz) extraParts.push(`<b>Size:</b> ${esc(r.sz)}`);
+  if (r.grade) extraParts.push(`<b>Grade/Class:</b> ${esc(r.grade)}`);
+  if (r.slot) extraParts.push(`<b>Slot:</b> ${esc(r.slot)}`);
+  const extraHtml = extraParts.length ? `<div style="margin-top:4px;font-size:12.5px">${extraParts.join(" · ")}</div>` : "";
+  const body = `<div class="detail-body">
+    ${vrHtml}
+    ${forHtml}
+    <div><b>Where to find:</b> ${esc(r.where || (r.sys?.length ? "World loot / shops in " + r.sys.join(", ") : "World loot containers / NPCs / salvage (exact spawn table unverified)"))}</div>
+    ${extraHtml}
+    ${spotHtml}
+    ${renderUsedInWikeloHtml(entry.key)}
+    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      ${renderSaveBtn(entry.key, false)}
+    </div>
+  </div>`;
   return `<tr class="detail-row" data-detail-for="${esc(entry.key)}"><td colspan="${colSpan}"><div class="detail-box"><div class="detail-flex">${thumb}${body}</div></div></td></tr>`;
 }
 
 function renderLootSpots() {
   const view = $("loot-view");
   const filterBar = $("loot-filter-bar");
+  const vBar = $("loot-verdict-bar");
   if (filterBar) filterBar.hidden = true;
+  if (vBar) vBar.hidden = true;
   const cards = Object.entries(LDATA.spots).map(([name, info]) => {
     const count = ALL_ITEMS.filter(x => x.source === "loot" && x.r.spot === name).length;
     return `<div class="spot-card">
@@ -449,17 +467,71 @@ function renderLootSpots() {
   view.innerHTML = `<div class="spots-grid">${cards}</div>`;
 }
 
+const TAB_COLS = {
+  "Materials": ["Item", "Systems", "Crafts", "Approx. Value", "Sell At", "Size", "Verdict"],
+  "Valuables & Collectibles": ["Item", "Type", "Systems", "Approx. Value", "Sell At", "Size", "Verdict"],
+  "Weapons": ["Weapon", "Damage", "Systems", "Approx. Value", "Sell At", "Verdict"],
+  "Armor": ["Armor Piece", "Level", "Systems", "Approx. Value", "Sell At", "Verdict"],
+  "Clothing": ["Clothing Item", "Slot", "Systems", "Approx. Value", "Sell At", "Verdict"],
+  "Attachments & Gear": ["Item", "Type", "Systems", "Approx. Value", "Sell At", "Verdict"],
+  "Consumables & Contraband": ["Item", "Type", "Systems", "Approx. Value", "Sell At", "Size", "Verdict"],
+  "Ship Components": ["Component / Weapon", "Type & Size", "Systems", "Approx. Value", "Sell At", "Verdict"],
+  "Wikelo & Mission": ["Item", "Type", "Systems", "Approx. Value", "Sell At", "Verdict"],
+};
+
+function renderLootRowHtml(entry, isCrossTab, hlNeeds, colSpan, opts = {}) {
+  const r = entry.r;
+  const isOpen = openDropKeys.has(entry.key);
+  const isHl = hlNeeds.has(entry.key);
+  const firstTrade = (USED_IN.get(entry.key) || []).find(u => !u.trade.disabledInLive) || (USED_IN.get(entry.key) || [])[0];
+  const wHtml = r.w ? (firstTrade ? ` <button type="button" class="w-jump" data-jump-trade="${esc(firstTrade.trade.id)}" title="Jump to Wikelo trade">${WBADGE}</button>` : " " + WBADGE) : "";
+  const varBtnHtml = opts.varCount ? `<button type="button" class="var-btn${opts.varOpen ? " open" : ""}" data-toggle-group="${esc(opts.groupId)}">Variants (${opts.varCount}) ${opts.varOpen ? "▴" : "▾"}</button>` : "";
+  const varPill = opts.isVariant ? '<span class="var-pill">Variant</span>' : "";
+  const nameHtml = `<span class="chev">${isOpen ? "▾" : "▸"}</span><span class="r-${esc(r.r)}"><b>${esc(r.n)}</b></span>${varPill}${wHtml}${renderNeedBadge(entry.key, hlNeeds)}${varBtnHtml}`;
+  const vBadge = renderVerdictBadge(r);
+
+  let cells = "";
+  if (isCrossTab) {
+    const catBadge = `<span class="tab-pill">${esc(entry.tab)}</span>`;
+    cells = `<td>${nameHtml}</td><td>${catBadge}</td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val || "unverified")}</td><td>${esc(r.sell || "—")}</td><td>${vBadge}</td>`;
+  } else if (curLootTab === "Materials") {
+    cells = `<td>${nameHtml}</td><td>${renderSysTags(r.sys)}</td><td>${renderCraftIcons(r.cr)}</td><td>${esc(r.val)}</td><td>${esc(r.sell)}</td><td class="muted">${esc(r.scu || "—")}</td><td>${vBadge}</td>`;
+  } else if (curLootTab === "Valuables & Collectibles") {
+    cells = `<td>${nameHtml}</td><td class="muted">${esc(r.cat || "—")}</td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${esc(r.sell)}</td><td class="muted">${esc(r.scu || "—")}</td><td>${vBadge}</td>`;
+  } else if (curLootTab === "Weapons") {
+    cells = `<td>${nameHtml}</td><td><b>${esc(r.dmg || "—")}</b></td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${esc(r.sell)}</td><td>${vBadge}</td>`;
+  } else if (curLootTab === "Armor") {
+    cells = `<td>${nameHtml}</td><td><b>${esc(r.lvl || "—")}</b></td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${esc(r.sell)}</td><td>${vBadge}</td>`;
+  } else if (curLootTab === "Clothing") {
+    cells = `<td>${nameHtml}</td><td class="muted">${esc(r.slot || "—")}</td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${esc(r.sell)}</td><td>${vBadge}</td>`;
+  } else if (curLootTab === "Attachments & Gear") {
+    cells = `<td>${nameHtml}</td><td class="muted">${esc(r.cat || r.kind || "—")}${r.sz ? " · " + esc(r.sz) : ""}</td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${esc(r.sell)}</td><td>${vBadge}</td>`;
+  } else if (curLootTab === "Consumables & Contraband") {
+    cells = `<td>${nameHtml}</td><td class="muted">${esc(r.cat || "—")}</td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${esc(r.sell)}</td><td class="muted">${esc(r.scu || "—")}</td><td>${vBadge}</td>`;
+  } else if (curLootTab === "Ship Components") {
+    const typeSz = [r.cat || "", r.sz || "", r.grade || ""].filter(Boolean).join(" · ");
+    cells = `<td>${nameHtml}</td><td class="muted">${esc(typeSz || "—")}</td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${esc(r.sell)}</td><td>${vBadge}</td>`;
+  } else {
+    cells = `<td>${nameHtml}</td><td class="muted">${esc(r.kind || r.cat || "Mission")}</td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${esc(r.sell)}</td><td>${vBadge}</td>`;
+  }
+
+  let html = `<tr class="item-row${opts.isVariant ? " var-row" : ""}${isOpen ? " open" : ""}${isHl ? " hl-row" : ""}" data-item-key="${esc(entry.key)}">${cells}<td style="text-align:center">${renderSaveBtn(entry.key, true)}</td></tr>`;
+  if (isOpen) html += renderLootDetailRow(entry, colSpan);
+  return html;
+}
+
 function renderLoot() {
   renderLootTabs();
   renderLocBar();
   renderCrateGuide();
   const filterBar = $("loot-filter-bar");
+  const vBar = $("loot-verdict-bar");
   if (curLootTab === "Loot Spots") { renderLootSpots(); return; }
   if (filterBar) filterBar.hidden = false;
+  if (vBar) vBar.hidden = false;
 
   const hlNeeds = getHighlightNeeds();
   const isCrossTab = Boolean(LF.q || curLocFilter);
-  const tabData = LDATA.tabs[curLootTab];
   const entries = ALL_ITEMS.filter(x => x.source === "loot" && (isCrossTab || x.tab === curLootTab) && lootMatches(x, hlNeeds));
 
   const view = $("loot-view");
@@ -470,52 +542,66 @@ function renderLoot() {
 
   const cols = isCrossTab
     ? ["Item", "Category", "Systems", "Approx. Value", "Sell At", "Verdict"]
-    : tabData.cols;
-  const colSpan = cols.length + 1; // +1 for Save star column
+    : (TAB_COLS[curLootTab] || ["Item", "Systems", "Approx. Value", "Sell At", "Verdict"]);
+  const colSpan = cols.length + 1;
   const thead = "<tr>" + cols.map(c => `<th>${esc(c)}</th>`).join("") + '<th style="width:42px;text-align:center">List</th></tr>';
 
+  // Variant grouping on Weapons / Armor / Clothing when browsing the tab (not cross-tab search)
+  const useGrouping = !isCrossTab && (curLootTab === "Weapons" || curLootTab === "Armor" || curLootTab === "Clothing");
   let tbody = "";
-  for (const entry of entries) {
-    const r = entry.r;
-    const isOpen = openDropKeys.has(entry.key);
-    const isHl = hlNeeds.has(entry.key);
-    const firstTrade = (USED_IN.get(entry.key) || []).find(u => !u.trade.disabledInLive) || (USED_IN.get(entry.key) || [])[0];
-    const wHtml = r.w ? (firstTrade ? ` <button type="button" class="w-jump" data-jump-trade="${esc(firstTrade.trade.id)}" title="Jump to Wikelo trade">${WBADGE}</button>` : " " + WBADGE) : "";
-    const nameHtml = `<span class="chev">${isOpen ? "▾" : "▸"}</span><span class="r-${esc(r.r)}"><b>${esc(r.n)}</b></span>${wHtml}${renderNeedBadge(entry.key, hlNeeds)}`;
+  let totalUnits = 0;
+  let shownUnits = 0;
 
-    let cells = "";
-    if (isCrossTab) {
-      const catBadge = `<span class="tab-pill">${esc(entry.tab)}</span>`;
-      const valStr = r.missionOnly ? "—" : esc(r.val || "—");
-      const sellStr = r.missionOnly ? "—" : esc(r.sell || "—");
-      const verStr = r.missionOnly ? "<b>Mission</b>" : esc(r.ver || "—");
-      cells = `<td>${nameHtml}</td><td>${catBadge}</td><td>${renderSysTags(r.sys)}</td><td>${valStr}</td><td>${sellStr}</td><td>${verStr}</td>`;
-    } else if (curLootTab === "Materials") {
-      cells = `<td>${nameHtml}</td><td>${renderSysTags(r.sys)}</td><td>${renderCraftIcons(r.cr)}</td><td>${esc(r.val)}</td><td>${esc(r.sell)}</td><td class="muted">${esc(r.scu || "—")}</td><td>${esc(r.ver)}</td>`;
-    } else if (curLootTab === "Valuables & Collectibles") {
-      cells = `<td>${nameHtml}</td><td class="muted">${esc(r.cat || "—")}</td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${esc(r.sell)}</td><td class="muted">${esc(r.scu || "—")}</td><td>${esc(r.ver)}</td>`;
-    } else if (curLootTab === "Weapons") {
-      cells = `<td>${nameHtml}</td><td><b>${esc(r.dmg)}</b></td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${esc(r.sell)}</td><td>${esc(r.ver)}</td>`;
-    } else if (curLootTab === "Armor") {
-      cells = `<td>${nameHtml}</td><td><b>${esc(r.lvl)}</b></td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${esc(r.sell)}</td><td>${esc(r.ver)}</td>`;
-    } else if (curLootTab === "Attachments & Gear") {
-      cells = `<td>${nameHtml}</td><td class="muted">${esc(r.kind || "—")}</td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${esc(r.sell)}</td><td>${esc(r.ver)}</td>`;
-    } else if (curLootTab === "Consumables & Contraband") {
-      cells = `<td>${nameHtml}</td><td class="muted">${esc(r.cat || "—")}</td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${esc(r.sell)}</td><td class="muted">${esc(r.scu || "—")}</td><td>${esc(r.ver)}</td>`;
-    } else {
-      // Wikelo & Mission (mission-only items stay brief: item name + "Mission")
-      if (r.missionOnly) {
-        cells = `<td>${nameHtml}</td><td>${renderSysTags(r.sys)}</td><td class="muted">—</td><td class="muted">—</td><td><b>Mission</b></td>`;
-      } else {
-        cells = `<td>${nameHtml}</td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${esc(r.sell)}</td><td>${esc(r.ver)}</td>`;
+  if (useGrouping) {
+    const groups = [];
+    const byBase = new Map();
+    for (const entry of entries) {
+      const gName = entry.r.base || entry.r.n;
+      let g = byBase.get(gName);
+      if (!g) { g = { id: curLootTab + "|" + gName, base: gName, items: [] }; byBase.set(gName, g); groups.push(g); }
+      g.items.push(entry);
+    }
+    totalUnits = groups.length;
+    const slice = groups.slice(0, lootPageLimit);
+    shownUnits = slice.length;
+    for (const g of slice) {
+      // Pick the shortest/exact-match item as representative base row
+      let headIdx = g.items.findIndex(x => x.r.n.toLowerCase() === g.base.toLowerCase());
+      if (headIdx === -1) headIdx = 0;
+      const head = g.items[headIdx];
+      const rest = g.items.filter((_, i) => i !== headIdx);
+      const isVarOpen = openVarGroups.has(g.id) || rest.some(v => openDropKeys.has(v.key));
+      tbody += renderLootRowHtml(head, false, hlNeeds, colSpan, {
+        varCount: rest.length,
+        varOpen: isVarOpen,
+        groupId: g.id
+      });
+      if (isVarOpen) {
+        for (const v of rest) {
+          tbody += renderLootRowHtml(v, false, hlNeeds, colSpan, { isVariant: true });
+        }
       }
     }
-
-    tbody += `<tr class="item-row${isOpen ? " open" : ""}${isHl ? " hl-row" : ""}" data-item-key="${esc(entry.key)}">${cells}<td style="text-align:center">${renderSaveBtn(entry.key, true)}</td></tr>`;
-    if (isOpen) tbody += renderLootDetailRow(entry, colSpan);
+  } else {
+    totalUnits = entries.length;
+    const slice = entries.slice(0, lootPageLimit);
+    shownUnits = slice.length;
+    for (const entry of slice) {
+      tbody += renderLootRowHtml(entry, isCrossTab, hlNeeds, colSpan);
+    }
   }
-  const crossBanner = isCrossTab ? `<div class="cross-banner">Showing <b>${entries.length}</b> match${entries.length === 1 ? "" : "es"} across all Loot categories</div>` : "";
-  view.innerHTML = `${crossBanner}<div class="table-scroll"><table><thead>${thead}</thead><tbody>${tbody}</tbody></table></div>`;
+
+  const remaining = totalUnits - shownUnits;
+  const pagerHtml = remaining > 0
+    ? `<div class="pager-bar"><span>Showing <b>${shownUnits.toLocaleString()}</b> of <b>${totalUnits.toLocaleString()}</b> ${useGrouping ? "base models (" + entries.length.toLocaleString() + " total items)" : "items"}</span><button type="button" class="btn primary" data-show-more="200">Show 200 more (${remaining.toLocaleString()} left)</button><button type="button" class="btn" data-show-more="all">Show all</button></div>`
+    : (useGrouping ? `<div class="muted" style="font-size:12px;margin-top:6px">Showing all ${totalUnits.toLocaleString()} base models (${entries.length.toLocaleString()} items including variants). Use Search to jump directly to any variant.</div>` : "");
+
+  const shipNote = (!isCrossTab && curLootTab === "Ship Components")
+    ? '<div class="note" style="margin-bottom:8px;font-size:12.5px"><b>Salvage &amp; Derelict Ship Components:</b> Covers all physicalized, tractor-beamable Size 0–3 ship components, Size 1–5 ship weapons/missiles/bombs, mining &amp; salvage gear, and 30 lootable Flight Blades. (The 5.0 API only flags 74 ship items as FPS-crate loot and lacks derelict salvage tables, so salvageable components are included directly.)</div>'
+    : "";
+
+  const crossBanner = isCrossTab ? `<div class="cross-banner">Showing <b>${entries.length.toLocaleString()}</b> match${entries.length === 1 ? "" : "es"} across all Loot categories${LF.hideTrash ? " (Trash hidden)" : ""}</div>` : "";
+  view.innerHTML = `${shipNote}${crossBanner}<div class="table-scroll"><table><thead>${thead}</thead><tbody>${tbody}</tbody></table></div>${pagerHtml}`;
 }
 
 function renderCrateGuide() {
@@ -1019,9 +1105,11 @@ function jumpToTrade(tid) {
 }
 
 function resetHome() {
-  LF.q = ""; LF.sys.clear(); LF.only = false; LF.w = false; LF.hl = false; LF.rar.clear(); LF.ver.clear();
+  LF.q = ""; LF.sys.clear(); LF.only = false; LF.w = false; LF.hl = false; LF.rar.clear(); LF.ver.clear(); LF.hideTrash = false;
+  lootPageLimit = 150;
   if ($("q")) $("q").value = "";
-  document.querySelectorAll("#loot-filter-bar .chip").forEach(c => c.classList.remove("active"));
+  document.querySelectorAll("#loot-filter-bar .chip, #loot-verdict-bar .chip").forEach(c => c.classList.remove("active"));
+  if ($("hide-trash-btn")) { $("hide-trash-btn").classList.remove("active"); $("hide-trash-btn").setAttribute("aria-pressed", "false"); }
   pushView({ main: "loot", lTab: "Materials", mTab: "ores", locFilter: "", openItems: [], scrollY: 0 });
 }
 
@@ -1043,6 +1131,13 @@ $("loot-tabs")?.addEventListener("click", e => {
   if (!btn) return;
   const nextTab = btn.dataset.ltab;
   if (nextTab === curLootTab) return;
+  lootPageLimit = 150;
+  pushView({ main: "loot", lTab: nextTab, mTab: curMiningTab, locFilter: curLocFilter, openItems: [], scrollY: 0 });
+});
+$("loot-tab-select")?.addEventListener("change", e => {
+  const nextTab = e.target.value;
+  if (nextTab === curLootTab) return;
+  lootPageLimit = 150;
   pushView({ main: "loot", lTab: nextTab, mTab: curMiningTab, locFilter: curLocFilter, openItems: [], scrollY: 0 });
 });
 
@@ -1055,8 +1150,36 @@ $("mining-tabs")?.addEventListener("click", e => {
   pushView({ main: "mining", lTab: curLootTab, mTab: nextTab, locFilter: curLocFilter, openItems: [], scrollY: 0 });
 });
 
-// Loot search & filter chips
-$("q")?.addEventListener("input", e => { LF.q = e.target.value.trim().toLowerCase(); renderLoot(); });
+// Loot search (60ms debounce) & filter chips
+let lootSearchTimer = null;
+$("q")?.addEventListener("input", e => {
+  const val = e.target.value.trim().toLowerCase();
+  clearTimeout(lootSearchTimer);
+  lootSearchTimer = setTimeout(() => {
+    LF.q = val;
+    lootPageLimit = 150;
+    renderLoot();
+  }, 60);
+});
+$("loot-verdict-bar")?.addEventListener("click", e => {
+  const chip = e.target.closest("[data-vf]");
+  if (chip) {
+    const v = chip.dataset.vf;
+    if (LF.ver.has(v)) { LF.ver.delete(v); chip.classList.remove("active"); }
+    else { LF.ver.add(v); chip.classList.add("active"); }
+    lootPageLimit = 150;
+    renderLoot();
+    return;
+  }
+  const ht = e.target.closest("#hide-trash-btn");
+  if (ht) {
+    LF.hideTrash = !LF.hideTrash;
+    ht.classList.toggle("active", LF.hideTrash);
+    ht.setAttribute("aria-pressed", String(LF.hideTrash));
+    lootPageLimit = 150;
+    renderLoot();
+  }
+});
 $("loot-filter-bar")?.addEventListener("click", e => {
   const chip = e.target.closest(".chip");
   if (!chip) return;
@@ -1276,6 +1399,24 @@ document.addEventListener("click", e => {
       setHave(tr, idx, getHave(tr, idx) + Number(dStr));
       renderMyList();
     }
+    return;
+  }
+  // Toggle variant group expander (NEVER pushes history)
+  const varBtn = t.closest("[data-toggle-group]");
+  if (varBtn) {
+    e.stopPropagation();
+    const gid = varBtn.dataset.toggleGroup;
+    if (openVarGroups.has(gid)) openVarGroups.delete(gid);
+    else openVarGroups.add(gid);
+    renderLoot();
+    return;
+  }
+  // Pagination: Show 200 more / Show all
+  const moreBtn = t.closest("[data-show-more]");
+  if (moreBtn) {
+    const val = moreBtn.dataset.showMore;
+    lootPageLimit = val === "all" ? 100000 : lootPageLimit + Number(val);
+    renderLoot();
     return;
   }
   // Click on Loot or Mining item row -> toggle inline drop-down (NEVER pushes history)
