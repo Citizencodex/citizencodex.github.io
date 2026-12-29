@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Star Citizen Alpha 5.0 — Loot, Mining &amp; Wikelo Guide</title>
+<style>
+
+:root{
+  --trash:#9d9d9d;--common:#ffffff;--uncommon:#1eff00;--rare:#0070dd;--legendary:#ff8000;--epic:#a335ee;
+  --nyx:#3fb950;--pyro:#f85149;--stanton:#388bfd;
+  --hl:#f0b429;--hl-bg:rgba(240,180,41,.11);--hl-border:#d29922;
+}
+*{box-sizing:border-box}
+body{font-family:system-ui,Segoe UI,Arial,sans-serif;background:#0d1117;color:#e6edf3;margin:0;line-height:1.45}
+a{color:#7ee0ff;text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1180px;margin:auto;padding:18px}
+h1{font-size:22px;margin:0}
+.sub{color:#8b949e;font-size:13px;margin:4px 0 12px}
+.banner{background:#3d1f00;border:1px solid #ff8000;color:#ffd8a8;padding:8px 12px;border-radius:8px;font-size:13px;margin-bottom:10px}
+.note{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:8px 12px;font-size:13px;color:#c9d1d9;margin-bottom:10px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.nowrap{white-space:nowrap;display:inline-block}
+.muted{color:#8b949e}
+.sample{color:#ffa657;font-size:11px;font-style:italic}
+
+/* Top sticky navbar */
+.navbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 14px;padding:8px 0;position:sticky;top:0;z-index:60;background:#0d1117;border-bottom:1px solid #21262d}
+.navbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:5px 12px;border:1px solid #484f58;border-radius:7px;background:#161b22;color:#e6edf3;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .1s,border-color .1s}
+.navbtn:hover:not(:disabled){background:#21262d;border-color:#6e7681}
+.navbtn:disabled{opacity:.4;cursor:default}
+.navbtn.on{background:#1f6feb;border-color:#388bfd;color:#fff}
+.nav-sep{width:1px;height:22px;background:#30363d;margin:0 2px}
+#nav-list{margin-left:auto;border-color:#6e5b32}
+#nav-list.on{background:#1f6feb;border-color:#388bfd}
+.count{display:inline-flex;align-items:center;justify-content:center;min-width:21px;height:21px;padding:0 6px;border-radius:999px;background:#30363d;color:#fff;font-size:12px}
+.navbtn.on .count{background:rgba(255,255,255,.22)}
+
+/* Active highlights bar */
+.hl-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#261e09;border:1px solid var(--hl-border);border-radius:8px;padding:7px 10px;margin-bottom:10px;font-size:12.5px;color:#f2cc60}
+.hl-pill{display:inline-flex;align-items:center;gap:5px;background:#3d2f00;border:1px solid var(--hl-border);color:#ffd866;border-radius:999px;padding:2px 8px;font-weight:600}
+.hl-pill button{background:none;border:none;color:#ffd866;cursor:pointer;padding:0 2px;font-size:13px;line-height:1}
+.hl-pill button:hover{color:#fff}
+.hl-clear{margin-left:auto;background:#161b22;border:1px solid var(--hl-border);color:#f2cc60;border-radius:6px;padding:3px 9px;font-size:12px;font-weight:600;cursor:pointer}
+.hl-clear:hover{background:#3d2f00}
+
+/* Loot sub-tabs, filter bar, table */
+.tabs{display:flex;gap:6px;margin:12px 0 8px;flex-wrap:wrap}
+.tab{padding:8px 14px;border-radius:8px 8px 0 0;background:#161b22;border:1px solid #30363d;cursor:pointer;font-weight:600;font-size:13.5px}
+.tab.on{background:#1f6feb;border-color:#1f6feb;color:#fff}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px;background:#161b22;padding:8px;border-radius:8px;border:1px solid #30363d}
+.bar input,.bar select{background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:6px 8px;font:inherit;font-size:13.5px}
+.bar input[type="search"],.bar input:not([type]){flex:1;min-width:180px}
+.chip{padding:4px 9px;border-radius:999px;border:1px solid #30363d;background:#0d1117;cursor:pointer;font-size:12.5px;user-select:none;transition:border-color .1s,background .1s}
+.chip.on{outline:2px solid #e6edf3}
+.chip.hl-chip{border-color:var(--hl-border);color:#f2cc60}
+.chip.hl-chip.on{background:#3d2f00;outline:2px solid #ffd866}
+.sys{display:inline-block;padding:1px 6px;border-radius:4px;font-size:11.5px;font-weight:700;margin-right:3px;color:#fff}
+.sys.Nyx{background:var(--nyx)}.sys.Pyro{background:var(--pyro)}.sys.Stanton{background:var(--stanton)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{color:#8b949e;font-weight:500;text-align:left;padding:6px;border-bottom:1px solid #30363d}
+td{padding:7px 6px;border-bottom:1px solid #21262d;vertical-align:middle}
+.name{font-weight:700}
+.r-trash{color:var(--trash)}.r-common{color:var(--common)}.r-uncommon{color:var(--uncommon)}.r-rare{color:var(--rare)}.r-legendary{color:var(--legendary)}
+.rb{font-size:11px;padding:1px 6px;border-radius:4px;border:1px solid currentColor;margin-left:4px}
+.W{display:inline-block;background:#da3633;color:#fff;font-weight:900;border-radius:4px;padding:0 5px;margin-left:5px;font-size:12px;text-decoration:none;cursor:pointer}
+.W:hover{background:#f85149;text-decoration:none}
+.need-badge{display:inline-block;background:#3d2f00;border:1px solid var(--hl-border);color:#ffd866;font-weight:700;border-radius:999px;padding:1px 7px;margin-left:6px;font-size:11.5px;vertical-align:middle}
+.icon{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;font-size:18px;margin-right:4px;border:1.5px solid currentColor;border-radius:50%;vertical-align:middle}
+.icon svg{display:block;width:19px;height:19px;flex:none;color:#e6edf3}
+.legend span{margin-right:12px;font-size:13px}
+.legend .icon{margin-right:3px;vertical-align:middle}
+.verdict{font-weight:700;font-size:12px;padding:2px 7px;border-radius:5px}
+.v-Sell{background:#0f5323}.v-Keep{background:#1f3b73}.v-Wikelo{background:#6e1b1b}.v-Trash{background:#3a3a3a}.v-Mission{background:#4a3b00}
+.src{font-size:11.5px;color:#8b949e}
+.pic{width:46px;height:46px;border-radius:6px;background:#21262d;border:1px dashed #484f58;display:flex;align-items:center;justify-content:center;font-size:9px;color:#8b949e;text-align:center}
+.section{margin-top:24px}
+h2{font-size:16px;color:#7ee0ff;margin:0 0 8px}
+
+/* Loot table rows & inline drop-downs */
+.table-scroll{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.loot-view tr.item{cursor:pointer}
+.loot-view tr.item:hover{background:#161b22}
+.loot-view tr.item.selected,.loot-view tr.item.selected:hover{background:#1b2636}
+.loot-view tr.item.selected td:first-child{box-shadow:inset 3px 0 0 #e6edf3}
+.loot-view tr.item.hl-row{background:var(--hl-bg)}
+.loot-view tr.item.hl-row:hover{background:rgba(240,180,41,.17)}
+.loot-view tr.item.hl-row td:first-child{box-shadow:inset 3px 0 0 var(--hl)}
+.loot-view tr.item.hl-row.selected td:first-child{box-shadow:inset 4px 0 0 var(--hl)}
+.loot-view tr.item:focus-visible{outline:2px solid #e6edf3;outline-offset:-2px}
+.loot-view .craft{white-space:nowrap}
+.loot-view tr.item-detail>td{padding:0;background:#111820;border-bottom:1px solid #30363d}
+.detail{position:sticky;left:0;width:100%;width:100cqw;padding:10px 12px;font-size:14px;line-height:1.5;box-shadow:inset 3px 0 0 rgba(230,237,243,.35)}
+.detail h2{margin:0 0 6px;font-size:14px}
+.detail h3{font-size:12px;font-weight:600;color:#8b949e;margin:0 0 3px}
+.detail p{margin:0}
+.detail-loc{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px 24px;background:#0d1117;border:1px solid #30363d;border-radius:8px;padding:10px 12px;overflow-wrap:anywhere}
+.detail-part{flex:1 1 180px;min-width:0}
+.detail-part:first-child{flex-grow:1.6;flex-basis:240px}
+.detail-action-part{flex:0 0 auto;align-self:center}
+.loc-name{font-weight:700;margin-bottom:6px}
+.loc-name .sys{margin:0 0 0 6px;vertical-align:1px}
+.caret{display:inline-block;width:14px;margin-right:3px;color:#8b949e;font-size:12px;line-height:14px;text-align:center}
+.loot-view tr.item.selected .caret{transform:rotate(90deg)}
+.loot-view .group{container-type:inline-size}
+.wikelo-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.wtrade-link{display:inline-flex;align-items:center;gap:4px;background:#161b22;border:1px solid #30363d;border-radius:6px;padding:3px 8px;font-size:12.5px;color:#7ee0ff;cursor:pointer;text-decoration:none}
+.wtrade-link:hover{background:#21262d;border-color:#7ee0ff;text-decoration:none}
+.wtrade-link .qty{color:#ffd866;font-weight:700}
+
+/* Save star buttons */
+.save{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border:1px solid #30363d;border-radius:6px;background:#0d1117;color:#c9d1d9;font-family:inherit;font-size:21px;line-height:1;cursor:pointer;flex:none}
+.save:hover{border-color:#8b949e;background:#21262d}
+.save.on{color:#ffd866;border-color:#8a7438}
+.save.remove{width:auto;padding:0 8px;font-size:12px;color:#e6edf3;border-color:#484f58}
+.save-col{width:1%;white-space:nowrap}
+.save.save-detail{width:auto;padding:0 12px;height:36px;font-size:14px;font-weight:600;gap:6px}
+.group-title{margin:16px 0 8px}.group:first-child .group-title{margin-top:0}
+.empty-list{padding:20px;text-align:center;color:#8b949e}
+
+/* Wikelo Trades & Beginner Guide styles (harmonized with Loot theme) */
+.box{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:14px 16px;margin:12px 0}
+.box h2{font-size:18px;margin:0 0 10px;color:#7ee0ff;border-bottom:1px solid #21262d;padding-bottom:6px}
+.box h4{font-size:14px;margin:14px 0 6px;color:#a5d6ff}
+.warn-box{background:#2d1f0d;border:1px solid #9e6a03;border-radius:8px;padding:10px 14px;margin:10px 0;color:#f2cc60;font-size:13px}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.toc a{background:#161b22;border:1px solid #30363d;border-radius:6px;padding:5px 10px;font-size:12.5px;color:#c9d1d9}
+.toc a:hover{background:#21262d;color:#7ee0ff;text-decoration:none}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.pbar{background:#21262d;border-radius:8px;height:9px;overflow:hidden;margin:6px 0}
+.pfill{background:linear-gradient(90deg,#1f6feb,#3fb950);height:100%;width:0;transition:width .12s}
+.btn{background:#21262d;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:5px 10px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:5px;transition:background .1s,border-color .1s}
+.btn:hover{background:#30363d}
+.btn.primary{background:#1f6feb;border-color:#388bfd;color:#fff}
+.btn.primary:hover{background:#388bfd}
+.btn.hl-on{background:#3d2f00;border-color:var(--hl-border);color:#ffd866}
+.btn.goal-on{background:#132e1e;border-color:#238636;color:#56d364}
+.btn.star.on{background:#3d2f00;border-color:#d29922;color:#f2cc60}
+.badge{display:inline-block;padding:2px 7px;border-radius:12px;font-size:11.5px;font-weight:600;margin-right:4px;vertical-align:middle}
+.b-easy{background:#132e1e;color:#56d364;border:1px solid #238636}
+.b-med{background:#12263f;color:#79c0ff;border:1px solid #1f6feb}
+.b-hard{background:#332200;color:#f2cc60;border:1px solid #9e6a03}
+.b-end{background:#3b1219;color:#ff7b72;border:1px solid #da3633}
+.b-warn{background:#3d2400;color:#ffa657;border:1px solid #d29922}
+.b-off{background:#2b1518;color:#ffa198;border:1px solid #8e1519}
+.b-rep{background:#271d3d;color:#d2a8ff;border:1px solid #8957e5}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:14px;margin-top:12px}
+.card{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:13px 14px;display:flex;flex-direction:column;gap:8px;scroll-margin-top:70px;transition:border-color .12s,box-shadow .12s}
+.card.starred{border-color:#d29922}
+.card.hl-card{border-color:var(--hl);box-shadow:inset 3px 0 0 var(--hl)}
+.card.disabled-live{opacity:.85;border-style:dashed;border-color:#8e1519}
+.card.flash{border-color:#7ee0ff!important;box-shadow:0 0 0 3px rgba(126,224,255,.45)!important}
+.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.card-head h3{font-size:15.5px;margin:0;overflow-wrap:anywhere;line-height:1.35}
+.card-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.meta{font-size:12.5px;color:#8b949e}
+.what{font-size:13px;color:#c9d1d9}
+.item-row{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid #21262d;font-size:13px}
+.item-row:last-child{border-bottom:none}
+.item-row.done .iname,.item-row.done .iname a{color:#3fb950;text-decoration:line-through}
+.iname{flex:1;min-width:0;overflow-wrap:anywhere}
+.qty-lbl{color:#8b949e;font-size:12px;white-space:nowrap}
+.num-inp{width:60px;padding:3px 4px;text-align:center;background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:5px;font:inherit;font-size:13px}
+.step-btn{width:26px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:#21262d;border:1px solid #30363d;border-radius:5px;color:#e6edf3;cursor:pointer;font-weight:700;font-size:14px;line-height:1}
+.step-btn:hover{background:#30363d}
+.loot-jump{font-size:11px;padding:1px 6px;border-radius:4px;background:#12263f;border:1px solid #1f6feb;color:#79c0ff;margin-left:5px;white-space:nowrap;text-decoration:none}
+.loot-jump:hover{background:#1f6feb;color:#fff;text-decoration:none}
+details{background:#0d1117;border:1px solid #21262d;border-radius:6px;padding:6px 10px;font-size:12.5px}
+summary{cursor:pointer;color:#7ee0ff;font-weight:500}
+.pill-row{display:flex;flex-wrap:wrap;gap:5px}
+.item-card{background:#0d1117;border:1px solid #30363d;border-radius:8px;padding:10px 12px;margin:8px 0;scroll-margin-top:70px;transition:border-color .12s,box-shadow .12s}
+.item-card.flash{border-color:#7ee0ff;box-shadow:0 0 0 2px rgba(126,224,255,.4)}
+tr.done td{color:#3fb950}
+
+/* My List Goals section + Toggle switch */
+.goals-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
+.switch-lbl{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:600;color:#e6edf3;background:#161b22;border:1px solid #30363d;border-radius:999px;padding:5px 12px;user-select:none}
+.switch-lbl input{position:absolute;opacity:0;width:1px;height:1px}
+.switch-track{position:relative;width:36px;height:20px;background:#30363d;border-radius:999px;transition:background .12s;flex:none}
+.switch-track::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#e6edf3;transition:transform .12s}
+.switch-lbl input:checked + .switch-track{background:#1f6feb}
+.switch-lbl input:checked + .switch-track::after{transform:translateX(16px)}
+.switch-lbl input:focus-visible + .switch-track{outline:2px solid #e6edf3;outline-offset:2px}
+.goal-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;margin-bottom:14px}
+.goal-card{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.goal-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.goal-card-head h3{margin:0;font-size:15px}
+.totals-box{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:12px 14px;margin-bottom:18px}
+.totals-box h3{margin:0 0 8px;font-size:14.5px;color:#7ee0ff}
+
+/* Modal */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
+.modal.open{display:flex}
+.modal-body{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:16px;max-width:600px;width:100%}
+.modal-body textarea{width:100%;height:150px;margin:8px 0;font-family:monospace;font-size:12px;background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:8px}
+
+button:focus-visible,.tab:focus-visible,.chip:focus-visible{outline:2px solid #e6edf3;outline-offset:2px}
+
+@media(max-width:700px){
+  .wrap{padding:0 12px 16px}
+  .navbar{margin:0 -12px 12px;padding:8px 12px;gap:5px}
+  .navbtn{min-height:38px;padding:5px 10px;font-size:12.5px}
+  .nav-sep{display:none}
+  #nav-list{margin-left:0}
+  .bar{padding:8px;gap:8px}
+  .bar input[type="search"],.bar input:not([type]){flex:1 1 100%;width:100%;min-width:0;font-size:16px}
+  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+  .tabs .tab{border-radius:6px;padding:7px 8px;text-align:center;font-size:13px}
+  .legend{line-height:1.7}
+  .legend span{margin-right:8px}
+  .detail{padding:8px}
+  .detail-loc{flex-direction:column;align-items:stretch;gap:10px;padding:10px}
+  .detail-part,.detail-part:first-child{flex:0 0 auto;width:100%}
+  .detail-action-part{align-self:flex-start}
+  .save{width:38px;height:38px}
+  .loot-view .group[data-tab="0"] table{min-width:1060px}
+  .section table{min-width:480px}
+  .cards,.goal-cards{grid-template-columns:1fr}
+  .num-inp{width:52px}
+}
+
+
+/* === FULL BUILD ADDITIONS (Mining, Gear, Loot Spots, Thumbnails) === */
+.method-tag{display:inline-block;padding:1px 6px;border-radius:4px;font-size:10.5px;font-weight:700;margin-left:5px;border:1px solid #30363d;background:#161b22;color:#c9d1d9;vertical-align:1px}
+.method-Ship{border-color:#1f6feb80;color:#79c0ff;background:#1f6feb1a}
+.method-ROC{border-color:#d2992280;color:#e3b341;background:#d299221a}
+.method-Hand{border-color:#2ea04380;color:#56d364;background:#2ea0431a}
+.method-ROC-Hand{border-color:#a371f780;color:#d2a8ff;background:#a371f71a}
+.stat-row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.stat-pill{display:inline-block;padding:2px 8px;border-radius:6px;font-size:12px;background:#161b22;border:1px solid #30363d;color:#c9d1d9}
+.stat-pill b{color:#f0f6fc}
+.stat-pill.pos{border-color:#2ea04360;color:#56d364}
+.stat-pill.neg{border-color:#f8514960;color:#ff7b72}
+.stat-pill.warn{border-color:#d2992280;color:#e3b341}
+.detail-flex{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.detail-body{flex:1;min-width:220px}
+.detail-thumb{width:136px;max-width:100%;border-radius:8px;border:1px solid #30363d;background:#0d1117;object-fit:cover;display:block;flex-shrink:0}
+.spots-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:10px}
+.spot-card{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.spot-card h3{margin:0;font-size:15px;color:#f0f6fc}
+.spot-card p{margin:0;font-size:12.5px;color:#c9d1d9;line-height:1.45}
+.spot-card .spot-act{margin-top:auto;padding-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.loc-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 12px;margin:0 0 10px;border-radius:8px;background:#1f6feb1a;border:1px solid #1f6feb66;font-size:12.5px;color:#c9d1d9}
+.gear-subnav{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 12px}
+.gear-card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin:8px 0 14px}
+.crack-box{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:12px 14px;margin:10px 0 16px}
+.crack-box h3{margin:0 0 8px;font-size:15px;color:#f0f6fc}
+.mod-pos{color:#56d364;font-weight:600}
+.mod-neg{color:#ff7b72;font-weight:600}
+.item-link-btn{background:none;border:0;padding:0;color:#58a6ff;cursor:pointer;font:inherit;text-align:left;text-decoration:underline;text-decoration-color:#58a6ff66;text-underline-offset:2px}
+.item-link-btn:hover{color:#79c0ff}
+.src-box{margin-top:18px;padding:12px 14px;background:#161b22;border:1px solid #30363d;border-radius:8px;font-size:12.5px;color:#8b949e}
+.src-box h3{margin:0 0 6px;font-size:13.5px;color:#c9d1d9}
+.src-box ul{margin:4px 0 0 18px;padding:0}
+.src-box li{margin:3px 0}
+.src-box a{color:#58a6ff}
+@media (max-width:460px){
+  .navbar{gap:4px;padding:6px 8px}
+  .navbtn{padding:6px 8px;font-size:12px}
+  .detail-thumb{width:100%;max-height:180px}
+  .spots-grid{grid-template-columns:1fr}
+}
+
+
+/* === VISUAL POLISH FIXES === */
+.tab{color:#c9d1d9;background:#161b22;border:1px solid #30363d;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;transition:border-color 120ms,background 120ms}
+.tab:hover{border-color:#58a6ff;color:#f0f6fc}
+.tab.active{background:#1f6feb26;border-color:#58a6ff;color:#f0f6fc}
+.w-jump{background:none;border:0;padding:0;margin:0 0 0 4px;cursor:pointer;display:inline-flex;align-items:center;vertical-align:middle}
+.starbtn{background:transparent;border:1px solid #30363d;color:#8b949e;border-radius:6px;padding:3px 7px;cursor:pointer;font-size:13.5px;line-height:1.1;transition:border-color 120ms,color 120ms}
+.starbtn:hover{border-color:#e3b341;color:#e3b341}
+.starbtn.on{color:#e3b341;border-color:#e3b34180;background:#e3b3411a}
+.table-scroll table{width:100%;border-collapse:collapse;table-layout:auto}
+.table-scroll th{white-space:nowrap}
+.detail-row td{padding:0 !important;border-bottom:1px solid #30363d}
+.detail-box{padding:12px 14px;background:#0d1117;border-left:3px solid #58a6ff;white-space:normal}
+.goal-ing{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #21262d;font-size:13px;flex-wrap:wrap}
+.goal-ing:last-child{border-bottom:0}
+.goal-ing.done{opacity:.6;text-decoration:line-through}
+.cnt-ctrl{display:inline-flex;align-items:center;gap:5px;flex-shrink:0}
+.cnt-ctrl .btn{padding:2px 8px;min-width:26px}
+.num-inp{width:56px;text-align:center;background:#0d1117;color:#f0f6fc;border:1px solid #30363d;border-radius:5px;padding:3px 4px;font-size:13px}
+.prog-bar{height:7px;background:#21262d;border-radius:99px;overflow:hidden}
+.prog-fill{height:100%;background:#2ea043;transition:width 140ms ease}
+.ing-row{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13px;border-bottom:1px solid #21262d66}
+.ing-row:last-child{border-bottom:0}
+.ing-row.done{opacity:.6;text-decoration:line-through}
+.card{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.card.hl-card{border-color:#d29922}
+.card.disabled-card{opacity:.72;border-style:dashed}
+.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.btn.hl-on{background:#d2992226;border-color:#d29922;color:#e3b341}
+.b-dis{background:#f8514922;color:#ff7b72;border:1px solid #f8514966}
+.need-badge{display:inline-block;padding:1px 6px;border-radius:99px;font-size:11px;font-weight:700;background:#d2992226;border:1px solid #d29922;color:#e3b341;margin-left:5px}
+.hl-row{background:#d299220e}
+
+tr.item-row{display:table-row !important;cursor:pointer}
+tr.item-row:hover{background:#161b22}
+tr.item-row.open{background:#1b2636}
+.chev{display:inline-block;width:14px;color:#8b949e;margin-right:3px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="navbar" aria-label="Main navigation">
+  <button type="button" class="navbtn" id="nav-back" disabled>← Back</button>
+  <button type="button" class="navbtn" id="nav-home">Home</button>
+  <span class="nav-sep" aria-hidden="true"></span>
+  <button type="button" class="navbtn" id="nav-loot" data-main="loot">Loot</button>
+  <button type="button" class="navbtn" id="nav-mining" data-main="mining">Mining</button>
+  <button type="button" class="navbtn" id="nav-trades" data-main="trades">Wikelo Trades</button>
+  <button type="button" class="navbtn" id="nav-guide" data-main="guide">Wikelo Beginner Guide</button>
+  <button type="button" class="navbtn" id="nav-list" data-main="mylist">☆ My List <span class="count" id="list-count">0</span></button>
+</nav>
+
+<div id="storageWarning" class="warn-box" hidden>Browser storage is blocked in this tab, so progress won't persist after closing. Use <strong>Export</strong> in Wikelo Trades to save your progress.</div>
+
+<!-- ==================== MAIN TAB 1: LOOT ==================== -->
+<div id="page-loot" class="main-page">
+  <h1>Star Citizen Loot Cheat Sheet</h1>
+  <div class="sub">Alpha 5.0 (<code>5.0.0-LIVE.13486822</code>) · Integrated with Mining &amp; Wikelo Trades · Click any row for drop-down details</div>
+  <div class="note">
+    <b>Where to sell:</b> <b>NPC</b> = in-game trade/shop terminal. <b>UEX</b> = player market (<a href="https://uexcorp.space/" target="_blank" rel="noopener">uexcorp.space</a>; no escrow, get paid first). <b>FPS gear in 5.0:</b> NPC weapon/armor terminals <i>do</i> buy back basic weapons &amp; armor at low sellback rates (~10–25% retail, e.g. P8-SC SMG = 253 aUEC per UEX 5.0.0); rare/loot-only &amp; Wikelo gear is worth far more on UEX.<br>
+    <b>Quality:</b> "Q600+" / "Q700+" means keep only that quality or higher.<br>
+    <b>Red <span class="W">W</span></b> = Wikelo needs it (click to jump to the Wikelo trade). Ores &amp; hand/ROC gems live on the <b>Mining</b> tab.
+  </div>
+  <div class="note legend"><b>Rarity:</b> <span class="nowrap"><span class="r-trash">■ Trash</span></span><span class="nowrap"><span class="r-common">■ Common</span></span><span class="nowrap"><span class="r-uncommon">■ Uncommon</span></span><span class="nowrap"><span class="r-rare">■ Rare</span></span><span class="nowrap"><span class="r-legendary">■ Legendary</span></span>
+<br><b>Crafting icons</b> (colored by the tier of what it makes): <span class="nowrap"><span class="icon r-common"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="Ship component"><title>Ship component</title><path d="M19.83 17.8c-.11 0-.22-.04-.29-.11a.543.543 0 0 1-.15-.77c.99-1.46 1.5-3.18 1.5-4.97s-.51-3.51-1.5-4.97c-.18-.26-.11-.58.15-.77s.58-.11.77.15c1.1 1.64 1.68 3.54 1.68 5.55s-.58 3.94-1.68 5.55c-.15.26-.29.33-.47.33Zm-15.7 0c-.18 0-.33-.07-.44-.22-1.1-1.61-1.68-3.54-1.68-5.55s.58-3.94 1.68-5.55c.18-.26.51-.29.77-.15.26.18.33.51.15.77-1.02 1.42-1.53 3.1-1.53 4.93s.51 3.51 1.5 4.97c.18.26.11.58-.15.77-.07 0-.18.04-.29.04ZM17.24 4.69c-.11 0-.22-.04-.29-.11-2.88-1.97-7.01-1.97-9.9 0-.26.18-.58.11-.77-.15s-.11-.58.15-.77c3.25-2.23 7.85-2.23 11.1 0 .26.18.33.51.15.77-.11.18-.26.26-.44.26M11.98 22c-2.01 0-3.94-.58-5.55-1.68a.543.543 0 0 1-.15-.77c.18-.26.51-.33.77-.15 2.88 1.97 7.01 1.97 9.9 0 .26-.18.58-.11.77.15s.11.58-.15.77c-1.64 1.1-3.58 1.68-5.59 1.68m2.92-10.81-4.45 6.94h-.48l1.35-5.4H9.06l1.1-6.28h3.98l-1.9 4.74z"/></svg></span> ship component</span> · <span class="nowrap"><span class="icon r-common"><svg xmlns="http://www.w3.org/2000/svg" viewBox="2 1 20 20" fill="currentColor" role="img" aria-label="Mining gear"><title>Mining gear</title><path d="M12 8.47c.92 0 1.68.75 1.68 1.68 0 .62-.34 1.17-.85 1.46v10.4h-1.65v-10.4a1.67 1.67 0 0 1-.85-1.46c0-.93.75-1.68 1.67-1.68"/><path d="M12.68 4.83c.97.12 1.86.51 2.59 1.08l2.01-2.01.96.96-2.01 2.01c.57.73.96 1.62 1.08 2.59h2.87v1.36H16v-.68c0-2.2-1.8-4-4-4s-3.99 1.8-3.99 4v.68H3.82V9.46h2.87c.12-.97.51-1.86 1.08-2.59L5.76 4.86l.96-.96 2.01 2.01c.73-.57 1.62-.96 2.59-1.08V2h1.36zm2.138 9.102.961-.961 2.454 2.453-.962.962zm-9.057 1.496 2.454-2.454.962.962-2.454 2.453z"/></svg></span> mining gear</span> · <span class="nowrap"><span class="icon r-common"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="FPS weapon"><title>FPS weapon</title><g transform="translate(12 12) rotate(-35) scale(.44) translate(-25 -25)"><path d="M50 20.4h-1.6l-1.1-2.2h-1.2l-.1.2h-1.6l-.1-.2h-.6l-.1.2H42v-.1h-.6l-.1.2h-1.6l-.1-.2H39v.1h-1.6l-.1-.2h-.6l-.1.2H35v-.1h-.6l-.1.2h-1.6l-.1-.2H32v.1h-1.6l-.1-.2h-.6l-.1.2H28v-.1h-.6l-.1.2h-1.6l-.1-.2h-.5L22 17.1l-1.6.7H5.9l-.3.3H2l-1.6 1s-.5.3-.4.9l.6 3.6.2 3.9s-.2.5.5.6 2.3.4 2.3.4l.2.5 2 1.2 1.3-.6 14.7 3.3s.9.2 1.8-.2c.9-.3 5-1.4 5-1.4L27.4 25l.1-.2 1-1.2.3-.6.3.5h15l.7-.4h1.7l.6-.8.2-.1.2-.2H50zM3.3 26.3s-.6.7-.8.7-.4-.6-.4-.6-.3-1-.3-1.2.1-.3.1-.3 1.4-1.1 1.5-1.3c.1-.1.3-.1.3-.1H5c.2 0 .1.3.1.3zm10.8.2c-.4.6-1.5 2.6-1.5 2.6-4.9-.2-7-1.4-7.6-1.7s-.4-.8-.4-.8l1.6-2.1-.1-.2.4-.3h.2s3.1-.9 3.5-1 .4-.4.4-.4l-.1-.6h1.6l.1.7 1 .7h.9s1.2-.1 1.2.7c.1 1-.7 1.7-1.2 2.4m4.3-2.1h.3l-.1.3v.8l.5.4h.5l-.4-.6v-.5l.6-.5h.7c.6.1.6.7.6.7s-.4.8-.6 1.1-.4.3-.4.3h-1.4l-.7-.6v-1.1zm2.8 7.6-4.6-1.1v-.4l-.2-.2s.4-1.2.5-1.4c0-.2.3-.5.6-.6.4-.1 0-.5 0-.8s.2-.6.2-.6h.7l.3-.1h1.7l1.9 1.5s.2.6.5 2.4c.3 1.9-1.6 1.3-1.6 1.3"/></g></svg></span> FPS weapon · <span class="icon r-common"><svg xmlns="http://www.w3.org/2000/svg" viewBox="2 2 20 20" fill="currentColor" role="img" aria-label="Vehicle weapon"><title>Vehicle weapon</title><path d="M13.97 19.63h2.67v.53H5.8v-.8l3.63-.77-.87-2.7-2.5.63c-.8-.47-1.23-.73-2.03-1.2l-.53-2.07 8.07-2.1.27 1.07 8.07-2.1.4 1.53-8.07 2.1.27 1.07-2.17.63 1 3.17 2.27.3.37.7ZM12.57 7.5l.27 1.07-6.43 1.67c-.8-.47-1.23-.73-2.03-1.2l-.53-2.07 8.07-2.1.27 1.03 7.93-2.07.4 1.53-7.93 2.07v.07Z"/></svg></span> vehicle weapon</span> · <span class="icon r-common"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Armor"><title>Armor (custom icon)</title><path d="M8.5 3.5 12 6l3.5-2.5 3 1.5 1.5 4-3.5 1.5V21h-9V10.5L5 9l1.5-4z"/><path d="M5 9 2.5 7.5 6 4l2.5-.5M19 9l2.5-1.5L18 4l-2.5-.5"/><path d="M7.5 14.5 12 16l4.5-1.5M9 21v-3.5h6V21"/></svg></span> armor
+<br><b>Systems:</b> <span class="sys Nyx">Nyx</span><span class="sys Pyro">Pyro</span><span class="sys Stanton">Stanton</span>
+<br><span class="muted">Rarity rule:  sellables by aUEC/SCU band; crafting materials by the highest-tier item they craft.</span></div>
+
+  <div id="hl-bar-loot" class="hl-bar" hidden></div>
+  <div id="loc-bar-loot" class="loc-bar" hidden></div>
+
+  <div class="tabs" id="loot-tabs"></div>
+  <div class="bar" id="loot-filter-bar">
+    <input id="q" type="search" placeholder="Search loot items…">
+    <span class="chip" data-f="sys" data-v="Nyx"><span class="sys Nyx">Nyx</span></span>
+    <span class="chip" data-f="sys" data-v="Pyro"><span class="sys Pyro">Pyro</span></span>
+    <span class="chip" data-f="sys" data-v="Stanton"><span class="sys Stanton">Stanton</span></span>
+    <span class="chip" data-f="only" data-v="1">Only in one system</span>
+    <span class="chip" data-f="w" data-v="1"><span class="W">W</span> Wikelo</span>
+    <span class="chip hl-chip" data-f="hl" data-v="1">★ Highlighted only</span>
+    <span class="chip" data-f="rar" data-v="legendary" style="color:var(--legendary)">Legendary</span>
+    <span class="chip" data-f="rar" data-v="rare" style="color:var(--rare)">Rare</span>
+    <span class="chip" data-f="ver" data-v="Sell">Sell</span>
+    <span class="chip" data-f="ver" data-v="Keep">Keep</span>
+  </div>
+  <div id="loot-view" class="loot-view"></div>
+
+  <div class="section">
+    <h2>Crate Guide</h2>
+    <div class="table-scroll">
+      <table id="crate-table">
+        <thead><tr><th>Container</th><th>Where</th><th>What's Inside</th></tr></thead>
+        <tbody id="crate-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="src-box">
+    <h3>Loot Data Sources (Alpha 5.0.0-LIVE.13486822)</h3>
+    <ul>
+      <li><b>Game data &amp; Wikelo ingredients:</b> <a href="https://api.star-citizen.wiki/items" target="_blank" rel="noopener">api.star-citizen.wiki</a> &amp; <a href="https://starcitizen.tools/" target="_blank" rel="noopener">starcitizen.tools</a></li>
+      <li><b>NPC FPS sellback &amp; player market pricing:</b> <a href="https://uexcorp.space/terminals/info/name/weapons-and-armor-peoples-service-station-alpha/tab/sell/" target="_blank" rel="noopener">UEX 5.0.0 Weapon/Armor Sell Terminals</a> &amp; <a href="https://uexcorp.space/" target="_blank" rel="noopener">UEX Marketplace</a></li>
+      <li><b>Obtainable 5.0 armor weight classes &amp; DR:</b> <a href="https://stoppingpower.io/armors/" target="_blank" rel="noopener">StoppingPower 5.0.0 Armor Database</a> (pledge-only &amp; unobtainable armor excluded)</li>
+      <li><b>Loot container types:</b> <a href="https://starcitizen.tools/Systemically_generated_containers" target="_blank" rel="noopener">Star Citizen Wiki — Systemically Generated Containers</a> &amp; <a href="https://ggwtb.com/blog/star-citizen-5-0-nyx-i-rare-loot-guide-armor--weapons-suppressors" target="_blank" rel="noopener">Nyx I 5.0 Loot Guide</a></li>
+    </ul>
+  </div>
+</div>
+
+<!-- ==================== MAIN TAB 2: MINING ==================== -->
+<div id="page-mining" class="main-page" hidden>
+  <h1>Star Citizen Mining Guide</h1>
+  <div class="sub">Alpha 5.0 (<code>5.0.0-LIVE.13486822</code>) · All 38 Ship, ROC &amp; Hand Ores/Gems + All 53 Mining Lasers, Modules &amp; Gadgets</div>
+  <div class="note">
+    <b>How 5.0 rock difficulty works:</b> Crack difficulty comes from the rock's <b>Mass (kg)</b>, <b>Resistance (%)</b>, and <b>Instability</b> — AND in 5.0.0-LIVE game files, <b>every mineral carries its own exact Resistance % and Instability modifier</b> (shown in each ore's drop-down).<br>
+    <b>Quantainium &amp; Wikelo:</b> Volatile (0.07/s decay in game files; ~15 min timer before detonation). Wikelo trades <b>24 SCU refined Quantainium = 1 Polaris Bit</b> (Idris-P needs 50 Bits = <b>1,200 SCU</b>).<br>
+    <b>Quality:</b> Keep <b>Q700+</b> for Stileron, Ouratite, Titanium &amp; Riccite (Metamaterials #146/#152) and <b>Q600+</b> for Savrilium (#173).
+  </div>
+
+  <div id="hl-bar-mining" class="hl-bar" hidden></div>
+
+  <div class="tabs" id="mining-tabs">
+    <button type="button" class="tab active" data-mtab="ores">Ores &amp; Gems (38)</button>
+    <button type="button" class="tab" data-mtab="gear">Mining Gear (53)</button>
+  </div>
+
+  <div id="mining-ores-wrap">
+    <div class="bar" id="mining-filter-bar">
+      <input id="mq" type="search" placeholder="Search ores, gems, locations…">
+      <span class="chip" data-mf="method" data-v="Ship"><span class="method-tag method-Ship" style="margin:0">Ship</span></span>
+      <span class="chip" data-mf="method" data-v="ROC"><span class="method-tag method-ROC" style="margin:0">ROC</span></span>
+      <span class="chip" data-mf="method" data-v="Hand"><span class="method-tag method-Hand" style="margin:0">Hand</span></span>
+      <span class="chip" data-mf="sys" data-v="Nyx"><span class="sys Nyx">Nyx</span></span>
+      <span class="chip" data-mf="sys" data-v="Pyro"><span class="sys Pyro">Pyro</span></span>
+      <span class="chip" data-mf="sys" data-v="Stanton"><span class="sys Stanton">Stanton</span></span>
+      <span class="chip" data-mf="only" data-v="1">Only in one system</span>
+      <span class="chip" data-mf="w" data-v="1"><span class="W">W</span> Wikelo</span>
+      <span class="chip hl-chip" data-mf="hl" data-v="1">★ Highlighted only</span>
+      <span class="chip" data-mf="rar" data-v="legendary" style="color:var(--legendary)">Legendary</span>
+      <span class="chip" data-mf="rar" data-v="rare" style="color:var(--rare)">Rare</span>
+    </div>
+    <div id="mining-ores-view"></div>
+  </div>
+
+  <div id="mining-gear-wrap" hidden>
+    <div class="crack-box">
+      <h3>What Cracks What — Alpha 5.0 Breakability Guide</h3>
+      <p style="margin:0 0 8px;font-size:13px;color:#c9d1d9">
+        In Alpha 5.0, fracture success compares your combined laser power against the rock's mass and effective resistance (after laser/module/gadget modifiers). Verified thresholds from <a href="https://scminer.rocks/calculators/rock-crackability" target="_blank" rel="noopener">SCMINER 5.0 Breakability Checker</a> (also see <a href="https://regolith.rocks/" target="_blank" rel="noopener">Regolith.rocks</a>):
+      </p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Threshold / Rock Band</th><th>Power Ratio</th><th>Solo S1 (Prospector / Hyūn / Golem)</th><th>Multi-Crew S2 (ARGO MOLE)</th></tr></thead>
+          <tbody>
+            <tr><td><b>Easy Solo Crack</b> (5,000–12,000 kg, 0–25% res)</td><td><span class="mod-pos">≥ 115%</span></td><td>Stock/Arbor S1 (2,340 W, up to 11,700 kg @ 0% res) or Hofstede/Impact S1 (2,600 W, up to 13,000 kg @ 0% res)</td><td>Any S2 head solo (14,500–24,650 kg @ 0% res)</td></tr>
+            <tr><td><b>Heavy Solo Crack</b> (12,000–19,500 kg, up to 50% res)</td><td><span class="mod-pos">≥ 115%</span></td><td><b>Helix I</b> (3,900 W, −30% res, up to 19,500 kg @ 0% res) + <b>Rieger-C3</b> (+25% pwr, −1% window) + <b>Focus III</b> (+40% window, −5% pwr)</td><td>Single Helix II (4,930 W, −30% res, up to 24,650 kg @ 0% res)</td></tr>
+            <tr><td><b>Borderline / High-Res</b> (20,000–45,000 kg or 60–95% res)</td><td><span class="stat-pill warn" style="padding:1px 6px">70%–114%</span></td><td>Deploy EVA gadget: <b>Sabir</b> (−50% res, +50% window, +15% inst) or <b>OptiMax</b> (−25% res, +60% cluster), or pulse <b>Surge</b> (+50% pwr, −15.5% res) / <b>Stampede</b> (+35% pwr)</td><td>1–2 S2 Helix II / Hofstede-S2 turrets + Sabir gadget</td></tr>
+            <tr><td><b>Multi-Crew / Big Ship Only</b> (45,000–100,000+ kg high-res)</td><td><span class="mod-neg">&lt; 70% solo</span></td><td>Cannot solo crack safely — bring a second ship or MOLE crew</td><td>2–3× S2 turrets (MOLE) combining Helix II + Lancet/Hofstede + Sabir</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="bar" id="gear-filter-bar">
+      <input id="gq" type="search" placeholder="Filter mining lasers, modules, gadgets…">
+      <span class="chip active" data-gf="sec" data-v="all">All Gear (53)</span>
+      <span class="chip" data-gf="sec" data-v="lasers">Lasers (18)</span>
+      <span class="chip" data-gf="sec" data-v="modules">Modules (29)</span>
+      <span class="chip" data-gf="sec" data-v="gadgets">Gadgets (6)</span>
+    </div>
+    <div id="mining-gear-view"></div>
+  </div>
+
+  <div class="src-box">
+    <h3>Mining Data Sources &amp; Known Conflicts (Alpha 5.0.0-LIVE.13486822)</h3>
+    <ul>
+      <li><b>Exact 5.0.0-LIVE game stats (ore instability, resistance %, density, lasers, modules, gadgets):</b> <a href="https://api.star-citizen.wiki/commodities" target="_blank" rel="noopener">api.star-citizen.wiki/commodities</a> &amp; <a href="https://api.star-citizen.wiki/items" target="_blank" rel="noopener">api.star-citizen.wiki/items</a></li>
+      <li><b>5.0 ore spawn hotspots, abundance %, NPC prices &amp; breakability:</b> <a href="https://scminer.rocks/data/mineral-directory" target="_blank" rel="noopener">SCMINER 5.0 Mineral Directory</a>, <a href="https://scminer.rocks/data/where-to-mine" target="_blank" rel="noopener">Where to Mine</a>, <a href="https://scminer.rocks/calculators/rock-crackability" target="_blank" rel="noopener">Breakability Checker</a>, <a href="https://aether.mobiglass.me/mining/" target="_blank" rel="noopener">AETHER 5.0.0 Mining Atlas</a></li>
+      <li><b>5.0.0 laser shop locations &amp; prices:</b> <a href="https://everark-sc.com/en/components/Mining_Laser_THCN_Helix_S2" target="_blank" rel="noopener">EverArk 5.0.0 Components</a> &amp; <a href="https://regolith.rocks/" target="_blank" rel="noopener">Regolith.rocks</a></li>
+      <li><b>Documented data notes:</b> (1) Helix I's old localized description text still prints "630–3,150", while live 5.0.0-LIVE <code>mining_laser</code> stats &amp; SCMINER confirm <b>780–3,900 W</b>. (2) SCMINER Server Base values vs Live NPC Terminal values differ slightly by ~2–8% depending on terminal demand; both ranges are shown where applicable.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ==================== MAIN TAB 3: WIKELO TRADES ==================== -->
+<div id="page-trades" class="main-page" hidden>
+  <h1>Wikelo Trades</h1>
+  <div class="sub">Star Citizen <strong>Alpha 5.0</strong> (build <code>5.0.0-LIVE.13486822</code>) · All 90 trades (75 active in LIVE, 15 disabled hidden by default) · Progress saves in <code>wikelo-all-rewards-5.0-v1</code></div>
+
+  <div id="hl-bar-trades" class="hl-bar" hidden></div>
+
+  <div class="box" id="starred-totals">
+    <h2 style="margin-top:0">★ Starred Goals — Combined Shopping &amp; Farming List</h2>
+    <div id="starredSummary" class="muted">Star any reward below (☆) to add up every item you still need across all your goals.</div>
+    <div id="starredTable" class="table-scroll" style="margin-top:8px"></div>
+  </div>
+
+  <div class="bar" id="trades-controls">
+    <input id="wq" type="search" placeholder="Search trade, contract, or ingredient…">
+    <select id="catFilter" aria-label="Filter by category"><option value="">All categories (90)</option></select>
+    <select id="effortFilter" aria-label="Filter by effort">
+      <option value="">All effort tiers</option>
+      <option value="Easy">Easy</option>
+      <option value="Medium">Medium</option>
+      <option value="Hard">Hard</option>
+      <option value="Endgame">Endgame</option>
+    </select>
+    <select id="statusFilter" aria-label="Filter by status">
+      <option value="active" selected>Active in 5.0 LIVE only (75)</option>
+      <option value="all">All (incl. disabled in LIVE)</option>
+      <option value="starred">Starred goals only</option>
+      <option value="flagged">Flagged / Disabled only</option>
+    </select>
+    <label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:#c9d1d9;cursor:pointer;padding:2px 6px">
+      <input type="checkbox" id="showDisabledChk"> Show disabled (15)
+    </label>
+    <button type="button" class="btn" id="btnExport">Export</button>
+    <button type="button" class="btn" id="btnImport">Import</button>
+    <button type="button" class="btn" id="btnReset">Reset</button>
+  </div>
+  <div id="tradeStatus" class="meta" style="margin-bottom:6px"></div>
+  <div id="rewardsRoot"></div>
+</div>
+
+<!-- ==================== MAIN TAB 4: WIKELO BEGINNER GUIDE ==================== -->
+<div id="page-guide" class="main-page" hidden>
+  <h1>Wikelo Complete Beginner Guide</h1>
+  <div class="sub">Star Citizen <strong>Alpha 5.0</strong> (build <code>5.0.0-LIVE.13486822</code>) against live game-file API (<code>api.star-citizen.wiki</code>), Star Citizen Wiki, and UEX live shop prices.</div>
+
+  <nav class="toc" aria-label="Beginner Guide contents">
+    <a href="#start-here" data-guide-jump="start-here">1. Start Here (Day 1)</a>
+    <a href="#metamaterials" data-guide-jump="metamaterials">2. Metamaterial Recipes</a>
+    <a href="#turn-in" data-guide-jump="turn-in">3. Turn-In &amp; Mistakes</a>
+    <a href="#glossary" data-guide-jump="glossary">4. Glossary</a>
+    <a href="#effort-formula" data-guide-jump="effort-formula">5. Effort Ratings</a>
+    <a href="#item-guide" data-guide-jump="item-guide">6. Master Item Guide (133)</a>
+    <a href="#conflicts" data-guide-jump="conflicts">7. Conflicts &amp; Unverified</a>
+    <a href="#sources" data-guide-jump="sources">8. Sources</a>
+  </nav>
+
+  <section id="start-here" class="box">
+  <h2>1. Start Here (Day 1 Beginner Guide)</h2>
+  <p><strong>What is Wikelo?</strong> Wikelo is a retired Banu fabricator and barter trader in the <strong>Stanton</strong> system. He does not sell gear for aUEC — instead, you bring him mined ore, creature parts, scrip, and loot via a station freight elevator, and he trades you exclusive modded ships, armor sets, and weapons you cannot buy in stores.</p>
+  <div class="grid2">
+    <div>
+      <h4>Step 1 — Fly to a Wikelo Emporium (all in Stanton)</h4>
+      <ul>
+        <li><strong>Dasi Station</strong> — near Hurston</li>
+        <li><strong>Selo Station</strong> — near Crusader</li>
+        <li><strong>Kinga Station</strong> — near microTech</li>
+      </ul>
+      <p class="muted">Open your starmap (<code>F2</code>), search the station name, set route, and quantum travel there. Request landing with <code>Alt+N</code>, park in your hangar, and take the elevator to the Emporium bazaar.</p>
+      <h4>Step 2 — Complete the Intro Unlock Contract</h4>
+      <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;background:#0d1117;padding:8px 10px;border-radius:6px;border:1px solid #30363d">
+        <input type="checkbox" id="introCheck" style="margin-top:3px">
+        <span><strong>Wikelo Arrive to System</strong> (once-only, +10 rep) — Deliver <strong>1× <a href="#item-vestal-water">Vestal Water</a></strong> (buy for 3–4 aUEC at Ellroy's / Kel-To / Cubby) + <strong>3× <a href="#item-tundra-kopion-horn">Tundra Kopion Horn</a></strong> (hunt Tundra Kopions on microTech). Unlocks all other Wikelo contracts.</span>
+      </label>
+      <div class="warn-box" style="margin-top:8px">
+        <strong>⚠ Sources disagree:</strong> 5.0.0-LIVE.13486822 game files (<code>api.star-citizen.wiki</code> &amp; <code>starcitizen.tools</code>) confirm <em>Wikelo Arrive to System</em> is the required prerequisite for all 93 other contracts (including <em>Very Hungry</em>). However, the RSI Community Hub tracker claims <em>Very Hungry</em> (1× Berry Blend Smoothie + 1× Ermer Family Farms Fat Free Ice Cream) is the first trade in 5.0. Check which one Wikelo offers you first in-game.
+      </div>
+    </div>
+    <div>
+      <h4>Step 3 — How Wikelo Favors &amp; Polaris Bits Work</h4>
+      <p>Most ships and gear cost <strong>Wikelo Favors</strong>. Convert any of these into <strong>1× Wikelo Favor</strong> at Wikelo (gives <strong>+0 rep</strong>):</p>
+      <ul>
+        <li><strong>50× <a href="#item-mg-scrip">MG Scrip</a></strong> (Mercenary Guild / Foxwell patrols in Stanton)</li>
+        <li><strong>50× <a href="#item-council-scrip">Council Scrip</a></strong> (Headhunters / Council contracts in Pyro)</li>
+        <li><strong>50× <a href="#item-carinite">Carinite</a></strong> (Align &amp; Mine caves on Aberdeen / Daymar)</li>
+        <li><strong>12× <a href="#item-irradiated-valakkar-pearl-grade-aa">Irradiated Valakkar Pearl (Grade AA)</a></strong> (Lazarus / Storm Breaker in Pyro)</li>
+      </ul>
+      <p><strong>Polaris Bit:</strong> Trade <strong>24 SCU <a href="#item-quantainium">Quantainium</a></strong> = 1 Polaris Bit (needed for Polaris, A2 Hercules, and Idris-P).</p>
+      <h4>Step 4 — How Reputation Ranks Work</h4>
+      <table>
+        <thead><tr><th>Rank</th><th>Cumulative Rep</th><th>Unlocks</th></tr></thead>
+        <tbody>
+          <tr><td><strong>New Customer</strong></td><td>0 rep</td><td>73 of 75 active 5.0 trades (after intro)</td></tr>
+          <tr><td><strong>Very Good Customer</strong></td><td>340 rep</td><td><em>Most Special Wolf</em> (L-21 Wolf + Antium + Fresnel)</td></tr>
+          <tr><td><strong>Very Best Customer</strong></td><td>999 rep</td><td><em>Special Idris For Killing</em> (Aegis Idris-P War Special)</td></tr>
+        </tbody>
+      </table>
+      <p class="muted" style="margin-top:6px"><strong>Rep gained per trade (5.0 LIVE):</strong> Favor trades &amp; <em>Very Hungry</em> give <strong>+0 rep</strong>; Intro &amp; weapons give <strong>+10</strong>; Ground vehicles/ATLS give <strong>+20</strong>; Armor sets give <strong>+25</strong>; Starter ships give <strong>+30</strong>; Mid-tier ships give <strong>+100 or +250</strong>; Heavy/Metamaterial ships (A2, Ironclad, Tiburon) give <strong>+500</strong>; <em>Polaris</em> gives <strong>+1,000 rep</strong> (instant Very Best Customer!).</p>
+    </div>
+  </div>
+  <h4>Recommended Day-1 Beginner Path (Cheapest → Endgame)</h4>
+  <ol style="margin:6px 0 0 18px">
+    <li><strong>Hour 1:</strong> Buy 1× Vestal Water (3–4 aUEC), hunt 3× Tundra Kopion Horns on microTech, complete <em>Wikelo Arrive to System</em> (+10 rep).</li>
+    <li><strong>First fun trade (no combat):</strong> Buy 1× Berry Blend Smoothie (7 aUEC) + 1× Ermer Family Farms Fat Free Ice Cream (6 aUEC) → turn in <em>Very Hungry</em> for a cosmetic reward.</li>
+    <li><strong>First easy ship (solo-friendly):</strong> Run Foxwell patrols for 150× MG Scrip (= 3 Favors) + get 1× Pure Carinite → <strong>MISC Fortune</strong> (<em>Fortune ship for you</em>, 4 items total, +30 rep).</li>
+    <li><strong>First mining ship:</strong> Mine Carinite/Jaclium/Saldynium → <strong>Wikelo Prospector</strong> (<em>Prospects Look Good</em>, 6 Favors + ores, +30 rep) or <strong>Drake Golem</strong> (<em>Golem Rocks</em>, 10 Favors + ores, +30 rep).</li>
+    <li><strong>Build rep toward 340 / 999:</strong> Stack armor (+25), mid-tier ships (+100–250), or a 5.0 Metamaterial ship (+500). Completing <strong>Polaris</strong> (+1,000 rep) unlocks <em>Very Best Customer</em> (999) in one shot for the <strong>Idris-P</strong>.</li>
+  </ol>
+</section>
+  <section id="metamaterials" class="box">
+  <h2>2. Alpha 5.0 Metamaterial Test Recipes (Live-Verified)</h2>
+  <p>Five new 5.0 Wikelo ships (Tiburon, Ironclad Work/War, Pitbull, Starlite, Clipper, plus L-22 Alpha Wolf) cost <strong>Metamaterial Tests</strong> instead of Favors. Accepting any ship contract that needs a test grants its blueprint. Craft them at an item fabricator (<strong>1 min 10 s</strong> each). <em>Verified against <code>5.0.0-LIVE.13486822</code> blueprints on <code>api.star-citizen.wiki</code>.</em></p>
+  <table>
+    <thead><tr><th>Metamaterial</th><th>Verified 5.0 LIVE Ingredients</th><th>Unlocks From Contracts</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td><strong><a href="#item-metamaterial-test-146">Metamaterial Test #146</a></strong></td><td>1 SCU <a href="#item-stileron">Stileron</a> (min Q700) + 1 SCU <a href="#item-ouratite">Ouratite</a> (min Q700)</td><td>Clipper Fight Now, Ironclad Work Harder, Starlite Shine Brighter</td><td>Mine high-quality ore; Q0 shop ore will not meet Q700.</td></tr>
+      <tr><td><strong><a href="#item-metamaterial-test-152">Metamaterial Test #152</a></strong></td><td>6 SCU <a href="#item-titanium">Titanium</a> (min Q700) + 2 SCU <a href="#item-riccite">Riccite</a> (min Q700) + 4× <a href="#item-yormandi-eye">Yormandi Eye</a></td><td>Extra Special Wolf, Ironclad Fight Better, Starlite Shine Brighter</td><td>Mine Q700+ Titanium/Riccite + Onyx Site B Yormandi boss.</td></tr>
+      <tr><td><strong><a href="#item-metamaterial-test-173">Metamaterial Test #173</a></strong></td><td>10 SCU <a href="#item-savrilium">Savrilium</a> (min Q600) + 8 SCU <a href="#item-widow">WiDoW</a> + 4× <a href="#item-pouchweed">Pouchweed</a></td><td>Ironclad Fight Better, Ironclad Work Harder, Pitbull No Bark, Tiburon? You want?</td><td>Savrilium from Glaciem Ring (Nyx); Pouchweed on Nyx I; WiDoW is illicit.</td></tr>
+      <tr><td><strong><a href="#item-metamaterial-test-188">Metamaterial Test #188</a></strong></td><td>1× <a href="#item-carinite-pure">Carinite (Pure)</a> + 4 SCU <a href="#item-elespo">Elespo</a> + 4× <a href="#item-valakkar-fang-apex">Valakkar Fang (Apex)</a></td><td>Ironclad Fight Better, Ironclad Work Harder, Tiburon? You want?</td><td><span class="badge b-warn">⚠ Check UI</span> Live blueprint lists <em>Valakkar Fang (Apex)</em> (non-irradiated UUID); PTU notes said Irradiated.</td></tr>
+    </tbody>
+  </table>
+</section>
+  <section id="turn-in" class="box">
+  <h2>3. How to Turn In &amp; Common Mistakes</h2>
+  <div class="grid2">
+    <div>
+      <h4>Exact Turn-In Steps</h4>
+      <ol style="margin:6px 0 0 18px">
+        <li>Fly to the Wikelo Emporium (Dasi, Selo, or Kinga) and store all required items in that station's local warehouse via your hangar freight elevator.</li>
+        <li>Accept the Wikelo collection contract inside the Emporium bazaar (or check your mobiGlas Contracts tab).</li>
+        <li>Go to the station's freight elevator, move the exact required items onto the elevator platform, raise/confirm if needed, and send the elevator <strong>down</strong> to submit them.</li>
+        <li>Collect your reward from that station's <strong>local inventory</strong> (ships appear in your ASOP ship terminal; armor/weapons appear in station inventory).</li>
+      </ol>
+    </div>
+    <div>
+      <h4>Common Mistakes &amp; Gotchas</h4>
+      <ul>
+        <li><strong>Freight elevator desync:</strong> Community guides recommend waiting 2–3 minutes after raising exact cargo quantities before lowering/confirming if the contract doesn't immediately register.</li>
+        <li><strong>Favor trades give +0 rep:</strong> Grinding 50 Favors won't raise your Wikelo standing — you must complete actual ship, vehicle, armor, or weapon contracts to reach 340 or 999 rep.</li>
+        <li><strong>Exact condition matters:</strong> Medals marked <em>(Pristine)</em> will NOT accept Worn or Damaged copies.</li>
+        <li><strong>Shop ore is Q0:</strong> Metamaterial Tests #146, #152, and #173 require Q600–Q700+ ore — you must mine and refine high-quality rocks rather than buying base shop stock.</li>
+        <li><strong>Patch changes:</strong> 15 older contracts in v1 are disabled (<code>not_for_release</code>) in 5.0 LIVE. Always verify the live contract screen before farming.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+  <section id="glossary" class="box">
+  <h2>4. Beginner Glossary</h2>
+  <div class="grid2" style="font-size:13.5px">
+    <div>
+      <p><strong>Wikelo Favor:</strong> Wikelo's main barter token (50 MG/Council Scrip, 50 Carinite, or 12 Grade-AA Pearls).</p>
+      <p><strong>MG / Council Scrip:</strong> Mercenary currencies earned from Foxwell (Stanton) and Headhunters (Pyro) combat contracts.</p>
+      <p><strong>Pristine:</strong> The rarest intact condition of collectible medals/artifacts. Damaged/Worn copies don't count.</p>
+      <p><strong>Reputation (Rep):</strong> Your Wikelo standing (0 = New, 340 = Very Good, 999 = Very Best). Earned from item/ship trades, not Favor trades.</p>
+      <p><strong>Contested Zone (CZ):</strong> PvPvE FPS dungeons inside Pyro stations (e.g. Ruin Station Ghost Arena) where DCHS-05 comp-boards spawn.</p>
+      <p><strong>Onyx Facility (ASD):</strong> Multi-wing research facilities with FPS combat, Jorrit dossier missions (ASD Secure Drives), RCMBNT parts, and the Site B Yormandi boss.</p>
+    </div>
+    <div>
+      <p><strong>Align &amp; Mine (Hathor / PAF):</strong> Event on Aberdeen &amp; Daymar (Stanton) where orbital lasers blast open caves containing Carinite, Pure Carinite, Jaclium, and Saldynium.</p>
+      <p><strong>Lazarus Complex / Storm Breaker:</strong> Irradiated Pyro activity where players hunt Valakkar sandworms for Fangs and Grade AA/AAA Pearls.</p>
+      <p><strong>Polaris Bit:</strong> Special token traded for 24 SCU Quantainium; used for Polaris, A2 Hercules, and Idris-P.</p>
+      <p><strong>Metamaterial Test (#146/#152/#173/#188):</strong> 5.0 craftable items made at a fabricator from high-quality ore + loot; replaces Favors on 5.0 special ships.</p>
+      <p><strong>Freight Elevator:</strong> Cargo lift in hangars/stations used to move boxes between your ship/platform and station storage to complete Wikelo deliveries.</p>
+      <p><strong>SCU / Quality (Q):</strong> Standard Cargo Unit (1 SCU = 1 standard cargo box). Ore quality runs 0–1000; higher Q is required for Metamaterial blueprints.</p>
+      <p><strong>QV Station:</strong> Extraction/Breaker stations in Nyx tied to InterSec and Vanduul Tech Smugglers missions.</p>
+    </div>
+  </div>
+</section>
+  <section id="effort-formula" class="box">
+  <h2>5. How Effort Ratings Are Calculated (No Vibes)</h2>
+  <p style="font-size:13.5px">Every reward card shows its exact numbers: <strong>total item/SCU units</strong>, <strong>distinct activity count</strong>, <strong>combat required (Yes/No)</strong>, and <strong>rep required</strong>.</p>
+  <ul style="font-size:13.5px;margin:6px 0 0 18px">
+    <li><span class="badge b-easy">Easy</span> 0 rep required, <strong>no combat</strong>, ≤ 2 distinct activities, and ≤ 60 total units.</li>
+    <li><span class="badge b-med">Medium</span> 0 rep required, ≤ 3 distinct activities, and ≤ 100 total units (may include 1–3 combat loops).</li>
+    <li><span class="badge b-hard">Hard</span> Requires 340 rep, OR ≥ 4 distinct activities, OR &gt; 100 total units.</li>
+    <li><span class="badge b-end">Endgame</span> Requires 999 rep, OR ≥ 200 total units across ≥ 4 distinct activities.</li>
+  </ul>
+</section>
+  <section id="item-guide">
+  <h2>7. Master Item Guide (All 133 Required Items)</h2>
+  <p class="sub">Every item required by any Wikelo contract or 5.0 Metamaterial blueprint, listed once. Click any item name on a reward card above to jump straight here.</p>
+  <input type="search" id="itemSearch" placeholder="Filter item guide by name, shop, or activity..." style="width:100%;max-width:440px;margin-bottom:10px">
+  <div id="itemGuideRoot"></div>
+</section>
+  <section id="conflicts" class="box">
+  <h2>8. Conflicts, Disabled Trades &amp; Unverified Items</h2>
+  <p class="sub">Every place where sources disagree, a v1 trade is disabled in 5.0 LIVE files, or an item location is not yet confirmed.</p>
+  <div id="conflictsRoot"></div>
+</section>
+  <section id="sources" class="box">
+  <h2>9. Sources &amp; Verification</h2>
+  <p class="sub">Verified against live build <strong><code>5.0.0-LIVE.13486822</code></strong>.</p>
+  <ul style="font-size:13.5px">
+    <li><strong>Star Citizen Wiki API (game-file data, primary 5.0 LIVE source):</strong> <a href="https://api.star-citizen.wiki/missions" target="_blank" rel="noopener">api.star-citizen.wiki/missions</a> &amp; <a href="https://api.star-citizen.wiki/blueprints/metamaterial-test-146" target="_blank" rel="noopener">blueprints</a> — verified all 94 Wikelo missions, rep thresholds (0/340/999), rep gained per contract, prerequisites, disabled flags, and all 4 Metamaterial Test blueprints.</li>
+    <li><strong>Star Citizen Wiki:</strong> <a href="https://starcitizen.tools/Wikelo" target="_blank" rel="noopener">starcitizen.tools/Wikelo</a>, <a href="https://starcitizen.tools/Wikelo_Arrive_to_System" target="_blank" rel="noopener">Wikelo Arrive to System</a>, <a href="https://starcitizen.tools/Very_Hungry" target="_blank" rel="noopener">Very Hungry</a>, and individual item pages.</li>
+    <li><strong>UEX Live Shop &amp; Commodity Prices API:</strong> <a href="https://uexcorp.space/" target="_blank" rel="noopener">uexcorp.space</a> — live shop terminals and aUEC prices for all 34 buyable items/commodities.</li>
+    <li><strong>v1 Reference Trade List (cross-checked):</strong> <a href="https://starcitizenreferralcode.com/star-citizen-wikelo-trades/" target="_blank" rel="noopener">starcitizenreferralcode.com/star-citizen-wikelo-trades/</a>.</li>
+    <li><strong>RSI Community Hub Wikelo Tracker (cross-checked):</strong> <a href="https://robertsspaceindustries.com/community-hub/post/star-citizen-wikelo-tracker-ships-favors-and-costs-fVlZkdQFTOUIJ" target="_blank" rel="noopener">Community Hub Tracker</a>.</li>
+    <li><strong>Mining &amp; Vehicle Dealers:</strong> <a href="https://everark-sc.com/en/ships/atls" target="_blank" rel="noopener">EverArk ATLS</a>, <a href="https://scminer.rocks/data/mineral-directory" target="_blank" rel="noopener">SCMINER 5.0</a>.</li>
+  </ul>
+</section>
+</div>
+
+<!-- ==================== MAIN TAB 5: MY LIST ==================== -->
+<div id="page-mylist" class="main-page" hidden>
+  <h1>My List</h1>
+  <div class="sub">Saved loot items, mining ores, and Wikelo trade goals — saved locally in your browser.</div>
+
+  <div class="goals-head">
+    <h2 style="margin:0;font-size:18px">Wikelo Trade Goals</h2>
+    <label class="switch-lbl">
+      <input type="checkbox" id="trackCountsToggle">
+      <span class="switch-track" aria-hidden="true"></span>
+      <span>Track have/need counts</span>
+    </label>
+  </div>
+  <div id="mylist-goals"></div>
+
+  <div id="mylist-totals-wrap" hidden>
+    <h2 style="font-size:16px;margin:18px 0 8px">Combined Totals Across Goals</h2>
+    <div id="mylist-totals" class="table-scroll"></div>
+  </div>
+
+  <h2 style="font-size:18px;margin:22px 0 8px">Saved Loot &amp; Mining Items</h2>
+  <div id="mylist-items"></div>
+</div>
+
+</div><!-- .wrap -->
+
+<div id="modal" class="modal" role="dialog" aria-modal="true" hidden>
+  <div class="modal-card">
+    <h3 id="modalTitle" style="margin-top:0">Export / Import Progress</h3>
+    <textarea id="modalText" rows="10" style="width:100%;font-family:monospace;font-size:12px;background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:8px"></textarea>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
+      <button type="button" class="btn primary" id="modalAction">Apply</button>
+      <button type="button" class="btn" id="modalClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="data-wikelo.js"></script>
+<script src="data-mining.js"></script>
+<script src="data-loot.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

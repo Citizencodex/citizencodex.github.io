@@ -1,0 +1,1313 @@
+"use strict";
+(() => {
+const WDATA = window.WDATA;
+const MDATA = window.MINING_DATA;
+const LDATA = window.LOOT_DATA;
+
+const CRAFT_ICONS = {"component": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" role=\"img\" aria-label=\"Ship component\"><title>Ship component</title><path d=\"M19.83 17.8c-.11 0-.22-.04-.29-.11a.543.543 0 0 1-.15-.77c.99-1.46 1.5-3.18 1.5-4.97s-.51-3.51-1.5-4.97c-.18-.26-.11-.58.15-.77s.58-.11.77.15c1.1 1.64 1.68 3.54 1.68 5.55s-.58 3.94-1.68 5.55c-.15.26-.29.33-.47.33Zm-15.7 0c-.18 0-.33-.07-.44-.22-1.1-1.61-1.68-3.54-1.68-5.55s.58-3.94 1.68-5.55c.18-.26.51-.29.77-.15.26.18.33.51.15.77-1.02 1.42-1.53 3.1-1.53 4.93s.51 3.51 1.5 4.97c.18.26.11.58-.15.77-.07 0-.18.04-.29.04ZM17.24 4.69c-.11 0-.22-.04-.29-.11-2.88-1.97-7.01-1.97-9.9 0-.26.18-.58.11-.77-.15s-.11-.58.15-.77c3.25-2.23 7.85-2.23 11.1 0 .26.18.33.51.15.77-.11.18-.26.26-.44.26M11.98 22c-2.01 0-3.94-.58-5.55-1.68a.543.543 0 0 1-.15-.77c.18-.26.51-.33.77-.15 2.88 1.97 7.01 1.97 9.9 0 .26-.18.58-.11.77.15s.11.58-.15.77c-1.64 1.1-3.58 1.68-5.59 1.68m2.92-10.81-4.45 6.94h-.48l1.35-5.4H9.06l1.1-6.28h3.98l-1.9 4.74z\"/></svg>", "mining": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"2 1 20 20\" fill=\"currentColor\" role=\"img\" aria-label=\"Mining gear\"><title>Mining gear</title><path d=\"M12 8.47c.92 0 1.68.75 1.68 1.68 0 .62-.34 1.17-.85 1.46v10.4h-1.65v-10.4a1.67 1.67 0 0 1-.85-1.46c0-.93.75-1.68 1.67-1.68\"/><path d=\"M12.68 4.83c.97.12 1.86.51 2.59 1.08l2.01-2.01.96.96-2.01 2.01c.57.73.96 1.62 1.08 2.59h2.87v1.36H16v-.68c0-2.2-1.8-4-4-4s-3.99 1.8-3.99 4v.68H3.82V9.46h2.87c.12-.97.51-1.86 1.08-2.59L5.76 4.86l.96-.96 2.01 2.01c.73-.57 1.62-.96 2.59-1.08V2h1.36zm2.138 9.102.961-.961 2.454 2.453-.962.962zm-9.057 1.496 2.454-2.454.962.962-2.454 2.453z\"/></svg>", "fps": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" role=\"img\" aria-label=\"FPS weapon\"><title>FPS weapon</title><g transform=\"translate(12 12) rotate(-35) scale(.44) translate(-25 -25)\"><path d=\"M50 20.4h-1.6l-1.1-2.2h-1.2l-.1.2h-1.6l-.1-.2h-.6l-.1.2H42v-.1h-.6l-.1.2h-1.6l-.1-.2H39v.1h-1.6l-.1-.2h-.6l-.1.2H35v-.1h-.6l-.1.2h-1.6l-.1-.2H32v.1h-1.6l-.1-.2h-.6l-.1.2H28v-.1h-.6l-.1.2h-1.6l-.1-.2h-.5L22 17.1l-1.6.7H5.9l-.3.3H2l-1.6 1s-.5.3-.4.9l.6 3.6.2 3.9s-.2.5.5.6 2.3.4 2.3.4l.2.5 2 1.2 1.3-.6 14.7 3.3s.9.2 1.8-.2c.9-.3 5-1.4 5-1.4L27.4 25l.1-.2 1-1.2.3-.6.3.5h15l.7-.4h1.7l.6-.8.2-.1.2-.2H50zM3.3 26.3s-.6.7-.8.7-.4-.6-.4-.6-.3-1-.3-1.2.1-.3.1-.3 1.4-1.1 1.5-1.3c.1-.1.3-.1.3-.1H5c.2 0 .1.3.1.3zm10.8.2c-.4.6-1.5 2.6-1.5 2.6-4.9-.2-7-1.4-7.6-1.7s-.4-.8-.4-.8l1.6-2.1-.1-.2.4-.3h.2s3.1-.9 3.5-1 .4-.4.4-.4l-.1-.6h1.6l.1.7 1 .7h.9s1.2-.1 1.2.7c.1 1-.7 1.7-1.2 2.4m4.3-2.1h.3l-.1.3v.8l.5.4h.5l-.4-.6v-.5l.6-.5h.7c.6.1.6.7.6.7s-.4.8-.6 1.1-.4.3-.4.3h-1.4l-.7-.6v-1.1zm2.8 7.6-4.6-1.1v-.4l-.2-.2s.4-1.2.5-1.4c0-.2.3-.5.6-.6.4-.1 0-.5 0-.8s.2-.6.2-.6h.7l.3-.1h1.7l1.9 1.5s.2.6.5 2.4c.3 1.9-1.6 1.3-1.6 1.3\"/></g></svg>", "vehicle": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"2 2 20 20\" fill=\"currentColor\" role=\"img\" aria-label=\"Vehicle weapon\"><title>Vehicle weapon</title><path d=\"M13.97 19.63h2.67v.53H5.8v-.8l3.63-.77-.87-2.7-2.5.63c-.8-.47-1.23-.73-2.03-1.2l-.53-2.07 8.07-2.1.27 1.07 8.07-2.1.4 1.53-8.07 2.1.27 1.07-2.17.63 1 3.17 2.27.3.37.7ZM12.57 7.5l.27 1.07-6.43 1.67c-.8-.47-1.23-.73-2.03-1.2l-.53-2.07 8.07-2.1.27 1.03 7.93-2.07.4 1.53-7.93 2.07v.07Z\"/></svg>", "armor": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Armor\"><title>Armor (custom icon)</title><path d=\"M8.5 3.5 12 6l3.5-2.5 3 1.5 1.5 4-3.5 1.5V21h-9V10.5L5 9l1.5-4z\"/><path d=\"M5 9 2.5 7.5 6 4l2.5-.5M19 9l2.5-1.5L18 4l-2.5-.5\"/><path d=\"M7.5 14.5 12 16l4.5-1.5M9 21v-3.5h6V21\"/></svg>"};
+
+const WBADGE = '<span class="W" title="Needed for Wikelo — click to jump to trade">W</span>';
+const LOOT_TABS = ["Materials", "Weapons", "Armor", "Wikelo & Mission", "Loot Spots"];
+const MAIN_TABS = ["loot", "mining", "trades", "guide", "mylist"];
+const LISTKEY = "sc-loot-cheatsheet-mylist-v1";
+const WKEY = "wikelo-all-rewards-5.0-v1";
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const slug = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const normName = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+// Build unified item index across Loot tabs + Mining Ores
+const ALL_ITEMS = [];
+const BY_KEY = new Map();
+const BY_NAME = new Map();
+
+for (const tabName of ["Materials", "Weapons", "Armor", "Wikelo & Mission"]) {
+  const rows = LDATA.tabs[tabName].rows;
+  rows.forEach((r, idx) => {
+    const key = "loot-" + slug(r.n);
+    const entry = { key, source: "loot", tab: tabName, idx, r };
+    ALL_ITEMS.push(entry);
+    BY_KEY.set(key, entry);
+    BY_NAME.set(r.n.toLowerCase(), entry);
+  });
+}
+MDATA.ores.forEach((r, idx) => {
+  const key = "ore-" + slug(r.n);
+  const entry = { key, source: "mining", tab: "Ores & Gems", idx, r };
+  ALL_ITEMS.push(entry);
+  BY_KEY.set(key, entry);
+  BY_NAME.set(r.n.toLowerCase(), entry);
+});
+
+// Map Wikelo ingredient names -> Loot/Mining item entry (supports exact + family matches like RCMBNT, Armor pieces, Ores)
+function resolveItemByWikeloName(wName) {
+  if (!wName) return null;
+  const low = wName.toLowerCase().trim();
+  if (BY_NAME.has(low)) return BY_NAME.get(low);
+  // Strip "(Ore)" or "(Raw)"
+  const stripped = low.replace(/\s*\((ore|raw)\)$/i, "");
+  if (BY_NAME.has(stripped)) return BY_NAME.get(stripped);
+  // RCMBNT vials
+  if (/^rcmbnt-pwl-/i.test(low)) return BY_NAME.get("rcmbnt-pwl-1 / 2 / 3") || null;
+  if (/^rcmbnt-rgl-/i.test(low)) return BY_NAME.get("rcmbnt-rgl-1 / 2 / 3") || null;
+  if (/^rcmbnt-xtl-/i.test(low)) return BY_NAME.get("rcmbnt-xtl-1 / 2 / 3") || null;
+  // Armor piece -> Armor set
+  const armorPrefixes = [
+    ["bul-h4", "bul-h4 armor"],
+    ["monolith", "monolith armor"],
+    ["palatino", "palatino armor"],
+    ["geist", "geist armor (asd edition)"],
+    ["corbel", "corbel armor (mire)"],
+    ["antium", "antium armor"],
+    ["monde", "monde armor"],
+    ["testudo", "testudo armor (turfwar)"],
+    ["strata", "strata armor"],
+    ["adp-mk4", "adp-mk4 armor (woodland)"],
+    ["novikov", "novikov exploration suit"],
+    ["venture", "venture armor"],
+    ["tailwind", "tailwind flight suit"],
+    ["xanthule", "xanthule flight suit"]
+  ];
+  for (const [pref, target] of armorPrefixes) {
+    if (low.startsWith(pref) && BY_NAME.has(target)) return BY_NAME.get(target);
+  }
+  return null;
+}
+
+// Build reverse index: item.key -> [{ trade, qty, unit, rawName }]
+const W_BY_ID = new Map(WDATA.trades.map(t => [t.id, t]));
+const USED_IN = new Map();
+for (const tr of WDATA.trades) {
+  for (const it of tr.items || []) {
+    const entry = resolveItemByWikeloName(it.item);
+    if (entry) {
+      if (!USED_IN.has(entry.key)) USED_IN.set(entry.key, []);
+      USED_IN.get(entry.key).push({ trade: tr, qty: it.qty, unit: it.unit, rawName: it.item });
+    }
+  }
+}
+// Also link Metamaterial ingredients (Stileron, Ouratite, Titanium, Riccite, Yormandi Eye, Savrilium, WiDoW, Pouchweed, Carinite Pure, Elespo, Valakkar Fang Apex)
+const META_USED_IN = new Map();
+for (const [mName, mObj] of Object.entries(WDATA.metamaterials || {})) {
+  for (const ing of mObj.ingredients || []) {
+    const entry = resolveItemByWikeloName(ing.item);
+    if (entry) {
+      if (!META_USED_IN.has(entry.key)) META_USED_IN.set(entry.key, []);
+      META_USED_IN.get(entry.key).push({ metaName: mName, qty: ing.qty, unit: ing.unit, minQuality: ing.minQuality });
+    }
+  }
+}
+
+// ==================== STORAGE (My List + Wikelo) ====================
+function emptyMyList() {
+  return { version: 2, items: [], goals: [], highlights: [], trackCounts: true, goalChecks: {} };
+}
+function normalizeMyList(raw) {
+  const out = emptyMyList();
+  if (!raw) return out;
+  // Schema migration: handle legacy array of item keys or v1 keys without "loot-"/"ore-" prefix
+  const migrateKey = k => {
+    if (BY_KEY.has(k)) return k;
+    if (BY_KEY.has("loot-" + k)) return "loot-" + k;
+    if (BY_KEY.has("ore-" + k)) return "ore-" + k;
+    return null;
+  };
+  if (Array.isArray(raw)) {
+    out.items = [...new Set(raw.map(migrateKey).filter(Boolean))];
+    return out;
+  }
+  if (typeof raw === "object") {
+    if (Array.isArray(raw.items)) out.items = [...new Set(raw.items.map(migrateKey).filter(Boolean))];
+    if (Array.isArray(raw.goals)) out.goals = [...new Set(raw.goals.filter(id => W_BY_ID.has(id)))];
+    if (Array.isArray(raw.highlights)) out.highlights = [...new Set(raw.highlights.filter(id => W_BY_ID.has(id)))];
+    if (typeof raw.trackCounts === "boolean") out.trackCounts = raw.trackCounts;
+    if (raw.goalChecks && typeof raw.goalChecks === "object") out.goalChecks = { ...raw.goalChecks };
+  }
+  return out;
+}
+let ML = emptyMyList();
+function loadMyList() {
+  try {
+    const raw = localStorage.getItem(LISTKEY);
+    if (raw) ML = normalizeMyList(JSON.parse(raw));
+  } catch (e) {
+    $("storageWarning").hidden = false;
+  }
+}
+function saveMyList() {
+  try { localStorage.setItem(LISTKEY, JSON.stringify(ML)); }
+  catch (e) { $("storageWarning").hidden = false; }
+}
+
+function emptyWikelo() { return { version: 1, intro: false, stars: [], progress: {} }; }
+function normalizeWikelo(obj) {
+  const out = emptyWikelo();
+  if (!obj || typeof obj !== "object") return out;
+  out.intro = Boolean(obj.intro);
+  if (Array.isArray(obj.stars)) out.stars = [...new Set(obj.stars.filter(id => W_BY_ID.has(id)))];
+  if (obj.progress && typeof obj.progress === "object") out.progress = { ...obj.progress };
+  return out;
+}
+let WS = emptyWikelo();
+function loadWikelo() {
+  try {
+    const raw = localStorage.getItem(WKEY);
+    if (raw) WS = normalizeWikelo(JSON.parse(raw));
+  } catch (e) {
+    $("storageWarning").hidden = false;
+  }
+}
+function saveWikelo() {
+  try { localStorage.setItem(WKEY, JSON.stringify(WS)); }
+  catch (e) { $("storageWarning").hidden = false; }
+}
+
+function getHave(tr, idx) {
+  const p = WS.progress[tr.id];
+  if (!p) return 0;
+  const v = p[idx];
+  return typeof v === "number" ? v : (v === true ? tr.items[idx].qty : 0);
+}
+function setHave(tr, idx, val) {
+  const max = tr.items[idx].qty;
+  const clamped = Math.max(0, Math.min(max, Math.floor(Number(val) || 0)));
+  if (!WS.progress[tr.id]) WS.progress[tr.id] = {};
+  WS.progress[tr.id][idx] = clamped;
+  saveWikelo();
+}
+function getGoalCheck(tr, idx) {
+  return Boolean(ML.goalChecks[tr.id + ":" + idx]) || getHave(tr, idx) >= tr.items[idx].qty;
+}
+function setGoalCheck(tr, idx, checked) {
+  ML.goalChecks[tr.id + ":" + idx] = Boolean(checked);
+  saveMyList();
+  setHave(tr, idx, checked ? tr.items[idx].qty : 0);
+}
+
+// ==================== HIGHLIGHT LOGIC (across Loot + Mining) ====================
+function getHighlightNeeds() {
+  const needs = new Map(); // item.key -> { total, unit, trades: [{id, name, qty, unit}] }
+  for (const tid of ML.highlights) {
+    const tr = W_BY_ID.get(tid);
+    if (!tr) continue;
+    for (const it of tr.items || []) {
+      const entry = resolveItemByWikeloName(it.item);
+      if (!entry) continue;
+      if (!needs.has(entry.key)) needs.set(entry.key, { total: 0, unit: it.unit, trades: [] });
+      const rec = needs.get(entry.key);
+      rec.total += it.qty;
+      rec.trades.push({ id: tr.id, name: tr.name, qty: it.qty, unit: it.unit });
+    }
+  }
+  return needs;
+}
+
+function renderHighlightBars() {
+  const bars = [$("hl-bar-loot"), $("hl-bar-mining"), $("hl-bar-trades")];
+  if (!ML.highlights.length) {
+    bars.forEach(b => { if (b) { b.hidden = true; b.innerHTML = ""; } });
+    return;
+  }
+  const pills = ML.highlights.map(tid => {
+    const tr = W_BY_ID.get(tid);
+    if (!tr) return "";
+    return `<span class="hl-pill"><span>★ ${esc(tr.name)}</span> <button type="button" data-unhl="${esc(tid)}" title="Remove highlight">×</button></span>`;
+  }).join("");
+  const html = `<b>Highlighted Wikelo trades (${ML.highlights.length}):</b> ${pills} <button type="button" class="btn" id="clearAllHlBtn" data-clear-hl="1" style="margin-left:auto;padding:3px 8px;font-size:12px">Clear all</button>`;
+  bars.forEach(b => { if (b) { b.hidden = false; b.innerHTML = html; } });
+}
+
+// ==================== STATE & NAVIGATION (NO dropdown history!) ====================
+let curMain = "loot";
+let curLootTab = "Materials";
+let curMiningTab = "ores";
+let curLocFilter = "";
+let openDropKeys = new Set(); // open inline dropdowns in current view
+
+const LF = { q: "", sys: new Set(), only: false, w: false, hl: false, rar: new Set(), ver: new Set() };
+const MF = { q: "", method: new Set(), sys: new Set(), only: false, w: false, hl: false, rar: new Set() };
+const GF = { q: "", sec: "all" };
+
+// Internal navigation history stack (Back steps only between views/pages; dropdowns NEVER push)
+let navStack = [];
+let navIdx = -1;
+
+function snapshotView() {
+  return {
+    main: curMain,
+    lTab: curLootTab,
+    mTab: curMiningTab,
+    locFilter: curLocFilter,
+    openItems: [...openDropKeys],
+    scrollY: window.scrollY || 0
+  };
+}
+function syncCurrentSnapshot() {
+  if (navIdx >= 0 && navStack[navIdx]) {
+    navStack[navIdx].openItems = [...openDropKeys];
+    navStack[navIdx].scrollY = window.scrollY || 0;
+    try { history.replaceState({ idx: navIdx }, "", "#" + curMain); } catch (e) {}
+  }
+}
+function updateBackBtn() {
+  const btn = $("nav-back");
+  if (btn) btn.disabled = navIdx <= 0;
+}
+
+function pushView(next) {
+  syncCurrentSnapshot();
+  navStack = navStack.slice(0, navIdx + 1);
+  navStack.push(next);
+  navIdx = navStack.length - 1;
+  try { history.pushState({ idx: navIdx }, "", "#" + next.main); } catch (e) {}
+  applyView(next, false);
+}
+
+function travel(delta) {
+  const targetIdx = navIdx + delta;
+  if (targetIdx < 0 || targetIdx >= navStack.length) return;
+  syncCurrentSnapshot();
+  navIdx = targetIdx;
+  applyView(navStack[navIdx], true);
+}
+
+function applyView(snap, restoreScrollPos) {
+  curMain = snap.main || "loot";
+  curLootTab = snap.lTab || "Materials";
+  curMiningTab = snap.mTab || "ores";
+  curLocFilter = snap.locFilter || "";
+  openDropKeys = new Set(snap.openItems || []);
+
+  // Update top nav active state
+  MAIN_TABS.forEach(m => {
+    const page = $("page-" + m);
+    if (page) page.hidden = (m !== curMain);
+  });
+  document.querySelectorAll(".navbar .navbtn[data-main]").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.main === curMain);
+  });
+
+  renderHighlightBars();
+  updateCounts();
+  updateBackBtn();
+
+  if (curMain === "loot") renderLoot();
+  else if (curMain === "mining") renderMining();
+  else if (curMain === "trades") { renderStarred(); renderRewards(); }
+  else if (curMain === "guide") { renderItemGuide(); renderConflicts(); }
+  else if (curMain === "mylist") renderMyList();
+
+  if (restoreScrollPos && typeof snap.scrollY === "number") {
+    requestAnimationFrame(() => window.scrollTo(0, snap.scrollY));
+  } else if (!restoreScrollPos && !snap.targetSelector) {
+    window.scrollTo(0, 0);
+  }
+  if (snap.targetSelector) {
+    requestAnimationFrame(() => {
+      const el = document.querySelector(snap.targetSelector);
+      if (el) {
+        el.scrollIntoView({ behavior: "instant", block: "center" });
+        flashEl(el);
+      }
+    });
+  }
+}
+
+function flashEl(el) {
+  if (!el) return;
+  el.classList.remove("flash-hi");
+  void el.offsetWidth;
+  el.classList.add("flash-hi");
+}
+
+function updateCounts() {
+  const cnt = ML.items.length + ML.goals.length;
+  const el = $("list-count");
+  if (el) el.textContent = String(cnt);
+}
+
+// ==================== SHARED RENDER HELPERS ====================
+function renderSysTags(sys) {
+  return (sys || []).map(s => `<span class="sys ${esc(s)}">${esc(s)}</span>`).join("");
+}
+function renderCraftIcons(cr) {
+  if (!cr || !cr.length) return '<span class="muted">—</span>';
+  return cr.map(([kind, tier]) => `<span class="icon r-${esc(tier)}" title="${esc(kind)} (${esc(tier)})">${CRAFT_ICONS[kind] || ""}</span>`).join(" ");
+}
+function renderSaveBtn(key, small) {
+  const saved = ML.items.includes(key);
+  return `<button type="button" class="starbtn${saved ? " on" : ""}" data-save-item="${esc(key)}" title="${saved ? "Remove from My List" : "Add to My List"}" aria-label="${saved ? "Remove from My List" : "Add to My List"}">${saved ? "★" : "☆"}${small ? "" : (saved ? " Saved" : " Save")}</button>`;
+}
+function renderNeedBadge(key, hlNeeds) {
+  const rec = hlNeeds.get(key);
+  if (!rec) return "";
+  return ` <span class="need-badge" title="Total needed across highlighted Wikelo trades">Need ${rec.total}${rec.unit === "SCU" ? " SCU" : ""}</span>`;
+}
+function renderUsedInWikeloHtml(key) {
+  const list = USED_IN.get(key) || [];
+  const metas = META_USED_IN.get(key) || [];
+  if (!list.length && !metas.length) return "";
+  let html = '<div style="margin-top:8px"><b>Used in Wikelo:</b><ul style="margin:4px 0 0 18px;padding:0;font-size:12.5px">';
+  for (const m of metas) {
+    html += `<li><b>${esc(m.metaName)}</b> — ${m.qty} ${esc(m.unit)}${m.minQuality ? ` (Q${m.minQuality}+)` : ""}</li>`;
+  }
+  const activeUses = list.filter(x => !x.trade.disabledInLive);
+  const disUses = list.filter(x => x.trade.disabledInLive);
+  for (const u of activeUses.slice(0, 12)) {
+    html += `<li><button type="button" class="item-link-btn" data-jump-trade="${esc(u.trade.id)}">${esc(u.trade.name)}</button> <span class="muted">(${u.qty}${esc(u.unit)} ${esc(u.rawName)})</span></li>`;
+  }
+  if (activeUses.length > 12) html += `<li class="muted">+ ${activeUses.length - 12} more active trades</li>`;
+  if (disUses.length) html += `<li class="muted">+ ${disUses.length} disabled-in-5.0-LIVE trade(s)</li>`;
+  html += "</ul></div>";
+  return html;
+}
+
+// ==================== LOOT TAB ====================
+function renderLootTabs() {
+  const el = $("loot-tabs");
+  if (!el) return;
+  el.innerHTML = LOOT_TABS.map(t => {
+    const cnt = t === "Loot Spots" ? Object.keys(LDATA.spots).length : LDATA.tabs[t].rows.length;
+    return `<button type="button" class="tab${t === curLootTab ? " active" : ""}" data-ltab="${esc(t)}">${esc(t)} <span class="muted">(${cnt})</span></button>`;
+  }).join("");
+}
+
+function renderLocBar() {
+  const bar = $("loc-bar-loot");
+  if (!bar) return;
+  if (!curLocFilter) { bar.hidden = true; bar.innerHTML = ""; return; }
+  bar.hidden = false;
+  bar.innerHTML = `<span>📍 Filtered to location: <b>${esc(curLocFilter)}</b></span> <button type="button" class="btn" data-clear-loc="1" style="margin-left:auto;padding:2px 8px;font-size:12px">Show all locations</button>`;
+}
+
+function lootMatches(entry, hlNeeds) {
+  const r = entry.r;
+  if (curLocFilter && r.spot !== curLocFilter) return false;
+  if (LF.q) {
+    const hay = (r.n + " " + (r.where || "") + " " + (r.ver || "") + " " + (r.dmg || "") + " " + (r.lvl || "") + " " + (r.spot || "") + " " + (r.sys || []).join(" ")).toLowerCase();
+    if (!hay.includes(LF.q)) return false;
+  }
+  if (LF.sys.size && !(r.sys || []).some(s => LF.sys.has(s))) return false;
+  if (LF.only && (r.sys || []).length !== 1) return false;
+  if (LF.w && !r.w) return false;
+  if (LF.hl && !hlNeeds.has(entry.key)) return false;
+  if (LF.rar.size && !LF.rar.has(r.r)) return false;
+  if (LF.ver.size) {
+    const v = (r.ver || "").toLowerCase();
+    const ok = [...LF.ver].some(f => v.includes(f.toLowerCase()));
+    if (!ok) return false;
+  }
+  return true;
+}
+
+function renderLootDetailRow(entry, colSpan) {
+  const r = entry.r;
+  const spotObj = r.spot ? LDATA.spots[r.spot] : null;
+  const thumb = r.img ? `<img class="detail-thumb" src="${esc(r.img)}" alt="${esc(r.n)}" loading="lazy">` : "";
+  const spotHtml = spotObj ? `
+    <div style="margin-top:6px;font-size:12.5px">
+      <b>Location:</b> <button type="button" class="item-link-btn" data-filter-loc="${esc(r.spot)}">${esc(r.spot)}</button><br>
+      <b>Hazards:</b> <span class="muted">${esc(spotObj.hazards)}</span><br>
+      <b>Also found here:</b> <span class="muted">${esc(spotObj.also)}</span>
+    </div>` : "";
+  const body = r.missionOnly
+    ? `<div class="detail-body"><div><b>Mission item</b> — used to progress or unlock a mission objective.</div>${spotHtml}</div>`
+    : `<div class="detail-body">
+        <div><b>Where to find:</b> ${esc(r.where || "Verify in-game")}</div>
+        ${spotHtml}
+        ${renderUsedInWikeloHtml(entry.key)}
+        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          ${renderSaveBtn(entry.key, false)}
+        </div>
+      </div>`;
+  return `<tr class="detail-row" data-detail-for="${esc(entry.key)}"><td colspan="${colSpan}"><div class="detail-box"><div class="detail-flex">${thumb}${body}</div></div></td></tr>`;
+}
+
+function renderLootSpots() {
+  const view = $("loot-view");
+  const filterBar = $("loot-filter-bar");
+  if (filterBar) filterBar.hidden = true;
+  const cards = Object.entries(LDATA.spots).map(([name, info]) => {
+    const count = ALL_ITEMS.filter(x => x.source === "loot" && x.r.spot === name).length;
+    return `<div class="spot-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+        <h3>${esc(name)}</h3>
+        <div>${renderSysTags(info.sys)}</div>
+      </div>
+      <p><b>Notable loot:</b> ${esc(info.also)}</p>
+      <p class="muted"><b>Hazards:</b> ${esc(info.hazards)}</p>
+      <div class="spot-act">
+        <button type="button" class="btn primary" data-filter-loc="${esc(name)}">Filter Loot (${count} items) →</button>
+      </div>
+    </div>`;
+  }).join("");
+  view.innerHTML = `<div class="spots-grid">${cards}</div>`;
+}
+
+function renderLoot() {
+  renderLootTabs();
+  renderLocBar();
+  renderCrateGuide();
+  const filterBar = $("loot-filter-bar");
+  if (curLootTab === "Loot Spots") { renderLootSpots(); return; }
+  if (filterBar) filterBar.hidden = false;
+
+  const hlNeeds = getHighlightNeeds();
+  const tabData = LDATA.tabs[curLootTab];
+  const entries = ALL_ITEMS.filter(x => x.source === "loot" && x.tab === curLootTab && lootMatches(x, hlNeeds));
+
+  const view = $("loot-view");
+  if (!entries.length) {
+    view.innerHTML = '<div class="empty">No items match your current filters.</div>';
+    return;
+  }
+
+  const cols = tabData.cols;
+  const colSpan = cols.length + 1; // +1 for Save star column
+  const thead = "<tr>" + cols.map(c => `<th>${esc(c)}</th>`).join("") + '<th style="width:42px;text-align:center">List</th></tr>';
+
+  let tbody = "";
+  for (const entry of entries) {
+    const r = entry.r;
+    const isOpen = openDropKeys.has(entry.key);
+    const isHl = hlNeeds.has(entry.key);
+    const firstTrade = (USED_IN.get(entry.key) || []).find(u => !u.trade.disabledInLive) || (USED_IN.get(entry.key) || [])[0];
+    const wHtml = r.w ? (firstTrade ? ` <button type="button" class="w-jump" data-jump-trade="${esc(firstTrade.trade.id)}" title="Jump to Wikelo trade">${WBADGE}</button>` : " " + WBADGE) : "";
+    const nameHtml = `<span class="chev">${isOpen ? "▾" : "▸"}</span><span class="r-${esc(r.r)}"><b>${esc(r.n)}</b></span>${wHtml}${renderNeedBadge(entry.key, hlNeeds)}`;
+
+    let cells = "";
+    if (curLootTab === "Materials") {
+      cells = `<td>${nameHtml}</td><td>${renderSysTags(r.sys)}</td><td>${renderCraftIcons(r.cr)}</td><td>${esc(r.val)}</td><td>${esc(r.sell)}</td><td class="muted">${esc(r.scu || "—")}</td><td>${esc(r.ver)}</td>`;
+    } else if (curLootTab === "Weapons") {
+      cells = `<td>${nameHtml}</td><td><b>${esc(r.dmg)}</b></td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${esc(r.sell)}</td><td>${esc(r.ver)}</td>`;
+    } else if (curLootTab === "Armor") {
+      cells = `<td>${nameHtml}</td><td><b>${esc(r.lvl)}</b></td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${esc(r.sell)}</td><td>${esc(r.ver)}</td>`;
+    } else {
+      // Wikelo & Mission (mission-only items stay brief: item name + "Mission")
+      if (r.missionOnly) {
+        cells = `<td>${nameHtml}</td><td>${renderSysTags(r.sys)}</td><td class="muted">—</td><td class="muted">—</td><td><b>Mission</b></td>`;
+      } else {
+        cells = `<td>${nameHtml}</td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${esc(r.sell)}</td><td>${esc(r.ver)}</td>`;
+      }
+    }
+
+    tbody += `<tr class="item-row${isOpen ? " open" : ""}${isHl ? " hl-row" : ""}" data-item-key="${esc(entry.key)}">${cells}<td style="text-align:center">${renderSaveBtn(entry.key, true)}</td></tr>`;
+    if (isOpen) tbody += renderLootDetailRow(entry, colSpan);
+  }
+  view.innerHTML = `<div class="table-scroll"><table><thead>${thead}</thead><tbody>${tbody}</tbody></table></div>`;
+}
+
+function renderCrateGuide() {
+  const tb = $("crate-tbody");
+  if (!tb || tb.dataset.done) return;
+  tb.innerHTML = LDATA.crates.map(c => `<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.where)}</td><td>${esc(c.inside)}</td></tr>`).join("");
+  tb.dataset.done = "1";
+}
+
+// ==================== MINING TAB (Ores & Gems + Mining Gear) ====================
+function oreMatches(entry, hlNeeds) {
+  const r = entry.r;
+  if (MF.q) {
+    const hay = (r.n + " " + r.method + " " + r.spawns + " " + r.rocks + " " + r.notes + " " + (r.sys || []).join(" ")).toLowerCase();
+    if (!hay.includes(MF.q)) return false;
+  }
+  if (MF.method.size) {
+    const mParts = r.method.split("/");
+    if (!mParts.some(p => MF.method.has(p))) return false;
+  }
+  if (MF.sys.size && !(r.sys || []).some(s => MF.sys.has(s))) return false;
+  if (MF.only && (r.sys || []).length !== 1) return false;
+  if (MF.w && !r.w) return false;
+  if (MF.hl && !hlNeeds.has(entry.key)) return false;
+  if (MF.rar.size && !MF.rar.has(r.r)) return false;
+  return true;
+}
+
+function renderOreDetailRow(entry, colSpan) {
+  const r = entry.r;
+  const thumb = r.img ? `<img class="detail-thumb" src="${esc(r.img)}" alt="${esc(r.n)}" loading="lazy">` : "";
+  const pills = [];
+  if (r.apiRes !== null) {
+    const cls = r.apiRes > 30 ? "neg" : (r.apiRes < 0 ? "pos" : "");
+    pills.push(`<span class="stat-pill ${cls}"><b>Resistance mod:</b> ${r.apiRes > 0 ? "+" : ""}${r.apiRes}%</span>`);
+  }
+  if (r.apiInst !== null) {
+    const cls = r.apiInst >= 700 ? "neg" : (r.apiInst === 0 ? "pos" : "");
+    pills.push(`<span class="stat-pill ${cls}"><b>Instability:</b> ${r.apiInst}</span>`);
+  }
+  if (r.apiDens !== null) pills.push(`<span class="stat-pill"><b>Density:</b> ${r.apiDens} g/cc</span>`);
+  if (r.apiSig !== null) pills.push(`<span class="stat-pill"><b>Radar Sig (1×):</b> ${r.apiSig} RS</span>`);
+  if (r.apiVol) pills.push(`<span class="stat-pill warn"><b>Volatile:</b> ${r.apiDecay || 0.07}/s decay (~15 min)</span>`);
+
+  return `<tr class="detail-row" data-detail-for="${esc(entry.key)}"><td colspan="${colSpan}"><div class="detail-box"><div class="detail-flex">
+    ${thumb}
+    <div class="detail-body">
+      <div class="stat-row">${pills.join("")}</div>
+      <div><b>Where it spawns:</b> ${esc(r.spawns)}</div>
+      <div style="margin-top:4px"><b>Deposits / Rock types:</b> ${esc(r.rocks)}</div>
+      <div style="margin-top:4px"><b>Raw vs Refined value:</b> ${esc(r.rawVal)} → ${esc(r.val)} (${esc(r.sell)})</div>
+      <div style="margin-top:4px"><b>Notes &amp; Crafting:</b> ${esc(r.notes)}</div>
+      ${renderUsedInWikeloHtml(entry.key)}
+      <div style="margin-top:8px">${renderSaveBtn(entry.key, false)}</div>
+    </div>
+  </div></div></td></tr>`;
+}
+
+function fmtModMap(mm) {
+  const labels = {
+    resistance: "Resistance",
+    laser_instability: "Instability",
+    optimal_charge_window_size: "Green Zone",
+    optimal_charge_rate: "Opt. Charge Rate",
+    all_charge_rates: "All Charge Rates",
+    inert_materials: "Inert Materials",
+    overcharge_rate: "Overcharge Rate",
+    shatter_damage: "Shatter Damage",
+    cluster_factor: "Cluster Factor"
+  };
+  const parts = [];
+  for (const [k, v] of Object.entries(mm || {})) {
+    if (v === 0 || v == null) continue;
+    const lbl = labels[k] || k;
+    const sign = v > 0 ? "+" : "";
+    // Good vs bad coloring
+    const goodNeg = ["resistance", "laser_instability", "inert_materials", "overcharge_rate", "shatter_damage"].includes(k);
+    const isGood = goodNeg ? v < 0 : v > 0;
+    parts.push(`<span class="${isGood ? "mod-pos" : "mod-neg"}">${lbl} ${sign}${v}%</span>`);
+  }
+  return parts.length ? parts.join(" · ") : '<span class="muted">None</span>';
+}
+
+function renderMiningGear() {
+  const view = $("mining-gear-view");
+  const q = GF.q;
+  const sec = GF.sec;
+  let html = "";
+
+  if (sec === "all" || sec === "lasers") {
+    const list = MDATA.lasers.filter(x => !q || (x.name + " " + x.size + " " + x.mfr + " " + x.shops).toLowerCase().includes(q));
+    html += `<h2 style="margin:10px 0 6px">Mining Laser Heads (${list.length})</h2>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Laser Head</th><th>Size</th><th>Power (W)</th><th>Extract</th><th>Range (Opt/Max)</th><th>Slots</th><th>Modifiers (5.0 LIVE)</th><th>Price &amp; Where to Buy / Craft</th></tr></thead>
+      <tbody>${list.map(l => `<tr>
+        <td><b>${esc(l.name)}</b>${l.craft ? ' <span class="badge b-easy">Craftable</span>' : ""}</td>
+        <td><b>${esc(l.size)}</b></td>
+        <td>${l.pwrMin != null ? `${l.pwrMin}–<b>${l.pwrMax}</b>` : (l.pwrMax != null ? `<b>${l.pwrMax}</b>` : "—")}</td>
+        <td>${l.extract != null ? l.extract : "—"}</td>
+        <td>${l.optRange != null ? `${l.optRange}m / ${l.maxRange}m` : "—"}</td>
+        <td style="text-align:center">${l.slots}</td>
+        <td style="font-size:12px">${fmtModMap(l.mods)}</td>
+        <td style="font-size:12px"><b>${esc(l.price)}</b><br><span class="muted">${esc(l.shops)}</span></td>
+      </tr>`).join("")}</tbody>
+    </table></div>`;
+  }
+
+  if (sec === "all" || sec === "modules") {
+    const list = MDATA.modules.filter(x => !q || (x.name + " " + x.kind + " " + x.mfr + " " + x.shops).toLowerCase().includes(q));
+    html += `<h2 style="margin:18px 0 6px">Mining Modules — Active &amp; Passive (${list.length})</h2>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Module</th><th>Type</th><th>Uses / Dur</th><th>Power Mod</th><th>Modifiers (5.0 LIVE)</th><th>Source / Shops</th></tr></thead>
+      <tbody>${list.map(m => `<tr>
+        <td><b>${esc(m.name)}</b>${m.craft ? ' <span class="badge b-easy">Craft</span>' : ""}${m.loot ? ' <span class="badge b-med">Loot</span>' : ""}</td>
+        <td>${esc(m.kind)}</td>
+        <td>${m.kind === "Active" ? `${m.uses || "—"} uses / ${m.dur || "—"}s` : "Permanent"}</td>
+        <td>${m.pwrPct != null ? `<span class="${m.pwrPct > 0 ? "mod-pos" : "mod-neg"}">${m.pwrPct > 0 ? "+" : ""}${m.pwrPct}%</span>` : '<span class="muted">—</span>'}</td>
+        <td style="font-size:12px">${fmtModMap(m.mods)}</td>
+        <td style="font-size:12px" class="muted">${esc(m.shops)}</td>
+      </tr>`).join("")}</tbody>
+    </table></div>`;
+  }
+
+  if (sec === "all" || sec === "gadgets") {
+    const list = MDATA.gadgets.filter(x => !q || (x.name + " " + x.mfr + " " + x.shops).toLowerCase().includes(q));
+    html += `<h2 style="margin:18px 0 6px">Handheld EVA Mining Gadgets (${list.length})</h2>
+    <p class="muted" style="margin:0 0 8px;font-size:12.5px">Attach 1 gadget per rock on EVA (using more than 1 gadget on a single deposit causes catastrophic explosion).</p>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Gadget</th><th>Manufacturer</th><th>Modifiers (5.0 LIVE)</th><th>Shops &amp; Crafting</th></tr></thead>
+      <tbody>${list.map(g => `<tr>
+        <td><b>${esc(g.name)}</b>${g.craft ? ' <span class="badge b-easy">Craft</span>' : ""}${g.loot ? ' <span class="badge b-med">Loot</span>' : ""}</td>
+        <td>${esc(g.mfr)}</td>
+        <td style="font-size:12px">${fmtModMap(g.mods)}</td>
+        <td style="font-size:12px" class="muted">${esc(g.shops)}</td>
+      </tr>`).join("")}</tbody>
+    </table></div>`;
+  }
+
+  view.innerHTML = html || '<div class="empty">No mining gear matches your search.</div>';
+}
+
+function renderMining() {
+  document.querySelectorAll("#mining-tabs .tab").forEach(b => b.classList.toggle("active", b.dataset.mtab === curMiningTab));
+  $("mining-ores-wrap").hidden = (curMiningTab !== "ores");
+  $("mining-gear-wrap").hidden = (curMiningTab !== "gear");
+
+  if (curMiningTab === "gear") { renderMiningGear(); return; }
+
+  const hlNeeds = getHighlightNeeds();
+  const entries = ALL_ITEMS.filter(x => x.source === "mining" && oreMatches(x, hlNeeds));
+  const view = $("mining-ores-view");
+  if (!entries.length) {
+    view.innerHTML = '<div class="empty">No ores or gems match your current filters.</div>';
+    return;
+  }
+
+  const colSpan = 8;
+  const thead = '<tr><th>Ore / Gem</th><th>Systems</th><th>Crafting</th><th>Value (Refined / Unit)</th><th>Keep Q+</th><th>Rock Mods</th><th>Verdict</th><th style="width:42px;text-align:center">List</th></tr>';
+  let tbody = "";
+  for (const entry of entries) {
+    const r = entry.r;
+    const isOpen = openDropKeys.has(entry.key);
+    const isHl = hlNeeds.has(entry.key);
+    const firstTrade = (USED_IN.get(entry.key) || []).find(u => !u.trade.disabledInLive) || (USED_IN.get(entry.key) || [])[0];
+    const wHtml = r.w ? (firstTrade ? ` <button type="button" class="w-jump" data-jump-trade="${esc(firstTrade.trade.id)}" title="Jump to Wikelo trade">${WBADGE}</button>` : " " + WBADGE) : "";
+    const mCls = "method-" + r.method.replace("/", "-");
+    const modShort = (r.apiRes !== null || r.apiInst !== null)
+      ? `<span class="muted" style="font-size:11.5px">Res ${r.apiRes != null ? (r.apiRes > 0 ? "+" : "") + r.apiRes + "%" : "—"} · Inst ${r.apiInst != null ? r.apiInst : "—"}</span>`
+      : '<span class="muted">—</span>';
+
+    tbody += `<tr class="item-row${isOpen ? " open" : ""}${isHl ? " hl-row" : ""}" data-item-key="${esc(entry.key)}">
+      <td><span class="chev">${isOpen ? "▾" : "▸"}</span><span class="r-${esc(r.r)}"><b>${esc(r.n)}</b></span><span class="method-tag ${mCls}">${esc(r.method)}</span>${wHtml}${renderNeedBadge(entry.key, hlNeeds)}</td>
+      <td>${renderSysTags(r.sys)}</td>
+      <td>${renderCraftIcons(r.cr)}</td>
+      <td style="font-size:12.5px">${esc(r.val)}</td>
+      <td>${r.q && r.q !== "Any" ? `<b style="color:#f0883e">${esc(r.q)}</b>` : '<span class="muted">Any</span>'}</td>
+      <td>${modShort}</td>
+      <td style="font-size:12.5px">${esc(r.ver)}</td>
+      <td style="text-align:center">${renderSaveBtn(entry.key, true)}</td>
+    </tr>`;
+    if (isOpen) tbody += renderOreDetailRow(entry, colSpan);
+  }
+  view.innerHTML = `<div class="table-scroll"><table><thead>${thead}</thead><tbody>${tbody}</tbody></table></div>`;
+}
+
+// ==================== WIKELO TRADES TAB (All 90 trades) ====================
+function effortBadge(tier) {
+  const cls = { Easy: "b-easy", Medium: "b-med", Hard: "b-hard", Endgame: "b-end" }[tier] || "b-med";
+  return `<span class="badge ${cls}">${esc(tier)}</span>`;
+}
+
+function populateCatFilter() {
+  const sel = $("catFilter");
+  if (!sel || sel.dataset.done) return;
+  sel.innerHTML = `<option value="">All categories (${WDATA.trades.length})</option>` +
+    (WDATA.categories || []).map(c => `<option value="${esc(c)}">${esc(c)} (${WDATA.catCounts?.[c] || 0})</option>`).join("");
+  sel.dataset.done = "1";
+}
+
+function renderStarred() {
+  const sum = $("starredSummary");
+  const tbl = $("starredTable");
+  if (!sum || !tbl) return;
+  if (!WS.stars.length) {
+    sum.textContent = "Star any reward below (☆) to add up every item you still need across all your goals.";
+    tbl.innerHTML = "";
+    return;
+  }
+  const totals = new Map();
+  for (const tid of WS.stars) {
+    const tr = W_BY_ID.get(tid);
+    if (!tr) continue;
+    tr.items.forEach((it, idx) => {
+      const have = getHave(tr, idx);
+      const rem = Math.max(0, it.qty - have);
+      const key = it.item + "|" + it.unit;
+      if (!totals.has(key)) totals.set(key, { item: it.item, unit: it.unit, need: 0, have: 0, rem: 0 });
+      const rec = totals.get(key);
+      rec.need += it.qty;
+      rec.have += have;
+      rec.rem += rem;
+    });
+  }
+  const rows = [...totals.values()].sort((a, b) => b.rem - a.rem || a.item.localeCompare(b.item));
+  sum.innerHTML = `<b>${WS.stars.length} starred goal(s)</b> — ${rows.filter(r => r.rem > 0).length} item(s) still needed:`;
+  tbl.innerHTML = `<table><thead><tr><th>Item</th><th>Still Needed</th><th>Have / Total</th></tr></thead><tbody>${
+    rows.map(r => {
+      const linked = resolveItemByWikeloName(r.item);
+      const lbl = linked
+        ? `<button type="button" class="item-link-btn" data-jump-item="${esc(linked.key)}">${esc(r.item)}</button>`
+        : esc(r.item);
+      return `<tr><td>${lbl}</td><td><b>${r.rem} ${esc(r.unit)}</b></td><td class="muted">${r.have} / ${r.need}</td></tr>`;
+    }).join("")
+  }</tbody></table>`;
+}
+
+function renderRewards() {
+  populateCatFilter();
+  const root = $("rewardsRoot");
+  if (!root) return;
+
+  const q = ($("wq")?.value || "").trim().toLowerCase();
+  const cat = $("catFilter")?.value || "";
+  const eff = $("effortFilter")?.value || "";
+  const status = $("statusFilter")?.value || "active";
+  const showDis = Boolean($("showDisabledChk")?.checked);
+
+  const list = WDATA.trades.filter(tr => {
+    if (status === "active" && tr.disabledInLive && !showDis) return false;
+    if (status === "starred" && !WS.stars.includes(tr.id)) return false;
+    if (status === "flagged" && !tr.disabledInLive && !tr.conflictNote) return false;
+    if (cat && tr.category !== cat) return false;
+    if (eff && tr.effort?.tier !== eff) return false;
+    if (q) {
+      const hay = (tr.name + " " + tr.contract + " " + tr.what + " " + tr.category + " " + tr.items.map(i => i.item).join(" ")).toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const stEl = $("tradeStatus");
+  if (stEl) stEl.textContent = `Showing ${list.length} of ${WDATA.trades.length} Wikelo trades (${WDATA.trades.filter(t => !t.disabledInLive).length} active in 5.0 LIVE, ${WDATA.trades.filter(t => t.disabledInLive).length} disabled).`;
+
+  if (!list.length) {
+    root.innerHTML = '<div class="empty">No Wikelo trades match your current filters.</div>';
+    return;
+  }
+
+  root.innerHTML = list.map(tr => {
+    const isStarred = WS.stars.includes(tr.id);
+    const isHl = ML.highlights.includes(tr.id);
+    const isGoal = ML.goals.includes(tr.id);
+    const doneItems = tr.items.filter((it, idx) => getHave(tr, idx) >= it.qty).length;
+    const pct = tr.items.length ? Math.round((doneItems / tr.items.length) * 100) : 0;
+
+    const ingHtml = tr.items.map((it, idx) => {
+      const have = getHave(tr, idx);
+      const checked = have >= it.qty;
+      const linked = resolveItemByWikeloName(it.item);
+      const nameHtml = linked
+        ? `<button type="button" class="item-link-btn" data-jump-item="${esc(linked.key)}">${esc(it.item)}</button>`
+        : `<button type="button" class="item-link-btn" data-jump-guide-item="${esc(it.item)}">${esc(it.item)}</button>`;
+      return `<div class="ing-row${checked ? " done" : ""}">
+        <input type="checkbox" data-wchk="${esc(tr.id)}:${idx}"${checked ? " checked" : ""}>
+        <span style="min-width:68px"><b>${it.qty}${esc(it.unit)}</b></span>
+        <span style="flex:1">${nameHtml}</span>
+      </div>`;
+    }).join("");
+
+    return `<article class="card${tr.disabledInLive ? " disabled-card" : ""}${isHl ? " hl-card" : ""}" id="trade-${esc(tr.id)}" data-trade-id="${esc(tr.id)}">
+      <div class="card-head">
+        <div style="flex:1;min-width:200px">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <h3 style="margin:0;font-size:15.5px">${esc(tr.name)}</h3>
+            ${effortBadge(tr.effort?.tier || "Medium")}
+            <span class="badge">${esc(tr.category)}</span>
+            ${tr.disabledInLive ? '<span class="badge b-dis">Disabled in 5.0 LIVE</span>' : ""}
+          </div>
+          <div class="muted" style="font-size:12px;margin-top:2px">Contract: <b>${esc(tr.contract)}</b> · Rep req: <b>${tr.repRequired}</b> (${esc(tr.repRankName)}) · Rep gain: +${tr.repGained}</div>
+          <div style="font-size:12.5px;color:#c9d1d9;margin-top:4px">${esc(tr.what)}</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <button type="button" class="btn${isHl ? " hl-on" : ""}" data-toggle-hl="${esc(tr.id)}" title="Highlight required items in Loot & Mining">${isHl ? "★ Highlighted" : "☆ Highlight"}</button>
+          <button type="button" class="btn${isGoal ? " primary" : ""}" data-toggle-goal="${esc(tr.id)}">${isGoal ? "✓ In My List" : "+ My List"}</button>
+          <button type="button" class="starbtn${isStarred ? " on" : ""}" data-wstar="${esc(tr.id)}" title="Star in Wikelo shopping list">${isStarred ? "★" : "☆"}</button>
+        </div>
+      </div>
+      ${tr.conflictNote ? `<div class="warn-inline" style="margin-top:6px;font-size:12px;color:#e3b341">⚠ ${esc(tr.conflictNote)}</div>` : ""}
+      <div class="prog-bar" style="margin:8px 0"><div class="prog-fill" style="width:${pct}%"></div></div>
+      <div class="ing-list">${ingHtml}</div>
+    </article>`;
+  }).join("");
+}
+
+// ==================== WIKELO BEGINNER GUIDE (Item Guide + Conflicts) ====================
+function renderItemGuide() {
+  const root = $("itemGuideRoot");
+  if (!root) return;
+  const q = ($("itemSearch")?.value || "").trim().toLowerCase();
+  const entries = Object.entries(WDATA.itemGuide || {}).sort((a, b) => a[0].localeCompare(b[0]));
+  const filtered = entries.filter(([name, info]) => {
+    if (!q) return true;
+    return (name + " " + info.category + " " + info.activity + " " + info.how + " " + info.buy).toLowerCase().includes(q);
+  });
+  root.innerHTML = filtered.map(([name, info]) => {
+    const linked = resolveItemByWikeloName(name);
+    return `<div class="box" id="${esc(info.id)}" style="margin-bottom:8px;padding:10px 12px">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
+        <div><b>${esc(name)}</b> <span class="badge">${esc(info.category)}</span> <span class="muted" style="font-size:12px">${esc(info.activity)}</span></div>
+        ${linked ? `<button type="button" class="btn" data-jump-item="${esc(linked.key)}" style="padding:2px 8px;font-size:11.5px">View in ${linked.source === "mining" ? "Mining" : "Loot"} →</button>` : ""}
+      </div>
+      <div style="font-size:12.5px;margin-top:5px"><b>How to get:</b> ${esc(info.how)}</div>
+      <div style="font-size:12px;margin-top:3px" class="muted"><b>Buyable?</b> ${esc(info.buy)}</div>
+    </div>`;
+  }).join("") || '<div class="empty">No matching items in Item Guide.</div>';
+}
+
+function renderConflicts() {
+  const root = $("conflictsRoot");
+  if (!root || root.dataset.done) return;
+  root.innerHTML = (WDATA.conflicts || []).map(c => `<div style="padding:8px 0;border-bottom:1px solid #30363d;font-size:12.5px">
+    <b>${esc(c.reward)}</b> (${esc(c.contract)}) — <span class="badge b-med">${esc(c.type)}</span><br>
+    <span class="muted">${esc(c.detail)}</span>
+  </div>`).join("");
+  root.dataset.done = "1";
+}
+
+// ==================== MY LIST TAB ====================
+function renderMyList() {
+  const toggle = $("trackCountsToggle");
+  if (toggle) toggle.checked = Boolean(ML.trackCounts);
+
+  // 1. Wikelo Trade Goals
+  const goalsRoot = $("mylist-goals");
+  const totalsWrap = $("mylist-totals-wrap");
+  const totalsRoot = $("mylist-totals");
+
+  if (!ML.goals.length) {
+    goalsRoot.innerHTML = '<div class="empty">No Wikelo trade goals yet. Go to <b>Wikelo Trades</b> and click <b>+ My List</b> on any trade.</div>';
+    totalsWrap.hidden = true;
+  } else {
+    const combined = new Map();
+    goalsRoot.innerHTML = ML.goals.map(tid => {
+      const tr = W_BY_ID.get(tid);
+      if (!tr) return "";
+      let totalNeed = 0, totalHave = 0, doneRows = 0;
+      const rowsHtml = tr.items.map((it, idx) => {
+        const have = getHave(tr, idx);
+        const checked = getGoalCheck(tr, idx);
+        totalNeed += it.qty;
+        totalHave += Math.min(it.qty, have);
+        if (checked) doneRows++;
+
+        const cKey = it.item + "|" + it.unit;
+        if (!combined.has(cKey)) combined.set(cKey, { item: it.item, unit: it.unit, need: 0, have: 0 });
+        const cRec = combined.get(cKey);
+        cRec.need += it.qty;
+        cRec.have += Math.min(it.qty, have);
+
+        const linked = resolveItemByWikeloName(it.item);
+        const lbl = linked
+          ? `<button type="button" class="item-link-btn" data-jump-item="${esc(linked.key)}">${esc(it.item)}</button>`
+          : esc(it.item);
+
+        if (ML.trackCounts) {
+          return `<div class="goal-ing${have >= it.qty ? " done" : ""}">
+            <span style="flex:1">${lbl}</span>
+            <div class="cnt-ctrl">
+              <button type="button" class="btn" data-step="${esc(tid)}:${idx}:-1">−</button>
+              <input type="number" class="num-inp" min="0" max="${it.qty}" value="${have}" data-num="${esc(tid)}:${idx}">
+              <button type="button" class="btn" data-step="${esc(tid)}:${idx}:1">+</button>
+              <span class="muted" style="min-width:58px">/ ${it.qty}${it.unit === "SCU" ? " SCU" : ""}</span>
+            </div>
+          </div>`;
+        } else {
+          return `<div class="goal-ing${checked ? " done" : ""}">
+            <input type="checkbox" data-gchk="${esc(tid)}:${idx}"${checked ? " checked" : ""}>
+            <span style="min-width:68px"><b>${it.qty}${esc(it.unit)}</b></span>
+            <span style="flex:1">${lbl}</span>
+          </div>`;
+        }
+      }).join("");
+
+      const pct = ML.trackCounts
+        ? (totalNeed ? Math.round((totalHave / totalNeed) * 100) : 0)
+        : (tr.items.length ? Math.round((doneRows / tr.items.length) * 100) : 0);
+
+      return `<div class="card" style="margin-bottom:10px">
+        <div class="card-head">
+          <div>
+            <h3 style="margin:0;font-size:15.5px"><button type="button" class="item-link-btn" data-jump-trade="${esc(tid)}">${esc(tr.name)}</button></h3>
+            <div class="muted" style="font-size:12px">${pct}% complete · ${esc(tr.contract)}</div>
+          </div>
+          <button type="button" class="btn" data-toggle-goal="${esc(tid)}">Remove</button>
+        </div>
+        <div class="prog-bar" style="margin:8px 0"><div class="prog-fill" style="width:${pct}%"></div></div>
+        <div>${rowsHtml}</div>
+      </div>`;
+    }).join("");
+
+    // Combined totals table across goals
+    const cRows = [...combined.values()].sort((a, b) => (b.need - b.have) - (a.need - a.have) || a.item.localeCompare(b.item));
+    totalsWrap.hidden = cRows.length === 0;
+    totalsRoot.innerHTML = `<table><thead><tr><th>Item</th><th>Total Needed</th><th>Have</th><th>Remaining</th></tr></thead><tbody>${
+      cRows.map(r => {
+        const linked = resolveItemByWikeloName(r.item);
+        const lbl = linked ? `<button type="button" class="item-link-btn" data-jump-item="${esc(linked.key)}">${esc(r.item)}</button>` : esc(r.item);
+        const rem = Math.max(0, r.need - r.have);
+        return `<tr><td>${lbl}</td><td>${r.need} ${esc(r.unit)}</td><td>${r.have}</td><td><b>${rem} ${esc(r.unit)}</b></td></tr>`;
+      }).join("")
+    }</tbody></table>`;
+  }
+
+  // 2. Saved Loot & Mining items grouped by tab
+  const itemsRoot = $("mylist-items");
+  if (!ML.items.length) {
+    itemsRoot.innerHTML = '<div class="empty">No saved items yet. Click ☆ on any row in <b>Loot</b> or <b>Mining</b> to save it here.</div>';
+  } else {
+    const groups = new Map();
+    for (const k of ML.items) {
+      const entry = BY_KEY.get(k);
+      if (!entry) continue;
+      const gName = entry.source === "mining" ? "Mining — Ores & Gems" : ("Loot — " + entry.tab);
+      if (!groups.has(gName)) groups.set(gName, []);
+      groups.get(gName).push(entry);
+    }
+    itemsRoot.innerHTML = [...groups.entries()].map(([gName, list]) => `
+      <h3 style="margin:12px 0 6px;font-size:14px;color:#8b949e">${esc(gName)} (${list.length})</h3>
+      <div class="table-scroll"><table><tbody>${list.map(entry => `<tr>
+        <td><button type="button" class="item-link-btn r-${esc(entry.r.r)}" data-jump-item="${esc(entry.key)}"><b>${esc(entry.r.n)}</b></button></td>
+        <td>${renderSysTags(entry.r.sys)}</td>
+        <td style="font-size:12.5px">${esc(entry.r.val || "—")}</td>
+        <td style="font-size:12.5px">${esc(entry.r.ver || "—")}</td>
+        <td style="width:80px;text-align:right"><button type="button" class="btn" data-save-item="${esc(entry.key)}" style="padding:2px 8px;font-size:12px">Remove</button></td>
+      </tr>`).join("")}</tbody></table></div>
+    `).join("");
+  }
+}
+
+// ==================== ACTIONS & JUMPS ====================
+function toggleInlineItem(key) {
+  if (openDropKeys.has(key)) openDropKeys.delete(key);
+  else openDropKeys.add(key);
+  // NEVER push history for dropdown toggle — just update current snapshot in place!
+  syncCurrentSnapshot();
+  if (curMain === "loot") renderLoot();
+  else if (curMain === "mining") renderMining();
+}
+
+function jumpToItem(key) {
+  const entry = BY_KEY.get(key);
+  if (!entry) return;
+  if (entry.source === "mining") {
+    pushView({
+      main: "mining", lTab: curLootTab, mTab: "ores", locFilter: "",
+      openItems: [key], scrollY: 0,
+      targetSelector: `tr[data-item-key="${key}"]`
+    });
+  } else {
+    pushView({
+      main: "loot", lTab: entry.tab, mTab: curMiningTab, locFilter: "",
+      openItems: [key], scrollY: 0,
+      targetSelector: `tr[data-item-key="${key}"]`
+    });
+  }
+}
+
+function jumpToTrade(tid) {
+  const tr = W_BY_ID.get(tid);
+  if (!tr) return;
+  // If trade is disabled in LIVE, enable Show Disabled so it is visible
+  if (tr.disabledInLive && $("showDisabledChk")) $("showDisabledChk").checked = true;
+  if ($("wq")) $("wq").value = "";
+  if ($("catFilter")) $("catFilter").value = "";
+  if ($("effortFilter")) $("effortFilter").value = "";
+  pushView({
+    main: "trades", lTab: curLootTab, mTab: curMiningTab, locFilter: curLocFilter,
+    openItems: [], scrollY: 0,
+    targetSelector: `#trade-${tid}`
+  });
+}
+
+function resetHome() {
+  LF.q = ""; LF.sys.clear(); LF.only = false; LF.w = false; LF.hl = false; LF.rar.clear(); LF.ver.clear();
+  if ($("q")) $("q").value = "";
+  document.querySelectorAll("#loot-filter-bar .chip").forEach(c => c.classList.remove("active"));
+  pushView({ main: "loot", lTab: "Materials", mTab: "ores", locFilter: "", openItems: [], scrollY: 0 });
+}
+
+// ==================== EVENT WIRING ====================
+$("nav-back")?.addEventListener("click", () => travel(-1));
+$("nav-home")?.addEventListener("click", resetHome);
+
+document.querySelectorAll(".navbar .navbtn[data-main]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const nextMain = btn.dataset.main;
+    if (nextMain === curMain) return;
+    pushView({ main: nextMain, lTab: curLootTab, mTab: curMiningTab, locFilter: curLocFilter, openItems: [], scrollY: 0 });
+  });
+});
+
+// Loot sub-tabs
+$("loot-tabs")?.addEventListener("click", e => {
+  const btn = e.target.closest("[data-ltab]");
+  if (!btn) return;
+  const nextTab = btn.dataset.ltab;
+  if (nextTab === curLootTab) return;
+  pushView({ main: "loot", lTab: nextTab, mTab: curMiningTab, locFilter: curLocFilter, openItems: [], scrollY: 0 });
+});
+
+// Mining sub-tabs
+$("mining-tabs")?.addEventListener("click", e => {
+  const btn = e.target.closest("[data-mtab]");
+  if (!btn) return;
+  const nextTab = btn.dataset.mtab;
+  if (nextTab === curMiningTab) return;
+  pushView({ main: "mining", lTab: curLootTab, mTab: nextTab, locFilter: curLocFilter, openItems: [], scrollY: 0 });
+});
+
+// Loot search & filter chips
+$("q")?.addEventListener("input", e => { LF.q = e.target.value.trim().toLowerCase(); renderLoot(); });
+$("loot-filter-bar")?.addEventListener("click", e => {
+  const chip = e.target.closest(".chip");
+  if (!chip) return;
+  const f = chip.dataset.f, v = chip.dataset.v;
+  if (f === "sys" || f === "rar" || f === "ver") {
+    if (LF[f].has(v)) { LF[f].delete(v); chip.classList.remove("active"); }
+    else { LF[f].add(v); chip.classList.add("active"); }
+  } else {
+    LF[f] = !LF[f];
+    chip.classList.toggle("active", LF[f]);
+  }
+  renderLoot();
+});
+
+// Mining search & filter chips
+$("mq")?.addEventListener("input", e => { MF.q = e.target.value.trim().toLowerCase(); renderMining(); });
+$("mining-filter-bar")?.addEventListener("click", e => {
+  const chip = e.target.closest(".chip");
+  if (!chip) return;
+  const f = chip.dataset.mf, v = chip.dataset.v;
+  if (f === "method" || f === "sys" || f === "rar") {
+    if (MF[f].has(v)) { MF[f].delete(v); chip.classList.remove("active"); }
+    else { MF[f].add(v); chip.classList.add("active"); }
+  } else {
+    MF[f] = !MF[f];
+    chip.classList.toggle("active", MF[f]);
+  }
+  renderMining();
+});
+
+// Mining Gear search & section chips
+$("gq")?.addEventListener("input", e => { GF.q = e.target.value.trim().toLowerCase(); renderMiningGear(); });
+$("gear-filter-bar")?.addEventListener("click", e => {
+  const chip = e.target.closest(".chip");
+  if (!chip) return;
+  GF.sec = chip.dataset.v;
+  document.querySelectorAll("#gear-filter-bar .chip").forEach(c => c.classList.toggle("active", c === chip));
+  renderMiningGear();
+});
+
+// Wikelo Trades controls
+["wq", "catFilter", "effortFilter", "statusFilter", "showDisabledChk"].forEach(id => {
+  const el = $(id);
+  if (el) el.addEventListener(el.tagName === "INPUT" && el.type === "search" ? "input" : "change", renderRewards);
+});
+$("itemSearch")?.addEventListener("input", renderItemGuide);
+
+// My List count switch
+$("trackCountsToggle")?.addEventListener("change", e => {
+  ML.trackCounts = Boolean(e.target.checked);
+  saveMyList();
+  renderMyList();
+});
+
+// Export / Import / Reset modal
+let modalMode = "export";
+$("btnExport")?.addEventListener("click", () => {
+  modalMode = "export";
+  $("modalTitle").textContent = "Export Progress (Wikelo + My List)";
+  $("modalText").value = JSON.stringify({ wikelo: WS, mylist: ML }, null, 2);
+  $("modalAction").textContent = "Copy to Clipboard";
+  $("modal").hidden = false;
+});
+$("btnImport")?.addEventListener("click", () => {
+  modalMode = "import";
+  $("modalTitle").textContent = "Import Progress JSON";
+  $("modalText").value = "";
+  $("modalAction").textContent = "Apply Import";
+  $("modal").hidden = false;
+});
+$("btnReset")?.addEventListener("click", () => {
+  if (!confirm("Reset all Wikelo checkboxes and starred goals?")) return;
+  WS = emptyWikelo();
+  saveWikelo();
+  renderStarred();
+  renderRewards();
+});
+$("modalClose")?.addEventListener("click", () => { $("modal").hidden = true; });
+$("modalAction")?.addEventListener("click", () => {
+  if (modalMode === "export") {
+    navigator.clipboard?.writeText($("modalText").value).catch(() => {});
+    $("modal").hidden = true;
+  } else {
+    try {
+      const parsed = JSON.parse($("modalText").value);
+      if (parsed.wikelo) { WS = normalizeWikelo(parsed.wikelo); saveWikelo(); }
+      else if (parsed.progress || parsed.stars) { WS = normalizeWikelo(parsed); saveWikelo(); }
+      if (parsed.mylist) { ML = normalizeMyList(parsed.mylist); saveMyList(); }
+      $("modal").hidden = true;
+      applyView(navStack[navIdx], false);
+    } catch (e) {
+      alert("Invalid JSON: " + e.message);
+    }
+  }
+});
+
+// Global delegated click & change handler
+document.addEventListener("click", e => {
+  const t = e.target;
+
+  // Clear all highlights
+  if (t.closest("[data-clear-hl]")) {
+    ML.highlights = [];
+    saveMyList();
+    renderHighlightBars();
+    if (curMain === "loot") renderLoot();
+    else if (curMain === "mining") renderMining();
+    else if (curMain === "trades") renderRewards();
+    return;
+  }
+  // Remove single highlight pill
+  const unhl = t.closest("[data-unhl]");
+  if (unhl) {
+    ML.highlights = ML.highlights.filter(id => id !== unhl.dataset.unhl);
+    saveMyList();
+    renderHighlightBars();
+    if (curMain === "loot") renderLoot();
+    else if (curMain === "mining") renderMining();
+    else if (curMain === "trades") renderRewards();
+    return;
+  }
+  // Clear location filter
+  if (t.closest("[data-clear-loc]")) {
+    curLocFilter = "";
+    syncCurrentSnapshot();
+    renderLoot();
+    return;
+  }
+  // Filter loot by location
+  const fLoc = t.closest("[data-filter-loc]");
+  if (fLoc) {
+    const loc = fLoc.dataset.filterLoc;
+    const nextTab = curLootTab === "Loot Spots" ? "Materials" : curLootTab;
+    pushView({ main: "loot", lTab: nextTab, mTab: curMiningTab, locFilter: loc, openItems: [], scrollY: 0 });
+    return;
+  }
+  // Save / remove item in My List
+  const saveBtn = t.closest("[data-save-item]");
+  if (saveBtn) {
+    e.stopPropagation();
+    const key = saveBtn.dataset.saveItem;
+    if (ML.items.includes(key)) ML.items = ML.items.filter(k => k !== key);
+    else ML.items.push(key);
+    saveMyList();
+    updateCounts();
+    if (curMain === "loot") renderLoot();
+    else if (curMain === "mining") renderMining();
+    else if (curMain === "mylist") renderMyList();
+    return;
+  }
+  // Jump to Wikelo trade
+  const jTrade = t.closest("[data-jump-trade]");
+  if (jTrade) {
+    e.stopPropagation();
+    jumpToTrade(jTrade.dataset.jumpTrade);
+    return;
+  }
+  // Jump to Loot/Mining item
+  const jItem = t.closest("[data-jump-item]");
+  if (jItem) {
+    e.stopPropagation();
+    jumpToItem(jItem.dataset.jumpItem);
+    return;
+  }
+  // Jump to Wikelo Beginner Guide Item Guide entry
+  const jGuide = t.closest("[data-jump-guide-item]");
+  if (jGuide) {
+    e.stopPropagation();
+    const info = WDATA.itemGuide?.[jGuide.dataset.jumpGuideItem];
+    if (info) {
+      if ($("itemSearch")) $("itemSearch").value = "";
+      pushView({ main: "guide", lTab: curLootTab, mTab: curMiningTab, locFilter: curLocFilter, openItems: [], scrollY: 0, targetSelector: "#" + info.id });
+    }
+    return;
+  }
+  // Toggle Highlight on trade
+  const hlBtn = t.closest("[data-toggle-hl]");
+  if (hlBtn) {
+    const tid = hlBtn.dataset.toggleHl;
+    if (ML.highlights.includes(tid)) ML.highlights = ML.highlights.filter(x => x !== tid);
+    else ML.highlights.push(tid);
+    saveMyList();
+    renderHighlightBars();
+    renderRewards();
+    return;
+  }
+  // Toggle Goal in My List
+  const goalBtn = t.closest("[data-toggle-goal]");
+  if (goalBtn) {
+    const tid = goalBtn.dataset.toggleGoal;
+    if (ML.goals.includes(tid)) ML.goals = ML.goals.filter(x => x !== tid);
+    else ML.goals.push(tid);
+    saveMyList();
+    updateCounts();
+    if (curMain === "trades") renderRewards();
+    else if (curMain === "mylist") renderMyList();
+    return;
+  }
+  // Toggle Star in Wikelo Trades
+  const wStar = t.closest("[data-wstar]");
+  if (wStar) {
+    const tid = wStar.dataset.wstar;
+    if (WS.stars.includes(tid)) WS.stars = WS.stars.filter(x => x !== tid);
+    else WS.stars.push(tid);
+    saveWikelo();
+    renderStarred();
+    renderRewards();
+    return;
+  }
+  // Stepper -/+ in My List
+  const stepBtn = t.closest("[data-step]");
+  if (stepBtn) {
+    const [tid, idxStr, dStr] = stepBtn.dataset.step.split(":");
+    const tr = W_BY_ID.get(tid);
+    if (tr) {
+      const idx = Number(idxStr);
+      setHave(tr, idx, getHave(tr, idx) + Number(dStr));
+      renderMyList();
+    }
+    return;
+  }
+  // Click on Loot or Mining item row -> toggle inline drop-down (NEVER pushes history)
+  const itemRow = t.closest("tr.item-row[data-item-key]");
+  if (itemRow && !t.closest("button,a,input")) {
+    toggleInlineItem(itemRow.dataset.itemKey);
+    return;
+  }
+});
+
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.dataset.wchk) {
+    const [tid, idxStr] = t.dataset.wchk.split(":");
+    const tr = W_BY_ID.get(tid);
+    if (tr) {
+      setHave(tr, Number(idxStr), t.checked ? tr.items[Number(idxStr)].qty : 0);
+      renderStarred();
+      renderRewards();
+    }
+  } else if (t.dataset.gchk) {
+    const [tid, idxStr] = t.dataset.gchk.split(":");
+    const tr = W_BY_ID.get(tid);
+    if (tr) {
+      setGoalCheck(tr, Number(idxStr), t.checked);
+      renderMyList();
+    }
+  } else if (t.dataset.num) {
+    const [tid, idxStr] = t.dataset.num.split(":");
+    const tr = W_BY_ID.get(tid);
+    if (tr) {
+      setHave(tr, Number(idxStr), t.value);
+      renderMyList();
+    }
+  }
+});
+
+// Browser/phone back & forward button sync
+window.addEventListener("popstate", e => {
+  if (e.state && typeof e.state.idx === "number" && navStack[e.state.idx]) {
+    navIdx = e.state.idx;
+    applyView(navStack[navIdx], true);
+  }
+});
+
+// Init
+loadMyList();
+loadWikelo();
+const initHash = (location.hash || "").replace("#", "");
+const initMain = MAIN_TABS.includes(initHash) ? initHash : "loot";
+navStack = [{ main: initMain, lTab: "Materials", mTab: "ores", locFilter: "", openItems: [], scrollY: 0 }];
+navIdx = 0;
+try { history.replaceState({ idx: 0 }, "", "#" + initMain); } catch (e) {}
+applyView(navStack[0], false);
+})();
