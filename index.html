@@ -329,6 +329,34 @@ tr.var-row{background:rgba(56,139,253,.04)}
   .hide-trash-btn{margin-left:0}
 }
 
+
+/* Crafting tab, dual verdict badges, metamaterial breakdown, multipliers */
+.vbadge-pair{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center}
+.meta-banner{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin:10px 0 12px}
+.meta-card{background:#161b22;border:1px solid #d2992266;border-radius:8px;padding:9px 11px;cursor:pointer;text-align:left;color:#e6edf3;font:inherit;transition:border-color .15s,background .15s}
+.meta-card:hover{border-color:#ff8000;background:#1c2330}
+.meta-card .mc-title{font-weight:700;font-size:13.5px;color:var(--legendary);display:flex;align-items:center;justify-content:space-between;gap:6px}
+.meta-card .mc-ing{font-size:12px;color:#c9d1d9;margin-top:4px;line-height:1.45}
+.meta-card .mc-sub{font-size:11px;color:#8b949e;margin-top:3px}
+.meta-raw-box{margin-top:8px;padding:8px 10px;background:#131b2b;border:1px solid #253450;border-radius:6px;font-size:12.5px}
+.meta-raw-box .mr-head{font-weight:700;color:#79c0ff;margin-bottom:4px}
+.meta-raw-grid{display:flex;flex-wrap:wrap;gap:6px 14px}
+.src-tag{display:inline-flex;align-items:center;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;border:1px solid transparent}
+.src-default{background:rgba(63,185,80,.14);color:#3fb950;border-color:#2ea043}
+.src-game{background:rgba(56,139,253,.15);color:#79c0ff;border-color:#1f6feb}
+.src-community{background:rgba(210,153,34,.15);color:#e3b341;border-color:#9e6a03}
+.src-unverified{background:rgba(139,148,158,.14);color:#8b949e;border-color:#484f58}
+.q-pill{display:inline-block;padding:0 5px;border-radius:4px;background:rgba(240,136,62,.16);color:#f0883e;border:1px solid #f0883e55;font-size:11px;font-weight:700;margin-left:4px}
+.bp-sub-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-2px 0 10px;padding:6px 10px;background:#161b22;border:1px solid #30363d;border-radius:8px;font-size:12.5px}
+.bp-sub-bar select{background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:4px 8px;font:inherit;font-size:12.5px}
+.mult-ctrl{display:inline-flex;align-items:center;gap:4px;background:#0d1117;border:1px solid #30363d;border-radius:6px;padding:2px 5px;font-size:12px}
+.mult-ctrl button{padding:1px 6px;font-size:12px;line-height:1.2}
+.mult-ctrl input{width:46px;text-align:center;background:#161b22;color:#e6edf3;border:1px solid #30363d;border-radius:4px;padding:2px;font:inherit;font-size:12px}
+@media(max-width:480px){
+  .meta-banner{grid-template-columns:1fr}
+  .bp-sub-bar select{width:100%}
+}
+
 </style>
 </head>
 <body>
@@ -339,6 +367,7 @@ tr.var-row{background:rgba(56,139,253,.04)}
   <span class="nav-sep" aria-hidden="true"></span>
   <button type="button" class="navbtn" id="nav-loot" data-main="loot">Loot</button>
   <button type="button" class="navbtn" id="nav-mining" data-main="mining">Mining</button>
+  <button type="button" class="navbtn" id="nav-crafting" data-main="crafting">Crafting</button>
   <button type="button" class="navbtn" id="nav-trades" data-main="trades">Wikelo Trades</button>
   <button type="button" class="navbtn" id="nav-guide" data-main="guide">Wikelo Beginner Guide</button>
   <button type="button" class="navbtn" id="nav-list" data-main="mylist">☆ My List <span class="count" id="list-count">0</span></button>
@@ -479,6 +508,98 @@ tr.var-row{background:rgba(56,139,253,.04)}
       <li><b>5.0 ore spawn hotspots, abundance %, NPC prices &amp; breakability:</b> <a href="https://scminer.rocks/data/mineral-directory" target="_blank" rel="noopener">SCMINER 5.0 Mineral Directory</a>, <a href="https://scminer.rocks/data/where-to-mine" target="_blank" rel="noopener">Where to Mine</a>, <a href="https://scminer.rocks/calculators/rock-crackability" target="_blank" rel="noopener">Breakability Checker</a>, <a href="https://aether.mobiglass.me/mining/" target="_blank" rel="noopener">AETHER 5.0.0 Mining Atlas</a></li>
       <li><b>5.0.0 laser shop locations &amp; prices:</b> <a href="https://everark-sc.com/en/components/Mining_Laser_THCN_Helix_S2" target="_blank" rel="noopener">EverArk 5.0.0 Components</a> &amp; <a href="https://regolith.rocks/" target="_blank" rel="noopener">Regolith.rocks</a></li>
       <li><b>Documented data notes:</b> (1) Helix I's old localized description text still prints "630–3,150", while live 5.0.0-LIVE <code>mining_laser</code> stats &amp; SCMINER confirm <b>780–3,900 W</b>. (2) SCMINER Server Base values vs Live NPC Terminal values differ slightly by ~2–8% depending on terminal demand; both ranges are shown where applicable.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ==================== MAIN TAB 2.5: CRAFTING ==================== -->
+<div id="page-crafting" class="main-page" hidden>
+  <h1>Crafting Blueprints</h1>
+  <div class="sub">Star Citizen <strong>Alpha 5.0</strong> (build <code>5.0.0-LIVE.13486822</code>) · All <strong>1,721</strong> crafting blueprints from 5.0 LIVE game data · Crafted at Item Fabricators (5.0 DataCore does not list per-recipe station tiers)</div>
+
+  <div id="hl-bar-crafting" class="hl-bar" hidden></div>
+
+  <div class="section" style="margin-top:8px">
+    <h2 style="font-size:15px;margin:0 0 6px;color:var(--legendary)">Wikelo Metamaterials (5.0 LIVE — Click to open recipe)</h2>
+    <div id="meta-quick-bar" class="meta-banner"></div>
+  </div>
+
+  <div class="bar" id="crafting-filter-bar">
+    <input id="cq" type="search" placeholder="Search blueprint, ingredient, component, or mission…">
+    <span class="chip active" data-cf="cat" data-v="all">All (1,721)</span>
+    <span class="chip" data-cf="cat" data-v="Metamaterials" style="color:var(--legendary)">Metamaterials (8)</span>
+    <span class="chip" data-cf="cat" data-v="Ship Components">Ship Components (337)</span>
+    <span class="chip" data-cf="cat" data-v="Vehicle Weapons">Vehicle Weapons (99)</span>
+    <span class="chip" data-cf="cat" data-v="Mining Gear">Mining Gear (28)</span>
+    <span class="chip" data-cf="cat" data-v="FPS Weapons">FPS Weapons (283)</span>
+    <span class="chip" data-cf="cat" data-v="Armor">Armor (938)</span>
+    <span class="chip" data-cf="cat" data-v="Other">Other (28)</span>
+  </div>
+
+  <div class="bp-sub-bar" id="crafting-sub-bar">
+    <span class="lbl" style="font-weight:700;color:#8b949e">Refine:</span>
+    <select id="c-sub-filter" aria-label="Filter by subtype">
+      <option value="">All subtypes</option>
+      <option value="Shield">Shield</option>
+      <option value="Power Plant">Power Plant</option>
+      <option value="Cooler">Cooler</option>
+      <option value="Quantum Drive">Quantum Drive</option>
+      <option value="Radar">Radar</option>
+      <option value="Docking Collar">Docking Collar</option>
+      <option value="Mining Laser">Mining Laser</option>
+      <option value="Mining Module">Mining Module</option>
+      <option value="Mining Gadget">Mining Gadget</option>
+      <option value="Helmet">Helmet</option>
+      <option value="Core">Core</option>
+      <option value="Arms">Arms</option>
+      <option value="Legs">Legs</option>
+      <option value="Backpack">Backpack</option>
+      <option value="Undersuit">Undersuit</option>
+    </select>
+    <select id="c-size-filter" aria-label="Filter by size">
+      <option value="">All sizes</option>
+      <option value="S1">S1</option>
+      <option value="S2">S2</option>
+      <option value="S3">S3</option>
+      <option value="S4">S4</option>
+      <option value="S5">S5</option>
+      <option value="S6">S6</option>
+    </select>
+    <select id="c-grade-filter" aria-label="Filter by grade">
+      <option value="">All grades</option>
+      <option value="A">Grade A</option>
+      <option value="B">Grade B</option>
+      <option value="C">Grade C</option>
+      <option value="D">Grade D</option>
+    </select>
+    <select id="c-class-filter" aria-label="Filter by class">
+      <option value="">All classes</option>
+      <option value="Military">Military</option>
+      <option value="Civilian">Civilian</option>
+      <option value="Industrial">Industrial</option>
+      <option value="Stealth">Stealth</option>
+      <option value="Competition">Competition</option>
+    </select>
+    <select id="c-src-filter" aria-label="Filter by blueprint source">
+      <option value="">All sources (1,721)</option>
+      <option value="default">Default / Known (8)</option>
+      <option value="game">Mission-verified in 5.0 (800)</option>
+      <option value="community">Community-sourced (22)</option>
+      <option value="unverified">Source unverified (891)</option>
+    </select>
+    <button type="button" class="btn" id="c-reset-filters" style="padding:3px 9px;font-size:12px">Reset</button>
+  </div>
+
+  <div id="crafting-status" class="muted" style="font-size:12.5px;margin-bottom:8px"></div>
+  <div id="crafting-view"></div>
+
+  <div class="src-box">
+    <h3>Crafting Blueprint Data Sources &amp; Accuracy Notes (Alpha 5.0.0-LIVE.13486822)</h3>
+    <ul>
+      <li><b>Primary game data (all 1,721 blueprints, exact ingredients, min quality, craft times &amp; unlocking missions):</b> <a href="https://api.star-citizen.wiki/blueprints" target="_blank" rel="noopener">api.star-citizen.wiki/blueprints</a> (build <code>5.0.0-LIVE.13486822</code>).</li>
+      <li><b>Cross-checked against:</b> <a href="https://starcitizen.tools/Metamaterial_Test" target="_blank" rel="noopener">starcitizen.tools</a> &amp; <a href="https://sc-craft.tools/" target="_blank" rel="noopener">SC Craft Tools</a>.</li>
+      <li><b>Blueprint source labels:</b> <b>Default</b> (8) and <b>Mission (5.0 DataCore)</b> (800) come directly from 5.0 game files. <b>Community-sourced</b> notes (drop-pool odds &amp; rep requirements for FR-86, JS-500, TS-2, etc.) come from community tracking and are explicitly labeled. Blueprints with neither show <b>Source: unverified</b>.</li>
+      <li><b>Metamaterial #188 note:</b> Live <code>5.0.0-LIVE.13486822</code> DataCore specifies <b>Valakkar Fang (Apex)</b> (non-irradiated, UUID <code>68ccd2a1-6c7f-4373-af4f-501e7a7db99e</code>), not Irradiated Valakkar Fang (Apex).</li>
     </ul>
   </div>
 </div>
@@ -688,7 +809,7 @@ tr.var-row{background:rgba(56,139,253,.04)}
 <!-- ==================== MAIN TAB 5: MY LIST ==================== -->
 <div id="page-mylist" class="main-page" hidden>
   <h1>My List</h1>
-  <div class="sub">Saved loot items, mining ores, and Wikelo trade goals — saved locally in your browser.</div>
+  <div class="sub">Saved loot items, mining ores, Wikelo trade goals, and crafting recipe goals — saved locally in your browser.</div>
 
   <div class="goals-head">
     <h2 style="margin:0;font-size:18px">Wikelo Trade Goals</h2>
@@ -699,6 +820,9 @@ tr.var-row{background:rgba(56,139,253,.04)}
     </label>
   </div>
   <div id="mylist-goals"></div>
+
+  <h2 style="font-size:18px;margin:18px 0 8px">Crafting Recipe Goals</h2>
+  <div id="mylist-bp-goals"></div>
 
   <div id="mylist-totals-wrap" hidden>
     <h2 style="font-size:16px;margin:18px 0 8px">Combined Totals Across Goals</h2>
@@ -729,6 +853,7 @@ tr.var-row{background:rgba(56,139,253,.04)}
 <script src="data-loot-armor.js"></script>
 <script src="data-loot-clothing.js"></script>
 <script src="data-loot-shipcomp.js"></script>
+<script src="data-crafting.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
