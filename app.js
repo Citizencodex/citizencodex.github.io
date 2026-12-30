@@ -6,6 +6,7 @@ const LDATA = window.LOOT_DATA;
 const CDATA = window.CRAFTING_DATA || { recipes: [], categories: [], catCounts: {}, srcCounts: {} };
 const PDATA = window.PRICE_DATA || { fetchedAt: "", terminals: {}, items: {} };
 const TDATA = window.TRADE_DATA || { fetchedAt: "", terminals: {}, commodities: [] };
+const EDATA = window.ERKUL_MAP || { items: {}, bp: {}, ships: {} };
 
 const CRAFT_ICONS = {"component": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" role=\"img\" aria-label=\"Ship component\"><title>Ship component</title><path d=\"M19.83 17.8c-.11 0-.22-.04-.29-.11a.543.543 0 0 1-.15-.77c.99-1.46 1.5-3.18 1.5-4.97s-.51-3.51-1.5-4.97c-.18-.26-.11-.58.15-.77s.58-.11.77.15c1.1 1.64 1.68 3.54 1.68 5.55s-.58 3.94-1.68 5.55c-.15.26-.29.33-.47.33Zm-15.7 0c-.18 0-.33-.07-.44-.22-1.1-1.61-1.68-3.54-1.68-5.55s.58-3.94 1.68-5.55c.18-.26.51-.29.77-.15.26.18.33.51.15.77-1.02 1.42-1.53 3.1-1.53 4.93s.51 3.51 1.5 4.97c.18.26.11.58-.15.77-.07 0-.18.04-.29.04ZM17.24 4.69c-.11 0-.22-.04-.29-.11-2.88-1.97-7.01-1.97-9.9 0-.26.18-.58.11-.77-.15s-.11-.58.15-.77c3.25-2.23 7.85-2.23 11.1 0 .26.18.33.51.15.77-.11.18-.26.26-.44.26M11.98 22c-2.01 0-3.94-.58-5.55-1.68a.543.543 0 0 1-.15-.77c.18-.26.51-.33.77-.15 2.88 1.97 7.01 1.97 9.9 0 .26-.18.58-.11.77.15s.11.58-.15.77c-1.64 1.1-3.58 1.68-5.59 1.68m2.92-10.81-4.45 6.94h-.48l1.35-5.4H9.06l1.1-6.28h3.98l-1.9 4.74z\"/></svg>", "mining": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"2 1 20 20\" fill=\"currentColor\" role=\"img\" aria-label=\"Mining gear\"><title>Mining gear</title><path d=\"M12 8.47c.92 0 1.68.75 1.68 1.68 0 .62-.34 1.17-.85 1.46v10.4h-1.65v-10.4a1.67 1.67 0 0 1-.85-1.46c0-.93.75-1.68 1.67-1.68\"/><path d=\"M12.68 4.83c.97.12 1.86.51 2.59 1.08l2.01-2.01.96.96-2.01 2.01c.57.73.96 1.62 1.08 2.59h2.87v1.36H16v-.68c0-2.2-1.8-4-4-4s-3.99 1.8-3.99 4v.68H3.82V9.46h2.87c.12-.97.51-1.86 1.08-2.59L5.76 4.86l.96-.96 2.01 2.01c.73-.57 1.62-.96 2.59-1.08V2h1.36zm2.138 9.102.961-.961 2.454 2.453-.962.962zm-9.057 1.496 2.454-2.454.962.962-2.454 2.453z\"/></svg>", "fps": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" role=\"img\" aria-label=\"FPS weapon\"><title>FPS weapon</title><g transform=\"translate(12 12) rotate(-35) scale(.44) translate(-25 -25)\"><path d=\"M50 20.4h-1.6l-1.1-2.2h-1.2l-.1.2h-1.6l-.1-.2h-.6l-.1.2H42v-.1h-.6l-.1.2h-1.6l-.1-.2H39v.1h-1.6l-.1-.2h-.6l-.1.2H35v-.1h-.6l-.1.2h-1.6l-.1-.2H32v.1h-1.6l-.1-.2h-.6l-.1.2H28v-.1h-.6l-.1.2h-1.6l-.1-.2h-.5L22 17.1l-1.6.7H5.9l-.3.3H2l-1.6 1s-.5.3-.4.9l.6 3.6.2 3.9s-.2.5.5.6 2.3.4 2.3.4l.2.5 2 1.2 1.3-.6 14.7 3.3s.9.2 1.8-.2c.9-.3 5-1.4 5-1.4L27.4 25l.1-.2 1-1.2.3-.6.3.5h15l.7-.4h1.7l.6-.8.2-.1.2-.2H50zM3.3 26.3s-.6.7-.8.7-.4-.6-.4-.6-.3-1-.3-1.2.1-.3.1-.3 1.4-1.1 1.5-1.3c.1-.1.3-.1.3-.1H5c.2 0 .1.3.1.3zm10.8.2c-.4.6-1.5 2.6-1.5 2.6-4.9-.2-7-1.4-7.6-1.7s-.4-.8-.4-.8l1.6-2.1-.1-.2.4-.3h.2s3.1-.9 3.5-1 .4-.4.4-.4l-.1-.6h1.6l.1.7 1 .7h.9s1.2-.1 1.2.7c.1 1-.7 1.7-1.2 2.4m4.3-2.1h.3l-.1.3v.8l.5.4h.5l-.4-.6v-.5l.6-.5h.7c.6.1.6.7.6.7s-.4.8-.6 1.1-.4.3-.4.3h-1.4l-.7-.6v-1.1zm2.8 7.6-4.6-1.1v-.4l-.2-.2s.4-1.2.5-1.4c0-.2.3-.5.6-.6.4-.1 0-.5 0-.8s.2-.6.2-.6h.7l.3-.1h1.7l1.9 1.5s.2.6.5 2.4c.3 1.9-1.6 1.3-1.6 1.3\"/></g></svg>", "vehicle": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"2 2 20 20\" fill=\"currentColor\" role=\"img\" aria-label=\"Vehicle weapon\"><title>Vehicle weapon</title><path d=\"M13.97 19.63h2.67v.53H5.8v-.8l3.63-.77-.87-2.7-2.5.63c-.8-.47-1.23-.73-2.03-1.2l-.53-2.07 8.07-2.1.27 1.07 8.07-2.1.4 1.53-8.07 2.1.27 1.07-2.17.63 1 3.17 2.27.3.37.7ZM12.57 7.5l.27 1.07-6.43 1.67c-.8-.47-1.23-.73-2.03-1.2l-.53-2.07 8.07-2.1.27 1.03 7.93-2.07.4 1.53-7.93 2.07v.07Z\"/></svg>", "armor": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Armor\"><title>Armor (custom icon)</title><path d=\"M8.5 3.5 12 6l3.5-2.5 3 1.5 1.5 4-3.5 1.5V21h-9V10.5L5 9l1.5-4z\"/><path d=\"M5 9 2.5 7.5 6 4l2.5-.5M19 9l2.5-1.5L18 4l-2.5-.5\"/><path d=\"M7.5 14.5 12 16l4.5-1.5M9 21v-3.5h6V21\"/></svg>"};
 
@@ -137,7 +138,7 @@ for (const bp of CDATA.recipes || []) {
 
 // ==================== STORAGE (My List + Wikelo) ====================
 function emptyMyList() {
-  return { version: 3, items: [], goals: [], highlights: [], bpGoals: [], bpHighlights: [], bpProgress: {}, bpChecks: {}, trackCounts: true, goalChecks: {} };
+  return { version: 4, items: [], goals: [], highlights: [], bpGoals: [], bpHighlights: [], bpProgress: {}, bpChecks: {}, erkulBuilds: [], trackCounts: true, goalChecks: {} };
 }
 function normalizeMyList(raw) {
   const out = emptyMyList();
@@ -172,6 +173,24 @@ function normalizeMyList(raw) {
     if (Array.isArray(raw.bpHighlights)) out.bpHighlights = [...new Set(raw.bpHighlights.filter(id => BP_BY_ID.has(id)))];
     if (raw.bpProgress && typeof raw.bpProgress === "object") out.bpProgress = { ...raw.bpProgress };
     if (raw.bpChecks && typeof raw.bpChecks === "object") out.bpChecks = { ...raw.bpChecks };
+    if (Array.isArray(raw.erkulBuilds)) {
+      const seenB = new Set();
+      for (const b of raw.erkulBuilds) {
+        if (!b || typeof b !== "object") continue;
+        const cleanUrl = validateErkulUrl(b.url);
+        if (!cleanUrl) continue;
+        const id = String(b.id || ("eb-" + Math.random().toString(36).slice(2, 9)));
+        if (seenB.has(id)) continue;
+        seenB.add(id);
+        out.erkulBuilds.push({
+          id,
+          name: String(b.name || "Saved Erkul Build").slice(0, 80),
+          url: cleanUrl,
+          note: String(b.note || "").slice(0, 160),
+          addedAt: String(b.addedAt || "")
+        });
+      }
+    }
   }
   return out;
 }
@@ -450,9 +469,119 @@ function flashEl(el) {
 }
 
 function updateCounts() {
-  const cnt = ML.items.length + ML.goals.length + ML.bpGoals.length;
+  const cnt = ML.items.length + ML.goals.length + ML.bpGoals.length + (ML.erkulBuilds ? ML.erkulBuilds.length : 0);
   const el = $("list-count");
   if (el) el.textContent = String(cnt);
+}
+
+// ==================== ERKUL DEEP-LINK HELPERS ====================
+const ERKUL_CAT_MAP = {
+  "shield": ["shields", "Shields"],
+  "power plant": ["powerplants", "Power Plants"],
+  "cooler": ["coolers", "Coolers"],
+  "quantum drive": ["quantumdrives", "Quantum Drives"],
+  "jump drive": ["jumpdrives", "Jump Drives"],
+  "radar": ["radars", "Radars"],
+  "weapon gun": ["weapons", "Weapons"],
+  "vehicle weapons": ["weapons", "Weapons"],
+  "missile": ["missiles", "Missiles"],
+  "bomb": ["bombs", "Bombs"],
+  "missile rack": ["missileracks", "Missile Racks"],
+  "flight controller": ["blades", "Flight Blades"],
+  "flight blade": ["blades", "Flight Blades"],
+  "e m p": ["emps", "EMPs"],
+  "emp": ["emps", "EMPs"],
+  "quantum interdiction generator": ["qeds", "QEDs"],
+  "qed": ["qeds", "QEDs"],
+  "weapon mining": ["mininglasers", "Mining Lasers"],
+  "mining laser": ["mininglasers", "Mining Lasers"],
+  "mining modifier": ["miningmodules", "Mining Modules"],
+  "mining module": ["miningmodules", "Mining Modules"],
+  "tractor beam": ["tractorbeams", "Tractor Beams"],
+  "salvage head": ["salvageheads", "Salvage Heads"],
+  "salvage modifier": ["salvagemodules", "Salvage Modules"],
+  "salvage module": ["salvagemodules", "Salvage Modules"],
+  "ships": ["ships", "Ships"],
+  "ground vehicles": ["groundvehicles", "Ground Vehicles"]
+};
+
+function validateErkulUrl(raw) {
+  if (!raw || typeof raw !== "string") return null;
+  let s = raw.trim();
+  if (!s) return null;
+  if (!/^https?:\/\//i.test(s)) s = "https://" + s;
+  try {
+    const u = new URL(s);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    const h = u.hostname.toLowerCase();
+    if (h !== "erkul.games" && h !== "www.erkul.games") return null;
+    return "https://" + h + u.pathname + u.search + u.hash;
+  } catch {
+    return null;
+  }
+}
+
+function getErkulCatEntry(cat) {
+  if (!cat) return null;
+  const low = String(cat).toLowerCase().trim();
+  if (ERKUL_CAT_MAP[low]) return ERKUL_CAT_MAP[low];
+  for (const [k, v] of Object.entries(ERKUL_CAT_MAP)) {
+    if (low.includes(k)) return v;
+  }
+  return null;
+}
+
+function getErkulComponentLink(name, cat, bpId) {
+  const cn = (bpId && EDATA.bp && EDATA.bp[bpId]) || (name && EDATA.items && EDATA.items[String(name).toLowerCase().trim()]) || null;
+  if (cn) {
+    return {
+      url: "https://erkul.games/finder?item=" + encodeURIComponent(cn),
+      tooltip: "Open " + name + " in Erkul Component Finder (exact item stats & shops)",
+      exact: true
+    };
+  }
+  const catInfo = getErkulCatEntry(cat);
+  if (catInfo) {
+    return {
+      url: "https://erkul.games/data?cat=" + encodeURIComponent(catInfo[0]),
+      tooltip: "Open " + catInfo[1] + " comparison table in Erkul",
+      exact: false
+    };
+  }
+  return {
+    url: "https://erkul.games/finder",
+    tooltip: "Open Erkul Component Finder",
+    exact: false
+  };
+}
+
+function getErkulShipLink(tradeId, shipName, category) {
+  const cn = tradeId && EDATA.ships && EDATA.ships[tradeId];
+  if (cn) {
+    return {
+      url: "https://erkul.games/ship/" + encodeURIComponent(cn),
+      tooltip: "Load " + shipName + " in Erkul DPS Calculator",
+      exact: true
+    };
+  }
+  const isGround = String(category || "").toLowerCase().includes("ground");
+  return {
+    url: "https://erkul.games/data?cat=" + (isGround ? "groundvehicles" : "ships"),
+    tooltip: "Open " + (isGround ? "Ground Vehicles" : "Ships") + " table in Erkul (exo-suit not in Erkul calculator)",
+    exact: false
+  };
+}
+
+function isErkulCraftingBp(bp) {
+  if (!bp) return false;
+  if (!["Ship Components", "Vehicle Weapons", "Mining Gear"].includes(bp.cat)) return false;
+  if (bp.sub === "Mining Gadget") return false;
+  return true;
+}
+
+function renderErkulBtn(linkObj, label, small) {
+  if (!linkObj) return "";
+  return '<a class="btn erkul-btn' + (small ? " erkul-btn-sm" : "") + '" href="' + esc(linkObj.url) + '" target="_blank" rel="noopener" title="' + esc(linkObj.tooltip) + '" onclick="event.stopPropagation()">' + esc(label || "Open in Erkul ↗") + "</a>";
 }
 
 // ==================== SHARED RENDER HELPERS ====================
@@ -685,6 +814,7 @@ function renderLootDetailRow(entry, colSpan) {
     ${renderUsedInCraftingHtml(entry.key)}
     <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       ${renderSaveBtn(entry.key, false)}
+      ${entry.tab === "Ship Components" ? renderErkulBtn(getErkulComponentLink(r.n, r.cat, null), "Open in Erkul ↗", false) : ""}
     </div>
   </div>`;
   return `<tr class="detail-row" data-detail-for="${esc(entry.key)}"><td colspan="${colSpan}"><div class="detail-box"><div class="detail-flex">${thumb}${body}</div></div></td></tr>`;
@@ -946,7 +1076,7 @@ function renderMiningGear() {
     <div class="table-scroll"><table>
       <thead><tr><th>Laser Head</th><th>Size</th><th>Power (W)</th><th>Extract</th><th>Range (Opt/Max)</th><th>Slots</th><th>Modifiers (5.0 LIVE)</th><th>Price &amp; Where to Buy / Craft</th></tr></thead>
       <tbody>${list.map(l => `<tr>
-        <td><b>${esc(l.name)}</b>${l.craft ? ' <span class="badge b-easy">Craftable</span>' : ""}</td>
+        <td><b>${esc(l.name)}</b>${l.craft ? ' <span class="badge b-easy">Craftable</span>' : ""} ${renderErkulBtn(getErkulComponentLink(l.name, "Mining Laser", null), "Erkul ↗", true)}</td>
         <td><b>${esc(l.size)}</b></td>
         <td>${l.pwrMin != null ? `${l.pwrMin}–<b>${l.pwrMax}</b>` : (l.pwrMax != null ? `<b>${l.pwrMax}</b>` : "—")}</td>
         <td>${l.extract != null ? l.extract : "—"}</td>
@@ -964,7 +1094,7 @@ function renderMiningGear() {
     <div class="table-scroll"><table>
       <thead><tr><th>Module</th><th>Type</th><th>Uses / Dur</th><th>Power Mod</th><th>Modifiers (5.0 LIVE)</th><th>Source / Shops</th></tr></thead>
       <tbody>${list.map(m => `<tr>
-        <td><b>${esc(m.name)}</b>${m.craft ? ' <span class="badge b-easy">Craft</span>' : ""}${m.loot ? ' <span class="badge b-med">Loot</span>' : ""}</td>
+        <td><b>${esc(m.name)}</b>${m.craft ? ' <span class="badge b-easy">Craft</span>' : ""}${m.loot ? ' <span class="badge b-med">Loot</span>' : ""} ${renderErkulBtn(getErkulComponentLink(m.name, "Mining Module", null), "Erkul ↗", true)}</td>
         <td>${esc(m.kind)}</td>
         <td>${m.kind === "Active" ? `${m.uses || "—"} uses / ${m.dur || "—"}s` : "Permanent"}</td>
         <td>${m.pwrPct != null ? `<span class="${m.pwrPct > 0 ? "mod-pos" : "mod-neg"}">${m.pwrPct > 0 ? "+" : ""}${m.pwrPct}%</span>` : '<span class="muted">—</span>'}</td>
@@ -1106,6 +1236,7 @@ function renderCraftingDetailRow(bp, colSpan) {
     <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       <button type="button" class="btn${isHl ? " hl-on" : ""}" data-toggle-bp-hl="${esc(bp.id)}">${isHl ? "★ Highlighted" : "☆ Highlight ingredients"}</button>
       <button type="button" class="btn${goal ? " primary" : ""}" data-toggle-bp-goal="${esc(bp.id)}">${goal ? "✓ In My List (×" + goal.mult + ")" : "+ Add recipe to My List"}</button>
+      ${isErkulCraftingBp(bp) ? renderErkulBtn(getErkulComponentLink(bp.n, bp.sub || bp.cat, bp.id), "Open in Erkul ↗", false) : ""}
       ${bp.u ? `<a class="btn" href="${esc(bp.u)}" target="_blank" rel="noopener" style="text-decoration:none">Game data ↗</a>` : ""}
     </div></div></div></td></tr>`;
 }
@@ -1133,7 +1264,8 @@ function renderCraftingPlanner() {
       selEl.innerHTML = modeNote + recipes.map((item, idx) => {
         const bp = BP_BY_ID.get(item.id);
         if (!bp) return "";
-        return '<div class="goal-ing"><div><button type="button" class="item-link-btn r-' + esc(bp.r) + '" data-jump-bp="' + esc(bp.id) + '"><b>' + esc(bp.n) + '</b></button> <span class="muted" style="font-size:11.5px">' + esc(bp.cat) + '</span></div><div class="cnt-ctrl"><button type="button" class="btn" data-pl-mult="' + idx + ':-1">−</button><input type="number" class="num-inp" min="1" max="999" value="' + item.mult + '" data-pl-mult-inp="' + idx + '" aria-label="Multiplier"><button type="button" class="btn" data-pl-mult="' + idx + ':1">+</button><button type="button" class="btn" data-pl-rem="' + idx + '" title="Remove">✕</button></div></div>';
+        const erkCompare = isErkulCraftingBp(bp) ? " " + renderErkulBtn(getErkulComponentLink(bp.n, bp.sub || bp.cat, bp.id), "Compare in Erkul ↗", true) : "";
+        return '<div class="goal-ing"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><button type="button" class="item-link-btn r-' + esc(bp.r) + '" data-jump-bp="' + esc(bp.id) + '"><b>' + esc(bp.n) + '</b></button> <span class="muted" style="font-size:11.5px">' + esc(bp.cat) + '</span>' + erkCompare + '</div><div class="cnt-ctrl"><button type="button" class="btn" data-pl-mult="' + idx + ':-1">−</button><input type="number" class="num-inp" min="1" max="999" value="' + item.mult + '" data-pl-mult-inp="' + idx + '" aria-label="Multiplier"><button type="button" class="btn" data-pl-mult="' + idx + ':1">+</button><button type="button" class="btn" data-pl-rem="' + idx + '" title="Remove">✕</button></div></div>';
       }).join("");
     }
   }
@@ -1577,6 +1709,7 @@ function renderRewards() {
           <div style="font-size:12.5px;color:#c9d1d9;margin-top:4px">${esc(tr.what)}</div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          ${(tr.category === "Ships" || tr.category === "Ground vehicles") ? renderErkulBtn(getErkulShipLink(tr.id, tr.name, tr.category), "Open in Erkul ↗", false) : ""}
           <button type="button" class="btn${isHl ? " hl-on" : ""}" data-toggle-hl="${esc(tr.id)}" title="Highlight required items in Loot & Mining">${isHl ? "★ Highlighted" : "☆ Highlight"}</button>
           <button type="button" class="btn${isGoal ? " primary" : ""}" data-toggle-goal="${esc(tr.id)}">${isGoal ? "✓ In My List" : "+ My List"}</button>
           <button type="button" class="starbtn${isStarred ? " on" : ""}" data-wstar="${esc(tr.id)}" title="Star in Wikelo shopping list">${isStarred ? "★" : "☆"}</button>
@@ -1717,7 +1850,10 @@ function renderMyList() {
     }).join("")}</tbody></table>`;
   }
 
-  // 2. Saved Loot & Mining items grouped by tab
+  // 2. Saved Erkul Builds
+  renderErkulBuilds();
+
+  // 3. Saved Loot & Mining items grouped by tab
   const itemsRoot = $("mylist-items");
   if (!ML.items.length) {
     itemsRoot.innerHTML = '<div class="empty">No saved items yet. Click ☆ on any row in <b>Loot</b> or <b>Mining</b> to save it here.</div>';
@@ -1741,6 +1877,22 @@ function renderMyList() {
       </tr>`).join("")}</tbody></table></div>
     `).join("");
   }
+}
+
+function renderErkulBuilds() {
+  const root = $("mylist-erkul-builds");
+  const cntEl = $("erkul-builds-count");
+  const list = ML.erkulBuilds || [];
+  if (cntEl) cntEl.textContent = list.length ? "(" + list.length + ")" : "";
+  if (!root) return;
+  if (!list.length) {
+    root.innerHTML = '<div class="empty" style="padding:10px">No saved Erkul builds yet. Paste an <code>erkul.games</code> share link above to keep your loadouts here.</div>';
+    return;
+  }
+  root.innerHTML = list.map(b => {
+    const noteHtml = b.note ? ' <span class="muted" style="font-size:12.5px">— ' + esc(b.note) + "</span>" : "";
+    return '<div class="erkul-build-card"><div class="erkul-build-meta"><div><b>' + esc(b.name) + "</b>" + noteHtml + '</div><div class="erkul-build-url">' + esc(b.url) + '</div></div><div class="erkul-build-actions"><a class="btn erkul-btn erkul-btn-sm" href="' + esc(b.url) + '" target="_blank" rel="noopener" title="Open saved build in Erkul">Open ↗</a><button type="button" class="btn erkul-btn-sm" data-eb-copy="' + esc(b.id) + '">Copy link</button><button type="button" class="btn erkul-btn-sm" data-eb-rem="' + esc(b.id) + '">Remove</button></div></div>';
+  }).join("");
 }
 
 // ==================== ACTIONS & JUMPS ====================
@@ -2010,9 +2162,66 @@ $("modalAction")?.addEventListener("click", () => {
   }
 });
 
+// Erkul Builds form submit
+$("erkul-build-form")?.addEventListener("submit", e => {
+  e.preventDefault();
+  const urlInp = $("eb-url");
+  const nameInp = $("eb-name");
+  const noteInp = $("eb-note");
+  const errEl = $("eb-err");
+  const cleanUrl = validateErkulUrl(urlInp?.value || "");
+  if (!cleanUrl) {
+    if (errEl) {
+      errEl.textContent = "Please enter a valid erkul.games URL (for example: https://erkul.games/s/abc123 or https://erkul.games/ship/anvl_liberator).";
+      errEl.hidden = false;
+    }
+    urlInp?.focus();
+    return;
+  }
+  if (errEl) { errEl.hidden = true; errEl.textContent = ""; }
+  const rawName = (nameInp?.value || "").trim();
+  const defaultName = cleanUrl.replace(/^https?:\/\/(www\.)?erkul\.games\/?/i, "") || "Erkul Build";
+  if (!Array.isArray(ML.erkulBuilds)) ML.erkulBuilds = [];
+  ML.erkulBuilds.unshift({
+    id: "eb-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6),
+    name: (rawName || defaultName).slice(0, 80),
+    url: cleanUrl,
+    note: (noteInp?.value || "").trim().slice(0, 160),
+    addedAt: new Date().toISOString()
+  });
+  saveMyList();
+  updateCounts();
+  renderErkulBuilds();
+  if (urlInp) urlInp.value = "";
+  if (nameInp) nameInp.value = "";
+  if (noteInp) noteInp.value = "";
+});
+
 // Global delegated click & change handler
 document.addEventListener("click", e => {
   const t = e.target;
+
+  // Erkul Builds copy / remove
+  const ebCopy = t.closest("[data-eb-copy]");
+  if (ebCopy) {
+    const b = (ML.erkulBuilds || []).find(x => x.id === ebCopy.dataset.ebCopy);
+    if (b) {
+      navigator.clipboard?.writeText(b.url).catch(() => {});
+      const prev = ebCopy.textContent;
+      ebCopy.textContent = "Copied!";
+      setTimeout(() => { ebCopy.textContent = prev; }, 1400);
+    }
+    return;
+  }
+  const ebRem = t.closest("[data-eb-rem]");
+  if (ebRem) {
+    const id = ebRem.dataset.ebRem;
+    ML.erkulBuilds = (ML.erkulBuilds || []).filter(x => x.id !== id);
+    saveMyList();
+    updateCounts();
+    renderErkulBuilds();
+    return;
+  }
 
   // Clear all highlights
   if (t.closest("[data-clear-hl]")) {

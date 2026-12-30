@@ -395,6 +395,25 @@ tr.var-row{background:rgba(56,139,253,.04)}
   .uex-tbl{font-size:11.5px}
 }
 
+
+/* === ERKUL INTEGRATION STYLES === */
+.erkul-btn{display:inline-flex;align-items:center;gap:4px;background:#162235;border:1px solid #2b4c7e;color:#79c0ff;text-decoration:none;font-weight:600}
+.erkul-btn:hover{background:#1d2f4a;border-color:#58a6ff;color:#a5d6ff;text-decoration:none}
+.erkul-btn-sm{padding:2px 7px;font-size:11.5px;border-radius:5px}
+.erkul-help{background:#131b2b;border:1px solid #253450;border-radius:8px;padding:9px 12px;margin:8px 0 10px;font-size:12.5px;color:#c9d1d9;line-height:1.5}
+.erkul-help b{color:#79c0ff}
+.erkul-build-form{display:grid;grid-template-columns:1.4fr 1fr 1.2fr auto;gap:8px;align-items:center;margin-bottom:10px}
+.erkul-build-form input{background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:7px 9px;font:inherit;font-size:13px;min-width:0}
+.erkul-build-form input:focus{outline:none;border-color:#58a6ff}
+.erkul-build-err{color:#f85149;font-size:12px;margin:-4px 0 8px}
+.erkul-build-card{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 12px;background:#161b22;border:1px solid #30363d;border-radius:8px;margin-bottom:8px}
+.erkul-build-meta{min-width:0;flex:1}
+.erkul-build-url{font-size:11.5px;color:#8b949e;word-break:break-all}
+.erkul-build-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+@media(max-width:640px){
+  .erkul-build-form{grid-template-columns:1fr}
+  .erkul-build-form button{width:100%}
+}
 </style>
 </head>
 <body>
@@ -561,6 +580,10 @@ tr.var-row{background:rgba(56,139,253,.04)}
   <div class="tabs" id="crafting-tabs">
     <button type="button" class="tab active" data-ctab="blueprints">Blueprints (1,721)</button>
     <button type="button" class="tab" data-ctab="planner">Crafting Planner <span class="beta-badge">Beta</span></button>
+  </div>
+
+  <div class="erkul-help">
+    <b>Using Erkul with this site:</b> Build and compare your ship loadout in <a href="https://erkul.games/calculator" target="_blank" rel="noopener">Erkul DPS Calculator ↗</a>, open Erkul's <b>Cart</b> to see the components you need, then search those parts here for <b>crafting blueprints</b>, <b>cheapest UEX buy terminals</b>, and <b>mission/loot drop sources</b>. Save your Erkul share links under <b>My List → Erkul Builds</b>.
   </div>
 
   <div id="crafting-blueprints-wrap">
@@ -732,6 +755,7 @@ tr.var-row{background:rgba(56,139,253,.04)}
       <div class="rf-grid">
         <label class="rf-field"><b>Cargo SCU:</b> <input id="rf-scu" type="number" min="1" max="50000" value="400"></label>
         <button type="button" class="btn preset-btn active" data-rf-preset="400">400 SCU (Crusader Liberator)</button>
+        <a class="btn erkul-btn erkul-btn-sm" href="https://erkul.games/ship/anvl_liberator" target="_blank" rel="noopener" title="Load Liberator in Erkul DPS Calculator">Liberator in Erkul ↗</a>
         <button type="button" class="btn preset-btn" data-rf-preset="174">174 SCU</button>
         <button type="button" class="btn preset-btn" data-rf-preset="96">96 SCU</button>
         <button type="button" class="btn preset-btn" data-rf-preset="696">696 SCU</button>
@@ -989,6 +1013,21 @@ tr.var-row{background:rgba(56,139,253,.04)}
     <div id="mylist-totals" class="table-scroll"></div>
   </div>
 
+  <div class="goals-head" style="margin:22px 0 8px">
+    <h2 style="margin:0;font-size:18px">Erkul Builds <span id="erkul-builds-count" class="muted" style="font-size:13px;font-weight:500"></span></h2>
+    <a class="btn erkul-btn erkul-btn-sm" href="https://erkul.games/calculator" target="_blank" rel="noopener" title="Open Erkul DPS Calculator">Open Erkul Calculator ↗</a>
+  </div>
+  <div class="card" style="margin-bottom:12px">
+    <form id="erkul-build-form" class="erkul-build-form" novalidate>
+      <input id="eb-url" type="url" placeholder="Paste erkul.games share link (e.g. https://erkul.games/s/...)" aria-label="Erkul build URL" required>
+      <input id="eb-name" type="text" placeholder="Build name (e.g. Liberator Hauling)" aria-label="Build name" maxlength="80">
+      <input id="eb-note" type="text" placeholder="Optional note (role, weapons, crew…)" aria-label="Build note" maxlength="160">
+      <button type="submit" class="btn primary">+ Save Build</button>
+    </form>
+    <div id="eb-err" class="erkul-build-err" hidden></div>
+    <div id="mylist-erkul-builds"></div>
+  </div>
+
   <h2 style="font-size:18px;margin:22px 0 8px">Saved Loot &amp; Mining Items</h2>
   <div id="mylist-items"></div>
 </div>
@@ -1016,6 +1055,7 @@ tr.var-row{background:rgba(56,139,253,.04)}
 <script src="data-crafting.js"></script>
 <script src="data-prices.js"></script>
 <script src="data-trade.js"></script>
+<script src="data-erkul.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
