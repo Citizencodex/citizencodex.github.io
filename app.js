@@ -4,12 +4,14 @@ const WDATA = window.WDATA;
 const MDATA = window.MINING_DATA;
 const LDATA = window.LOOT_DATA;
 const CDATA = window.CRAFTING_DATA || { recipes: [], categories: [], catCounts: {}, srcCounts: {} };
+const PDATA = window.PRICE_DATA || { fetchedAt: "", terminals: {}, items: {} };
+const TDATA = window.TRADE_DATA || { fetchedAt: "", terminals: {}, commodities: [] };
 
 const CRAFT_ICONS = {"component": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" role=\"img\" aria-label=\"Ship component\"><title>Ship component</title><path d=\"M19.83 17.8c-.11 0-.22-.04-.29-.11a.543.543 0 0 1-.15-.77c.99-1.46 1.5-3.18 1.5-4.97s-.51-3.51-1.5-4.97c-.18-.26-.11-.58.15-.77s.58-.11.77.15c1.1 1.64 1.68 3.54 1.68 5.55s-.58 3.94-1.68 5.55c-.15.26-.29.33-.47.33Zm-15.7 0c-.18 0-.33-.07-.44-.22-1.1-1.61-1.68-3.54-1.68-5.55s.58-3.94 1.68-5.55c.18-.26.51-.29.77-.15.26.18.33.51.15.77-1.02 1.42-1.53 3.1-1.53 4.93s.51 3.51 1.5 4.97c.18.26.11.58-.15.77-.07 0-.18.04-.29.04ZM17.24 4.69c-.11 0-.22-.04-.29-.11-2.88-1.97-7.01-1.97-9.9 0-.26.18-.58.11-.77-.15s-.11-.58.15-.77c3.25-2.23 7.85-2.23 11.1 0 .26.18.33.51.15.77-.11.18-.26.26-.44.26M11.98 22c-2.01 0-3.94-.58-5.55-1.68a.543.543 0 0 1-.15-.77c.18-.26.51-.33.77-.15 2.88 1.97 7.01 1.97 9.9 0 .26-.18.58-.11.77.15s.11.58-.15.77c-1.64 1.1-3.58 1.68-5.59 1.68m2.92-10.81-4.45 6.94h-.48l1.35-5.4H9.06l1.1-6.28h3.98l-1.9 4.74z\"/></svg>", "mining": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"2 1 20 20\" fill=\"currentColor\" role=\"img\" aria-label=\"Mining gear\"><title>Mining gear</title><path d=\"M12 8.47c.92 0 1.68.75 1.68 1.68 0 .62-.34 1.17-.85 1.46v10.4h-1.65v-10.4a1.67 1.67 0 0 1-.85-1.46c0-.93.75-1.68 1.67-1.68\"/><path d=\"M12.68 4.83c.97.12 1.86.51 2.59 1.08l2.01-2.01.96.96-2.01 2.01c.57.73.96 1.62 1.08 2.59h2.87v1.36H16v-.68c0-2.2-1.8-4-4-4s-3.99 1.8-3.99 4v.68H3.82V9.46h2.87c.12-.97.51-1.86 1.08-2.59L5.76 4.86l.96-.96 2.01 2.01c.73-.57 1.62-.96 2.59-1.08V2h1.36zm2.138 9.102.961-.961 2.454 2.453-.962.962zm-9.057 1.496 2.454-2.454.962.962-2.454 2.453z\"/></svg>", "fps": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" role=\"img\" aria-label=\"FPS weapon\"><title>FPS weapon</title><g transform=\"translate(12 12) rotate(-35) scale(.44) translate(-25 -25)\"><path d=\"M50 20.4h-1.6l-1.1-2.2h-1.2l-.1.2h-1.6l-.1-.2h-.6l-.1.2H42v-.1h-.6l-.1.2h-1.6l-.1-.2H39v.1h-1.6l-.1-.2h-.6l-.1.2H35v-.1h-.6l-.1.2h-1.6l-.1-.2H32v.1h-1.6l-.1-.2h-.6l-.1.2H28v-.1h-.6l-.1.2h-1.6l-.1-.2h-.5L22 17.1l-1.6.7H5.9l-.3.3H2l-1.6 1s-.5.3-.4.9l.6 3.6.2 3.9s-.2.5.5.6 2.3.4 2.3.4l.2.5 2 1.2 1.3-.6 14.7 3.3s.9.2 1.8-.2c.9-.3 5-1.4 5-1.4L27.4 25l.1-.2 1-1.2.3-.6.3.5h15l.7-.4h1.7l.6-.8.2-.1.2-.2H50zM3.3 26.3s-.6.7-.8.7-.4-.6-.4-.6-.3-1-.3-1.2.1-.3.1-.3 1.4-1.1 1.5-1.3c.1-.1.3-.1.3-.1H5c.2 0 .1.3.1.3zm10.8.2c-.4.6-1.5 2.6-1.5 2.6-4.9-.2-7-1.4-7.6-1.7s-.4-.8-.4-.8l1.6-2.1-.1-.2.4-.3h.2s3.1-.9 3.5-1 .4-.4.4-.4l-.1-.6h1.6l.1.7 1 .7h.9s1.2-.1 1.2.7c.1 1-.7 1.7-1.2 2.4m4.3-2.1h.3l-.1.3v.8l.5.4h.5l-.4-.6v-.5l.6-.5h.7c.6.1.6.7.6.7s-.4.8-.6 1.1-.4.3-.4.3h-1.4l-.7-.6v-1.1zm2.8 7.6-4.6-1.1v-.4l-.2-.2s.4-1.2.5-1.4c0-.2.3-.5.6-.6.4-.1 0-.5 0-.8s.2-.6.2-.6h.7l.3-.1h1.7l1.9 1.5s.2.6.5 2.4c.3 1.9-1.6 1.3-1.6 1.3\"/></g></svg>", "vehicle": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"2 2 20 20\" fill=\"currentColor\" role=\"img\" aria-label=\"Vehicle weapon\"><title>Vehicle weapon</title><path d=\"M13.97 19.63h2.67v.53H5.8v-.8l3.63-.77-.87-2.7-2.5.63c-.8-.47-1.23-.73-2.03-1.2l-.53-2.07 8.07-2.1.27 1.07 8.07-2.1.4 1.53-8.07 2.1.27 1.07-2.17.63 1 3.17 2.27.3.37.7ZM12.57 7.5l.27 1.07-6.43 1.67c-.8-.47-1.23-.73-2.03-1.2l-.53-2.07 8.07-2.1.27 1.03 7.93-2.07.4 1.53-7.93 2.07v.07Z\"/></svg>", "armor": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Armor\"><title>Armor (custom icon)</title><path d=\"M8.5 3.5 12 6l3.5-2.5 3 1.5 1.5 4-3.5 1.5V21h-9V10.5L5 9l1.5-4z\"/><path d=\"M5 9 2.5 7.5 6 4l2.5-.5M19 9l2.5-1.5L18 4l-2.5-.5\"/><path d=\"M7.5 14.5 12 16l4.5-1.5M9 21v-3.5h6V21\"/></svg>"};
 
 const WBADGE = '<span class="W" title="Needed for Wikelo — click to jump to trade">W</span>';
 const LOOT_TABS = ["Materials", "Valuables & Collectibles", "Weapons", "Armor", "Clothing", "Attachments & Gear", "Consumables & Contraband", "Ship Components", "Wikelo & Mission", "Loot Spots"];
-const MAIN_TABS = ["loot", "mining", "crafting", "trades", "guide", "mylist"];
+const MAIN_TABS = ["loot", "mining", "crafting", "trade", "trades", "guide", "mylist"];
 const LISTKEY = "sc-loot-cheatsheet-mylist-v1";
 const WKEY = "wikelo-all-rewards-5.0-v1";
 
@@ -332,8 +334,11 @@ function renderHighlightBars() {
 let curMain = "loot";
 let curLootTab = "Materials";
 let curMiningTab = "ores";
+let curCraftingTab = "blueprints";
+let curTradeTab = "commodities";
 let curLocFilter = "";
-let openDropKeys = new Set(); // open inline dropdowns in current view
+let openDropKeys = new Set();
+let expandedUexKeys = new Set(); // open inline dropdowns in current view
 
 const LF = { q: "", sys: new Set(), only: false, w: false, hl: false, rar: new Set(), ver: new Set(), hideTrash: false };
 let lootPageLimit = 150;
@@ -341,6 +346,9 @@ let openVarGroups = new Set();
 const MF = { q: "", method: new Set(), sys: new Set(), only: false, w: false, hl: false, rar: new Set() };
 const GF = { q: "", sec: "all" };
 const CF = { q: "", cat: "all", sub: "", sz: "", gr: "", cls: "", src: "" };
+const PF = { sys: "all", minStops: false, custom: null };
+const TF = { q: "", sys: "all", legal: "all", sort: "margin" };
+const RF = { scu: 400, budget: "", sys: "all", cross: true, legal: "all" };
 let craftPageLimit = 150;
 
 // Internal navigation history stack (Back steps only between views/pages; dropdowns NEVER push)
@@ -352,6 +360,8 @@ function snapshotView() {
     main: curMain,
     lTab: curLootTab,
     mTab: curMiningTab,
+    cTab: curCraftingTab,
+    tTab: curTradeTab,
     locFilter: curLocFilter,
     openItems: [...openDropKeys],
     scrollY: window.scrollY || 0
@@ -390,6 +400,8 @@ function applyView(snap, restoreScrollPos) {
   curMain = snap.main || "loot";
   curLootTab = snap.lTab || "Materials";
   curMiningTab = snap.mTab || "ores";
+  curCraftingTab = snap.cTab || "blueprints";
+  curTradeTab = snap.tTab || "commodities";
   curLocFilter = snap.locFilter || "";
   openDropKeys = new Set(snap.openItems || []);
 
@@ -409,6 +421,7 @@ function applyView(snap, restoreScrollPos) {
   if (curMain === "loot") renderLoot();
   else if (curMain === "mining") renderMining();
   else if (curMain === "crafting") renderCrafting();
+  else if (curMain === "trade") renderTrade();
   else if (curMain === "trades") { renderStarred(); renderRewards(); }
   else if (curMain === "guide") { renderItemGuide(); renderConflicts(); }
   else if (curMain === "mylist") renderMyList();
@@ -501,6 +514,97 @@ function renderUsedInWikeloHtml(key) {
   return html;
 }
 
+// ==================== UEX PRICE HELPERS (Where to Get & Where to Sell) ====================
+function fmtAuec(n) {
+  if (n == null || !isFinite(n)) return "—";
+  return Math.round(n).toLocaleString() + " aUEC";
+}
+function fmtUexAge(unixSec) {
+  if (!unixSec || unixSec <= 0) return "—";
+  const d = new Date(unixSec * 1000);
+  const diffSec = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
+  if (diffSec < 3600) return Math.max(1, Math.floor(diffSec / 60)) + "m ago";
+  if (diffSec < 86400) return Math.floor(diffSec / 3600) + "h ago";
+  if (diffSec < 86400 * 30) return Math.floor(diffSec / 86400) + "d ago";
+  return d.toISOString().slice(0, 10);
+}
+function fmtSnapshotTimestamp(isoStr) {
+  if (!isoStr) return "Timestamp unavailable";
+  try {
+    const d = new Date(isoStr);
+    return d.toLocaleString("en-US", {
+      timeZone: "America/Anchorage",
+      month: "short", day: "numeric", year: "numeric",
+      hour: "numeric", minute: "2-digit", hour12: true
+    }) + " AKST";
+  } catch (e) {
+    return isoStr;
+  }
+}
+function getPriceRecord(itemName) {
+  if (!PDATA || !PDATA.items) return null;
+  const k = normName(itemName);
+  if (PDATA.items[k]) return PDATA.items[k];
+  const noOre = k.replace(/ ore$/, "").trim();
+  if (PDATA.items[noOre]) return PDATA.items[noOre];
+  const noPar = k.replace(/\s*\([^)]*\)/g, "").trim();
+  if (PDATA.items[noPar]) return PDATA.items[noPar];
+  return null;
+}
+function getTerminalInfo(tid, srcObj) {
+  const map = (srcObj && srcObj.terminals) || PDATA.terminals || TDATA.terminals || {};
+  return map[tid] || ["Terminal #" + tid, "", "Unknown"];
+}
+function renderTerminalTableRows(rows, mode, unit, showAll, expandKey) {
+  const limit = showAll ? rows.length : 5;
+  const shown = rows.slice(0, limit);
+  const qtyColLabel = mode === "buy" ? "Stock" : "Demand";
+  const trHtml = shown.map(row => {
+    const [tid, price, qty, dm] = row;
+    const [tName, tLoc, tSys] = getTerminalInfo(tid);
+    const locSub = tLoc && tLoc.toLowerCase() !== tName.toLowerCase() ? ' <span class="muted">· ' + esc(tLoc) + '</span>' : "";
+    const qtyStr = qty != null && qty > 0 ? (qty.toLocaleString() + (unit === "SCU" ? " SCU" : "")) : '<span class="muted">—</span>';
+    const sysHtml = tSys && tSys !== "Unknown" ? '<span class="sys ' + esc(tSys) + '">' + esc(tSys) + '</span>' : '<span class="muted">—</span>';
+    return "<tr><td><b>" + esc(tName) + "</b>" + locSub + "</td><td>" + sysHtml + "</td><td style=\"white-space:nowrap\"><b>" + price.toLocaleString() + "</b> <span class=\"muted\">aUEC" + (unit === "SCU" ? "/SCU" : "") + "</span></td><td style=\"white-space:nowrap\">" + qtyStr + "</td><td class=\"muted\" style=\"white-space:nowrap\">" + fmtUexAge(dm) + "</td></tr>";
+  }).join("");
+  const moreBtn = rows.length > 5 ? '<div style="margin-top:5px"><button type="button" class="btn" data-uex-expand="' + esc(expandKey) + '" style="padding:2px 8px;font-size:11.5px">' + (showAll ? "Show top 5" : "Show all (" + rows.length + ")") + '</button></div>' : "";
+  return '<div class="table-scroll"><table class="uex-tbl"><thead><tr><th>Terminal / Location</th><th>System</th><th>' + (mode === "buy" ? "Buy Price" : "Sell Price") + '</th><th>' + qtyColLabel + '</th><th>Updated</th></tr></thead><tbody>' + trHtml + '</tbody></table></div>' + moreBtn;
+}
+function renderWhereToGetHtml(itemName, opts) {
+  opts = opts || {};
+  const rec = getPriceRecord(itemName);
+  const buys = (rec && rec.b) ? rec.b : [];
+  const expKey = "buy:" + (opts.scope || "item") + ":" + normName(itemName);
+  const showAll = expandedUexKeys.has(expKey);
+  const linked = opts.showLink ? resolveItemByCraftingName(itemName) : null;
+  const mineLinkHtml = linked ? '<span class="muted" style="font-size:12px">Mine/Loot: <button type="button" class="item-link-btn" data-jump-item="' + esc(linked.key) + '">' + esc(linked.source === "mining" ? "Mining — " + linked.r.n : "Loot (" + linked.tab + ") — " + linked.r.n) + '</button></span>' : "";
+  if (!buys.length) {
+    return '<div class="uex-box"><div class="uex-head"><span><b>Where to get (Buy):</b> <span class="uex-none">Not sold — mine/loot only</span></span>' + mineLinkHtml + '</div></div>';
+  }
+  const caveat = (rec.u === "SCU" || opts.minQ) ? '<div class="uex-caveat">⚠ UEX does not track ore quality — Q600+/Q700+ cannot be guaranteed when buying from terminals.</div>' : "";
+  return '<div class="uex-box"><div class="uex-head"><span><b>Where to get (Buy — cheapest first, ' + buys.length + ' terminal' + (buys.length === 1 ? "" : "s") + '):</b></span>' + mineLinkHtml + '</div>' + renderTerminalTableRows(buys, "buy", rec.u, showAll, expKey) + caveat + '</div>';
+}
+function renderWhereToSellHtml(itemName, opts) {
+  opts = opts || {};
+  const rec = getPriceRecord(itemName);
+  const sells = (rec && rec.s) ? rec.s : [];
+  const rawSells = (rec && rec.rs) ? rec.rs : [];
+  if (!sells.length && !rawSells.length) return "";
+  let out = "";
+  if (sells.length) {
+    const expKey = "sell:" + (opts.scope || "item") + ":" + normName(itemName);
+    const showAll = expandedUexKeys.has(expKey);
+    const lbl = rawSells.length ? "Where to sell (Refined — highest first" : "Where to sell (UEX live — highest first";
+    out += '<div class="uex-box"><div class="uex-head"><span><b>' + lbl + ', ' + sells.length + ' terminal' + (sells.length === 1 ? "" : "s") + '):</b></span><span class="muted" style="font-size:11px">UEX · ' + fmtSnapshotTimestamp(PDATA.fetchedAt) + '</span></div>' + renderTerminalTableRows(sells, "sell", rec.u, showAll, expKey) + '</div>';
+  }
+  if (rawSells.length) {
+    const expKeyRaw = "rawsell:" + (opts.scope || "item") + ":" + normName(itemName);
+    const showAllRaw = expandedUexKeys.has(expKeyRaw);
+    out += '<div class="uex-box"><div class="uex-head"><span><b>Where to sell (Raw Ore — highest first, ' + rawSells.length + ' terminal' + (rawSells.length === 1 ? "" : "s") + '):</b></span></div>' + renderTerminalTableRows(rawSells, "sell", "SCU", showAllRaw, expKeyRaw) + '</div>';
+  }
+  return out;
+}
+
 // ==================== LOOT TAB ====================
 function renderVerdictBadge(r) {
   const vc = r.vc || "Trash";
@@ -575,6 +679,8 @@ function renderLootDetailRow(entry, colSpan) {
     <div><b>Where to find:</b> ${esc(r.where || (r.sys?.length ? "World loot / shops in " + r.sys.join(", ") : "World loot containers / NPCs / salvage (exact spawn table unverified)"))}</div>
     ${extraHtml}
     ${spotHtml}
+    ${CRAFT_USED_IN.has(entry.key) ? renderWhereToGetHtml(r.n, { scope: "loot" }) : ""}
+    ${renderWhereToSellHtml(r.n, { scope: "loot" })}
     ${renderUsedInWikeloHtml(entry.key)}
     ${renderUsedInCraftingHtml(entry.key)}
     <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -794,6 +900,8 @@ function renderOreDetailRow(entry, colSpan) {
       <div style="margin-top:4px"><b>Deposits / Rock types:</b> ${esc(r.rocks)}</div>
       <div style="margin-top:4px"><b>Raw vs Refined value:</b> ${esc(r.rawVal)} → ${esc(r.val)} (${esc(r.sell)})</div>
       <div style="margin-top:4px"><b>Notes &amp; Crafting:</b> ${esc(r.notes)}</div>
+      ${renderWhereToGetHtml(r.n, { scope: "ore" })}
+      ${renderWhereToSellHtml(r.n, { scope: "ore" })}
       ${renderUsedInWikeloHtml(entry.key)}
       ${renderUsedInCraftingHtml(entry.key)}
       <div style="margin-top:8px">${renderSaveBtn(entry.key, false)}</div>
@@ -967,7 +1075,8 @@ function renderCraftingDetailRow(bp, colSpan) {
     const qPill = ing.mq ? `<span class="q-pill">Q${ing.mq}+</span>` : "";
     const chPill = ing.ch ? ' <span class="var-pill">Choice option</span>' : "";
     const grpHtml = ing.g ? `<span class="muted" style="font-size:11.5px">[${esc(ing.g)}]</span> ` : "";
-    return `<li><b>${fmtQty(ing.q)}${ing.u === "SCU" ? " SCU" : "×"}</b> ${nameHtml}${qPill}${chPill} ${grpHtml}</li>`;
+    const uexGet = renderWhereToGetHtml(ing.n, { scope: "bp-" + bp.id, showLink: true, minQ: ing.mq });
+    return `<li style="margin-bottom:6px"><b>${fmtQty(ing.q)}${ing.u === "SCU" ? " SCU" : "×"}</b> ${nameHtml}${qPill}${chPill} ${grpHtml}${uexGet}</li>`;
   }).join("");
   let srcHtml = "";
   if (bp.def) srcHtml += '<div><span class="src-tag src-default">Default</span> Available by default in Alpha 5.0 LIVE (no unlock required).</div>';
@@ -1000,7 +1109,287 @@ function renderCraftingDetailRow(bp, colSpan) {
       ${bp.u ? `<a class="btn" href="${esc(bp.u)}" target="_blank" rel="noopener" style="text-decoration:none">Game data ↗</a>` : ""}
     </div></div></div></td></tr>`;
 }
+function getPlannerRecipes() {
+  if (PF.custom !== null) return PF.custom;
+  return (ML.bpGoals || []).map(g => ({ id: g.id, mult: g.mult || 1, fromMyList: true }));
+}
+function ensureCustomPlanner() {
+  if (PF.custom === null) {
+    PF.custom = (ML.bpGoals || []).map(g => ({ id: g.id, mult: g.mult || 1, fromMyList: true }));
+  }
+}
+function renderCraftingPlanner() {
+  const tsEl = $("planner-price-ts");
+  if (tsEl) tsEl.textContent = "Prices as of " + fmtSnapshotTimestamp(PDATA.fetchedAt) + " (UEX live snapshot)";
+  const recipes = getPlannerRecipes();
+  const selEl = $("planner-selected");
+  if (selEl) {
+    if (!recipes.length) {
+      selEl.innerHTML = '<div class="empty" style="padding:10px">No recipes selected yet. Add any blueprint below, or add recipe goals to <b>My List</b> and click <b>Load from My List</b>.</div>';
+    } else {
+      const modeNote = PF.custom === null
+        ? '<div class="muted" style="font-size:11.5px;margin-bottom:6px">Synced with <b>My List</b> recipe goals (your tracked <i>have</i> counts are subtracted automatically).</div>'
+        : '<div class="muted" style="font-size:11.5px;margin-bottom:6px">Custom planner selection (My List <i>have</i> counts still subtracted for matching goals).</div>';
+      selEl.innerHTML = modeNote + recipes.map((item, idx) => {
+        const bp = BP_BY_ID.get(item.id);
+        if (!bp) return "";
+        return '<div class="goal-ing"><div><button type="button" class="item-link-btn r-' + esc(bp.r) + '" data-jump-bp="' + esc(bp.id) + '"><b>' + esc(bp.n) + '</b></button> <span class="muted" style="font-size:11.5px">' + esc(bp.cat) + '</span></div><div class="cnt-ctrl"><button type="button" class="btn" data-pl-mult="' + idx + ':-1">−</button><input type="number" class="num-inp" min="1" max="999" value="' + item.mult + '" data-pl-mult-inp="' + idx + '" aria-label="Multiplier"><button type="button" class="btn" data-pl-mult="' + idx + ':1">+</button><button type="button" class="btn" data-pl-rem="' + idx + '" title="Remove">✕</button></div></div>';
+      }).join("");
+    }
+  }
+  const resEl = $("planner-results");
+  if (!resEl) return;
+  if (!recipes.length) { resEl.innerHTML = ""; return; }
+  const agg = new Map();
+  for (const item of recipes) {
+    const bp = BP_BY_ID.get(item.id);
+    if (!bp) continue;
+    const mult = Math.max(1, Number(item.mult) || 1);
+    const inMl = getBpGoal(bp.id);
+    (bp.ings || []).forEach((ing, idx) => {
+      const need = ing.q * mult;
+      const have = inMl ? Math.min(need, getBpHave(bp, idx)) : 0;
+      const rem = Math.max(0, Math.round((need - have) * 100) / 100);
+      const key = normName(ing.n);
+      if (!agg.has(key)) agg.set(key, { n: ing.n, u: ing.u, need: 0, have: 0, rem: 0, maxMq: 0 });
+      const row = agg.get(key);
+      row.need = Math.round((row.need + need) * 100) / 100;
+      row.have = Math.round((row.have + have) * 100) / 100;
+      row.rem = Math.round((row.rem + rem) * 100) / 100;
+      if (ing.mq && ing.mq > row.maxMq) row.maxMq = ing.mq;
+    });
+  }
+  const buyable = [], unbuyable = [];
+  for (const row of agg.values()) {
+    if (row.rem <= 0) continue;
+    const rec = getPriceRecord(row.n);
+    const allBuys = (rec && rec.b) ? rec.b : [];
+    const filtBuys = PF.sys === "all" ? allBuys : allBuys.filter(b => getTerminalInfo(b[0])[2] === PF.sys);
+    if (filtBuys.length > 0) buyable.push({ ...row, buys: filtBuys, cheapest: filtBuys[0], unit: rec.u });
+    else unbuyable.push({ ...row, soldElsewhere: allBuys.length > 0 });
+  }
+  let cheapestTotal = 0;
+  const cheapestStops = new Set();
+  for (const b of buyable) { cheapestTotal += Math.round(b.cheapest[1] * b.rem); cheapestStops.add(b.cheapest[0]); }
+  let chosenAssignments = buyable.map(b => ({ ...b, chosen: b.cheapest }));
+  let groupedStops = [];
+  let activeTotal = cheapestTotal;
+  let activeStopCount = cheapestStops.size;
+  if (PF.minStops && buyable.length > 0) {
+    const uncovered = new Set(buyable.map((_, i) => i));
+    const termCovers = new Map();
+    buyable.forEach((b, i) => {
+      for (const offer of b.buys) {
+        const tid = offer[0];
+        if (!termCovers.has(tid)) termCovers.set(tid, new Map());
+        const m = termCovers.get(tid);
+        if (!m.has(i) || offer[1] < m.get(i)[1]) m.set(i, offer);
+      }
+    });
+    const assigned = new Map();
+    while (uncovered.size > 0) {
+      let bestTid = null, bestCov = 0, bestCost = Infinity;
+      for (const [tid, itemMap] of termCovers.entries()) {
+        let cov = 0, cost = 0;
+        for (const i of uncovered) {
+          if (itemMap.has(i)) { cov++; cost += itemMap.get(i)[1] * buyable[i].rem; }
+        }
+        if (cov > bestCov || (cov === bestCov && cost < bestCost)) { bestTid = tid; bestCov = cov; bestCost = cost; }
+      }
+      if (bestTid == null) break;
+      const itemMap = termCovers.get(bestTid);
+      const stopItems = [];
+      for (const i of [...uncovered]) {
+        if (itemMap.has(i)) { const offer = itemMap.get(i); assigned.set(i, offer); stopItems.push({ ...buyable[i], chosen: offer }); uncovered.delete(i); }
+      }
+      groupedStops.push({ tid: bestTid, items: stopItems });
+    }
+    chosenAssignments = buyable.map((b, i) => ({ ...b, chosen: assigned.get(i) || b.cheapest }));
+    activeTotal = chosenAssignments.reduce((s, x) => s + Math.round(x.chosen[1] * x.rem), 0);
+    activeStopCount = groupedStops.length;
+  }
+  const diffNote = PF.minStops && activeTotal > cheapestTotal ? "+" + (activeTotal - cheapestTotal).toLocaleString() + " aUEC vs cheapest (" + cheapestStops.size + " stops)" : (PF.minStops ? "Same cost as cheapest!" : "Cheapest per ingredient");
+  let html = '<div class="planner-summary"><div class="stat-card"><div class="sc-lbl">Est. Buy Total</div><div class="sc-val" style="color:#56d364">' + fmtAuec(activeTotal) + '</div><div class="sc-sub">' + diffNote + '</div></div><div class="stat-card"><div class="sc-lbl">Terminal Stops</div><div class="sc-val">' + activeStopCount + '</div><div class="sc-sub">' + (PF.sys === "all" ? "All systems" : PF.sys + " only") + '</div></div><div class="stat-card"><div class="sc-lbl">Buyable Parts</div><div class="sc-val">' + buyable.length + '</div><div class="sc-sub">Remaining qty &gt; 0</div></div><div class="stat-card"><div class="sc-lbl">Mine / Loot Only</div><div class="sc-val" style="color:#f0b429">' + unbuyable.length + '</div><div class="sc-sub">Excluded from cost</div></div></div>';
+  if (buyable.length) {
+    if (PF.minStops) {
+      html += '<h3 style="margin:12px 0 6px;font-size:15px">Grouped Shopping Stops (' + groupedStops.length + ')</h3>';
+      html += groupedStops.map((st, idx) => {
+        const [tName, tLoc, tSys] = getTerminalInfo(st.tid);
+        const subTotal = st.items.reduce((s, x) => s + Math.round(x.chosen[1] * x.rem), 0);
+        const rowsHtml = st.items.map(it => {
+          const linked = resolveItemByCraftingName(it.n);
+          const nHtml = linked ? '<button type="button" class="item-link-btn" data-jump-item="' + esc(linked.key) + '">' + esc(it.n) + '</button>' : esc(it.n);
+          const qPill = it.maxMq ? ' <span class="q-pill">Q' + it.maxMq + '+</span>' : "";
+          const lineTot = Math.round(it.chosen[1] * it.rem);
+          const stk = it.chosen[2] ? it.chosen[2].toLocaleString() + " SCU" : "—";
+          return "<tr><td>" + nHtml + qPill + "</td><td><b>" + fmtQty(it.rem) + " " + esc(it.u) + "</b></td><td>" + it.chosen[1].toLocaleString() + " aUEC</td><td><b>" + lineTot.toLocaleString() + " aUEC</b></td><td class=\"muted\">" + stk + "</td><td class=\"muted\">" + fmtUexAge(it.chosen[3]) + "</td></tr>";
+        }).join("");
+        return '<div class="stop-card"><div class="stop-head"><div><b>Stop ' + (idx + 1) + ': ' + esc(tName) + '</b>' + (tLoc ? ' <span class="muted">· ' + esc(tLoc) + '</span>' : "") + ' <span class="sys ' + esc(tSys) + '">' + esc(tSys) + '</span></div><div style="font-weight:700;color:#56d364">' + fmtAuec(subTotal) + '</div></div><div class="table-scroll"><table class="uex-tbl"><thead><tr><th>Ingredient</th><th>Qty Needed</th><th>Unit Price</th><th>Subtotal</th><th>Stock</th><th>Updated</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div></div>';
+      }).join("");
+    } else {
+      html += '<h3 style="margin:12px 0 6px;font-size:15px">Buyable Ingredients — Cheapest Terminal</h3>';
+      const rowsHtml = chosenAssignments.map(it => {
+        const [tName, tLoc, tSys] = getTerminalInfo(it.chosen[0]);
+        const linked = resolveItemByCraftingName(it.n);
+        const nHtml = linked ? '<button type="button" class="item-link-btn" data-jump-item="' + esc(linked.key) + '">' + esc(it.n) + '</button>' : esc(it.n);
+        const qPill = it.maxMq ? ' <span class="q-pill">Q' + it.maxMq + '+</span>' : "";
+        const lineTot = Math.round(it.chosen[1] * it.rem);
+        const stk = it.chosen[2] ? it.chosen[2].toLocaleString() + " SCU · " : "";
+        return "<tr><td>" + nHtml + qPill + "</td><td style=\"white-space:nowrap\"><b>" + fmtQty(it.rem) + " " + esc(it.u) + "</b>" + (it.have > 0 ? ' <span class="muted">(have ' + fmtQty(it.have) + ')</span>' : "") + "</td><td><b>" + esc(tName) + "</b>" + (tLoc ? ' <span class="muted">· ' + esc(tLoc) + '</span>' : "") + "</td><td><span class=\"sys " + esc(tSys) + "\">" + esc(tSys) + "</span></td><td style=\"white-space:nowrap\">" + it.chosen[1].toLocaleString() + " aUEC</td><td style=\"white-space:nowrap\"><b>" + lineTot.toLocaleString() + " aUEC</b></td><td class=\"muted\" style=\"white-space:nowrap\">" + stk + fmtUexAge(it.chosen[3]) + "</td></tr>";
+      }).join("");
+      html += '<div class="table-scroll"><table><thead><tr><th>Ingredient</th><th>Need (Rem.)</th><th>Cheapest Terminal</th><th>System</th><th>Unit Price</th><th>Est. Cost</th><th>Stock · Updated</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>';
+    }
+  } else {
+    html += '<div class="empty" style="margin-top:8px">No remaining ingredients are buyable in the selected system filter.</div>';
+  }
+  if (unbuyable.length) {
+    html += '<h3 style="margin:16px 0 6px;font-size:15px;color:#f0b429">Not Sold — Mine / Loot Only (Excluded from aUEC Total)</h3>';
+    const uRows = unbuyable.map(it => {
+      const linked = resolveItemByCraftingName(it.n);
+      const nHtml = linked ? '<button type="button" class="item-link-btn" data-jump-item="' + esc(linked.key) + '">' + esc(it.n) + '</button>' : esc(it.n);
+      const qPill = it.maxMq ? ' <span class="q-pill">Q' + it.maxMq + '+</span>' : "";
+      const srcHtml = linked ? (linked.source === "mining" ? '<span class="method-tag method-' + esc(linked.r.method) + '">' + esc(linked.r.method) + '</span> ' + esc(linked.r.spawns || "Mining") : "Loot (" + esc(linked.tab) + ") — " + esc(linked.r.where || linked.r.spot || "World loot")) : "Mine / Loot";
+      const noteTxt = it.soldElsewhere ? "Not sold in " + PF.sys + " (sold in another system)" : "Not sold at terminals";
+      return "<tr><td>" + nHtml + qPill + "</td><td style=\"white-space:nowrap\"><b>" + fmtQty(it.rem) + " " + esc(it.u) + "</b></td><td style=\"font-size:12.5px\">" + srcHtml + "</td><td class=\"muted\" style=\"font-size:12px\">" + noteTxt + "</td></tr>";
+    }).join("");
+    html += '<div class="table-scroll"><table><thead><tr><th>Ingredient</th><th>Need (Rem.)</th><th>Where to Get</th><th>Note</th></tr></thead><tbody>' + uRows + '</tbody></table></div>';
+  }
+  resEl.innerHTML = html;
+}
+// ==================== TRADE TAB (Commodity Table + Route Finder) ====================
+function renderTrade() {
+  const tsEl = $("trade-price-ts");
+  if (tsEl) tsEl.textContent = "Prices as of " + fmtSnapshotTimestamp(TDATA.fetchedAt) + " (UEX live snapshot)";
+  document.querySelectorAll("#trade-tabs .tab").forEach(btn => { btn.classList.toggle("active", btn.dataset.ttab === curTradeTab); });
+  const commWrap = $("trade-commodities-wrap");
+  const routeWrap = $("trade-routes-wrap");
+  if (commWrap) commWrap.hidden = curTradeTab !== "commodities";
+  if (routeWrap) routeWrap.hidden = curTradeTab !== "routes";
+  if (curTradeTab === "commodities") renderTradeCommodities();
+  else renderTradeRoutes();
+}
+function renderTradeCommodities() {
+  const comms = TDATA.commodities || [];
+  const q = TF.q.toLowerCase();
+  const list = comms.filter(c => {
+    if (TF.legal === "legal" && c.ill) return false;
+    if (TF.legal === "illegal" && !c.ill) return false;
+    if (TF.sys !== "all") {
+      const hasSys = c.b.some(x => getTerminalInfo(x[0], TDATA)[2] === TF.sys) || c.s.some(x => getTerminalInfo(x[0], TDATA)[2] === TF.sys);
+      if (!hasSys) return false;
+    }
+    if (q) {
+      if (c.n.toLowerCase().includes(q) || (c.code || "").toLowerCase().includes(q) || (c.kind || "").toLowerCase().includes(q)) return true;
+      const inTerm = c.b.some(x => getTerminalInfo(x[0], TDATA)[0].toLowerCase().includes(q)) || c.s.some(x => getTerminalInfo(x[0], TDATA)[0].toLowerCase().includes(q));
+      if (!inTerm) return false;
+    }
+    return true;
+  });
+  const enriched = list.map(c => {
+    const buys = TF.sys === "all" ? c.b : c.b.filter(x => getTerminalInfo(x[0], TDATA)[2] === TF.sys);
+    const sells = TF.sys === "all" ? c.s : c.s.filter(x => getTerminalInfo(x[0], TDATA)[2] === TF.sys);
+    const bb = buys.length ? buys[0] : null;
+    const bs = sells.length ? sells[0] : null;
+    const margin = bb && bs ? bs[1] - bb[1] : null;
+    return { c, buys, sells, bb, bs, margin };
+  });
+  if (TF.sort === "name") enriched.sort((a, b) => a.c.n.localeCompare(b.c.n));
+  else if (TF.sort === "sell") enriched.sort((a, b) => (b.bs ? b.bs[1] : -1) - (a.bs ? a.bs[1] : -1));
+  else if (TF.sort === "buy") enriched.sort((a, b) => (a.bb ? a.bb[1] : 1e12) - (b.bb ? b.bb[1] : 1e12));
+  else enriched.sort((a, b) => (b.margin != null ? b.margin : -1e12) - (a.margin != null ? a.margin : -1e12));
+  const stEl = $("trade-comm-status");
+  if (stEl) stEl.textContent = "Showing " + enriched.length + " of " + comms.length + " UEX commodities · Click any row to view all buy & sell terminals";
+  const view = $("trade-comm-view");
+  if (!view) return;
+  if (!enriched.length) { view.innerHTML = '<div class="empty">No commodities match your filters.</div>'; return; }
+  let tbody = "";
+  for (const row of enriched) {
+    const { c, buys, sells, bb, bs, margin } = row;
+    const dKey = "tcomm:" + c.id;
+    const isOpen = openDropKeys.has(dKey);
+    let bbHtml = '<span class="muted">Not sold</span>';
+    if (bb) { const t = getTerminalInfo(bb[0], TDATA); bbHtml = "<b>" + bb[1].toLocaleString() + "</b> <span class=\"muted\">aUEC</span><div style=\"font-size:11.5px\">" + esc(t[0]) + ' <span class="sys ' + esc(t[2]) + '">' + esc(t[2]) + "</span></div>"; }
+    let bsHtml = '<span class="muted">No buyers</span>';
+    if (bs) { const t = getTerminalInfo(bs[0], TDATA); bsHtml = "<b>" + bs[1].toLocaleString() + "</b> <span class=\"muted\">aUEC</span><div style=\"font-size:11.5px\">" + esc(t[0]) + ' <span class="sys ' + esc(t[2]) + '">' + esc(t[2]) + "</span></div>"; }
+    const mHtml = margin != null ? '<b style="color:' + (margin > 0 ? "#56d364" : "#ff7b72") + '">' + (margin > 0 ? "+" : "") + margin.toLocaleString() + '</b> <span class="muted">/SCU</span>' : '<span class="muted">—</span>';
+    const legHtml = c.ill ? '<span class="ill-tag">Illegal</span>' : '<span class="leg-tag">Legal</span>';
+    tbody += '<tr class="item-row' + (isOpen ? " open" : "") + '" data-tcomm-key="' + esc(dKey) + '"><td><span class="chev">' + (isOpen ? "▾" : "▸") + "</span><b>" + esc(c.n) + '</b> <span class="muted" style="font-size:11.5px">' + esc(c.kind) + "</span></td><td>" + legHtml + "</td><td>" + bbHtml + "</td><td>" + bsHtml + '</td><td style="white-space:nowrap">' + mHtml + "</td></tr>";
+    if (isOpen) {
+      const allBuysHtml = buys.length ? renderTerminalTableRows(buys, "buy", "SCU", true, "tcomm-b-" + c.id) : '<div class="uex-none">No terminals sell this commodity in the current filter.</div>';
+      const allSellsHtml = sells.length ? renderTerminalTableRows(sells, "sell", "SCU", true, "tcomm-s-" + c.id) : '<div class="uex-none">No terminals buy this commodity in the current filter.</div>';
+      tbody += '<tr class="detail-row" data-detail-for="' + esc(dKey) + '"><td colspan="5"><div class="detail-box"><div class="uex-box" style="margin-top:0"><div class="uex-head"><b>Buy Terminals (' + buys.length + ', cheapest first)</b></div>' + allBuysHtml + '</div><div class="uex-box"><div class="uex-head"><b>Sell Terminals (' + sells.length + ', highest first)</b></div>' + allSellsHtml + '</div></div></td></tr>';
+    }
+  }
+  view.innerHTML = '<div class="table-scroll"><table><thead><tr><th>Commodity</th><th>Status</th><th>Best Buy (Cheapest)</th><th>Best Sell (Highest)</th><th>Margin / SCU</th></tr></thead><tbody>' + tbody + '</tbody></table></div>';
+}
+function renderTradeRoutes() {
+  const scu = Math.max(1, Number(RF.scu) || 400);
+  const budget = RF.budget !== "" && Number(RF.budget) > 0 ? Number(RF.budget) : Infinity;
+  const comms = TDATA.commodities || [];
+  const routes = [];
+  for (const c of comms) {
+    if (RF.legal === "legal" && c.ill) continue;
+    if (RF.legal === "illegal" && !c.ill) continue;
+    if (!c.b.length || !c.s.length) continue;
+    for (const b of c.b) {
+      const [bName, bLoc, bSys] = getTerminalInfo(b[0], TDATA);
+      if (RF.sys !== "all" && !RF.cross && bSys !== RF.sys) continue;
+      for (const s of c.s) {
+        if (b[0] === s[0]) continue;
+        const pps = s[1] - b[1];
+        if (pps <= 0) continue;
+        const [sName, sLoc, sSys] = getTerminalInfo(s[0], TDATA);
+        if (!RF.cross && bSys !== sSys) continue;
+        if (RF.sys !== "all") {
+          if (!RF.cross && sSys !== RF.sys) continue;
+          if (RF.cross && bSys !== RF.sys && sSys !== RF.sys) continue;
+        }
+        let load = scu;
+        const capReasons = [];
+        if (isFinite(budget)) {
+          const maxByBudget = Math.floor(budget / b[1]);
+          if (maxByBudget < load) { load = maxByBudget; capReasons.push("budget"); }
+        }
+        if (b[2] != null && b[2] > 0 && b[2] < load) { load = b[2]; capReasons.push("buy stock " + b[2] + " SCU"); }
+        if (s[2] != null && s[2] > 0 && s[2] < load) { load = s[2]; capReasons.push("sell demand " + s[2] + " SCU"); }
+        if (load <= 0) continue;
+        const invest = b[1] * load;
+        const totalProfit = pps * load;
+        const roi = invest > 0 ? (totalProfit / invest) * 100 : 0;
+        routes.push({ key: "rt:" + c.id + ":" + b[0] + ":" + s[0], c, b, s, bName, bLoc, bSys, sName, sLoc, sSys, pps, load, invest, totalProfit, roi, capReasons });
+      }
+    }
+  }
+  routes.sort((a, b) => b.totalProfit - a.totalProfit || b.pps - a.pps);
+  const top = routes.slice(0, 60);
+  const stEl = $("trade-routes-status");
+  if (stEl) {
+    const budTxt = isFinite(budget) ? ("Budget " + fmtAuec(budget)) : "No budget cap";
+    stEl.textContent = "Showing top " + top.length + " of " + routes.length.toLocaleString() + " profitable routes for " + scu.toLocaleString() + " SCU (" + budTxt + ", " + (RF.sys === "all" ? "All systems" : RF.sys) + ", " + (RF.cross ? "cross-system allowed" : "same-system only") + ")";
+  }
+  const view = $("trade-routes-view");
+  if (!view) return;
+  if (!top.length) { view.innerHTML = '<div class="empty">No profitable routes match your current cargo, budget, and system filters.</div>'; return; }
+  let tbody = "";
+  for (const rt of top) {
+    const isOpen = openDropKeys.has(rt.key);
+    const illBadge = rt.c.ill ? ' <span class="ill-tag">Illegal</span>' : "";
+    const capSub = rt.capReasons.length ? '<div class="muted" style="font-size:11px">capped: ' + esc(rt.capReasons.join(", ")) + '</div>' : "";
+    tbody += '<tr class="item-row' + (isOpen ? " open" : "") + '" data-troute-key="' + esc(rt.key) + '"><td><span class="chev">' + (isOpen ? "▾" : "▸") + "</span><b>" + esc(rt.c.n) + "</b>" + illBadge + "</td><td><b>" + esc(rt.bName) + '</b> <span class="sys ' + esc(rt.bSys) + '">' + esc(rt.bSys) + '</span><div class="muted" style="font-size:11.5px">' + rt.b[1].toLocaleString() + " aUEC/SCU</div></td><td><b>" + esc(rt.sName) + '</b> <span class="sys ' + esc(rt.sSys) + '">' + esc(rt.sSys) + '</span><div class="muted" style="font-size:11.5px">' + rt.s[1].toLocaleString() + ' aUEC/SCU</div></td><td style="white-space:nowrap"><b>' + rt.load.toLocaleString() + " SCU</b>" + capSub + '</td><td style="white-space:nowrap;color:#56d364"><b>+' + rt.pps.toLocaleString() + '</b></td><td style="white-space:nowrap;color:#56d364"><b>+' + rt.totalProfit.toLocaleString() + ' aUEC</b><div class="muted" style="font-size:11px">ROI ' + rt.roi.toFixed(1) + "%</div></td></tr>";
+    if (isOpen) {
+      tbody += '<tr class="detail-row" data-detail-for="' + esc(rt.key) + '"><td colspan="6"><div class="detail-box"><div style="font-size:12.5px;line-height:1.6"><b>Buy:</b> ' + esc(rt.bName) + (rt.bLoc ? " (" + esc(rt.bLoc) + ")" : "") + " [" + esc(rt.bSys) + "] @ " + rt.b[1].toLocaleString() + " aUEC/SCU · Stock: " + (rt.b[2] ? rt.b[2].toLocaleString() + " SCU" : "unreported") + " · Updated " + fmtUexAge(rt.b[3]) + "<br><b>Sell:</b> " + esc(rt.sName) + (rt.sLoc ? " (" + esc(rt.sLoc) + ")" : "") + " [" + esc(rt.sSys) + "] @ " + rt.s[1].toLocaleString() + " aUEC/SCU · Demand: " + (rt.s[2] ? rt.s[2].toLocaleString() + " SCU" : "unreported") + " · Updated " + fmtUexAge(rt.s[3]) + "<br><b>Upfront cost:</b> " + fmtAuec(rt.invest) + " · <b>Gross sale:</b> " + fmtAuec(rt.s[1] * rt.load) + ' · <b>Net profit:</b> <span style="color:#56d364;font-weight:700">+' + fmtAuec(rt.totalProfit) + "</span> (" + rt.roi.toFixed(1) + '% ROI)</div><div class="uex-caveat">⚠ Remember: terminal payouts drop as inventory fills. Check Total ÷ SCU at the sell kiosk before confirming.</div></div></td></tr>';
+    }
+  }
+  view.innerHTML = '<div class="table-scroll"><table><thead><tr><th>Commodity</th><th>Buy Terminal</th><th>Sell Terminal</th><th>Load</th><th>Profit / SCU</th><th>Total Profit</th></tr></thead><tbody>' + tbody + '</tbody></table></div>';
+}
+
 function renderCrafting() {
+  document.querySelectorAll("#crafting-tabs .tab").forEach(btn => { btn.classList.toggle("active", btn.dataset.ctab === curCraftingTab); });
+  const bpWrap = $("crafting-blueprints-wrap");
+  const plWrap = $("crafting-planner-wrap");
+  if (bpWrap) bpWrap.hidden = curCraftingTab !== "blueprints";
+  if (plWrap) plWrap.hidden = curCraftingTab !== "planner";
+  if (curCraftingTab === "planner") { renderCraftingPlanner(); return; }
   renderMetaQuickBar();
   const list = (CDATA.recipes || []).filter(bpMatches);
   const stEl = $("crafting-status");
@@ -1374,7 +1763,7 @@ function jumpToBlueprint(bpId) {
   const idx = (CDATA.recipes || []).indexOf(bp);
   if (idx >= craftPageLimit) craftPageLimit = idx + 50;
   pushView({
-    main: "crafting", lTab: curLootTab, mTab: curMiningTab, locFilter: curLocFilter,
+    main: "crafting", lTab: curLootTab, mTab: curMiningTab, cTab: "blueprints", tTab: curTradeTab, locFilter: curLocFilter,
     openItems: [bpId], scrollY: 0,
     targetSelector: `tr[data-bp-id="${bpId}"]`
   });
@@ -1386,7 +1775,7 @@ function filterCraftingByIngredient(ingName) {
   if ($("cq")) $("cq").value = ingName || "";
   ["c-sub-filter", "c-size-filter", "c-grade-filter", "c-class-filter", "c-src-filter"].forEach(id => { if ($(id)) $(id).value = ""; });
   document.querySelectorAll("#crafting-filter-bar .chip").forEach(c => c.classList.toggle("active", c.dataset.v === "all"));
-  pushView({ main: "crafting", lTab: curLootTab, mTab: curMiningTab, locFilter: curLocFilter, openItems: [], scrollY: 0 });
+  pushView({ main: "crafting", lTab: curLootTab, mTab: curMiningTab, cTab: "blueprints", tTab: curTradeTab, locFilter: curLocFilter, openItems: [], scrollY: 0 });
 }
 
 function jumpToItem(key) {
@@ -1428,7 +1817,7 @@ function resetHome() {
   if ($("q")) $("q").value = "";
   document.querySelectorAll("#loot-filter-bar .chip, #loot-verdict-bar .chip").forEach(c => c.classList.remove("active"));
   if ($("hide-trash-btn")) { $("hide-trash-btn").classList.remove("active"); $("hide-trash-btn").setAttribute("aria-pressed", "false"); }
-  pushView({ main: "loot", lTab: "Materials", mTab: "ores", locFilter: "", openItems: [], scrollY: 0 });
+  pushView({ main: "loot", lTab: "Materials", mTab: "ores", cTab: "blueprints", tTab: "commodities", locFilter: "", openItems: [], scrollY: 0 });
 }
 
 // ==================== EVENT WIRING ====================
@@ -1439,7 +1828,7 @@ document.querySelectorAll(".navbar .navbtn[data-main]").forEach(btn => {
   btn.addEventListener("click", () => {
     const nextMain = btn.dataset.main;
     if (nextMain === curMain) return;
-    pushView({ main: nextMain, lTab: curLootTab, mTab: curMiningTab, locFilter: curLocFilter, openItems: [], scrollY: 0 });
+    pushView({ main: nextMain, lTab: curLootTab, mTab: curMiningTab, cTab: curCraftingTab, tTab: curTradeTab, locFilter: curLocFilter, openItems: [], scrollY: 0 });
   });
 });
 
@@ -1902,12 +2291,154 @@ window.addEventListener("popstate", e => {
   });
 })();
 
+// ==================== CRAFTING PLANNER & TRADE EVENT WIRING ====================
+const draftTsEl = $("draft-banner-ts");
+if (draftTsEl && PDATA.fetchedAt) draftTsEl.textContent = "UEX snapshot: " + fmtSnapshotTimestamp(PDATA.fetchedAt);
+$("crafting-tabs")?.addEventListener("click", e => {
+  const btn = e.target.closest("[data-ctab]");
+  if (!btn) return;
+  const next = btn.dataset.ctab;
+  if (next === curCraftingTab) return;
+  pushView({ main: "crafting", lTab: curLootTab, mTab: curMiningTab, cTab: next, tTab: curTradeTab, locFilter: curLocFilter, openItems: [], scrollY: 0 });
+});
+$("btn-open-planner")?.addEventListener("click", () => {
+  PF.custom = null;
+  pushView({ main: "crafting", lTab: curLootTab, mTab: curMiningTab, cTab: "planner", tTab: curTradeTab, locFilter: curLocFilter, openItems: [], scrollY: 0 });
+});
+let plSearchTimer = null;
+$("planner-add-q")?.addEventListener("input", e => {
+  const q = e.target.value.trim().toLowerCase();
+  clearTimeout(plSearchTimer);
+  plSearchTimer = setTimeout(() => {
+    const box = $("planner-picker-results");
+    if (!box) return;
+    if (!q) { box.hidden = true; box.innerHTML = ""; return; }
+    const hits = (CDATA.recipes || []).filter(bp => bp._hay.includes(q)).slice(0, 20);
+    if (!hits.length) { box.hidden = false; box.innerHTML = '<div class="picker-item muted">No matching blueprints.</div>'; return; }
+    box.hidden = false;
+    box.innerHTML = hits.map(bp => '<div class="picker-item"><span><b class="r-' + esc(bp.r) + '">' + esc(bp.n) + '</b> <span class="muted">' + esc(bp.cat) + '</span></span><button type="button" class="btn primary" data-pl-add="' + esc(bp.id) + '" style="padding:2px 8px;font-size:11.5px">+ Add</button></div>').join("");
+  }, 60);
+});
+$("planner-sync-ml")?.addEventListener("click", () => { PF.custom = null; renderCraftingPlanner(); });
+$("planner-clear")?.addEventListener("click", () => { PF.custom = []; renderCraftingPlanner(); });
+$("planner-min-stops")?.addEventListener("change", e => { PF.minStops = e.target.checked; renderCraftingPlanner(); });
+$("planner-filter-bar")?.addEventListener("click", e => {
+  const chip = e.target.closest("[data-pf-sys]");
+  if (!chip) return;
+  PF.sys = chip.dataset.pfSys;
+  document.querySelectorAll("#planner-filter-bar [data-pf-sys]").forEach(c => c.classList.toggle("active", c === chip));
+  renderCraftingPlanner();
+});
+$("trade-tabs")?.addEventListener("click", e => {
+  const btn = e.target.closest("[data-ttab]");
+  if (!btn) return;
+  const next = btn.dataset.ttab;
+  if (next === curTradeTab) return;
+  pushView({ main: "trade", lTab: curLootTab, mTab: curMiningTab, cTab: curCraftingTab, tTab: next, locFilter: curLocFilter, openItems: [], scrollY: 0 });
+});
+let tradeSearchTimer = null;
+$("tq")?.addEventListener("input", e => {
+  const val = e.target.value.trim();
+  clearTimeout(tradeSearchTimer);
+  tradeSearchTimer = setTimeout(() => { TF.q = val; renderTradeCommodities(); }, 60);
+});
+$("trade-filter-bar")?.addEventListener("click", e => {
+  const chip = e.target.closest("[data-tf-sys]");
+  if (!chip) return;
+  TF.sys = chip.dataset.tfSys;
+  document.querySelectorAll("#trade-filter-bar [data-tf-sys]").forEach(c => c.classList.toggle("active", c === chip));
+  renderTradeCommodities();
+});
+$("t-legal-filter")?.addEventListener("change", e => { TF.legal = e.target.value; renderTradeCommodities(); });
+$("t-sort")?.addEventListener("change", e => { TF.sort = e.target.value; renderTradeCommodities(); });
+$("rf-scu")?.addEventListener("input", e => {
+  RF.scu = Math.max(1, Number(e.target.value) || 1);
+  document.querySelectorAll("[data-rf-preset]").forEach(b => b.classList.toggle("active", Number(b.dataset.rfPreset) === RF.scu));
+  renderTradeRoutes();
+});
+$("rf-budget")?.addEventListener("input", e => { RF.budget = e.target.value.trim(); renderTradeRoutes(); });
+$("rf-cross")?.addEventListener("change", e => { RF.cross = e.target.checked; renderTradeRoutes(); });
+$("rf-legal")?.addEventListener("change", e => { RF.legal = e.target.value; renderTradeRoutes(); });
+document.addEventListener("click", e => {
+  const t = e.target;
+  const uexExp = t.closest("[data-uex-expand]");
+  if (uexExp) {
+    e.stopPropagation();
+    const k = uexExp.dataset.uexExpand;
+    if (expandedUexKeys.has(k)) expandedUexKeys.delete(k); else expandedUexKeys.add(k);
+    if (curMain === "loot") renderLoot();
+    else if (curMain === "mining") renderMining();
+    else if (curMain === "crafting") renderCrafting();
+    else if (curMain === "trade") renderTrade();
+    return;
+  }
+  const plAdd = t.closest("[data-pl-add]");
+  if (plAdd) {
+    ensureCustomPlanner();
+    const bpId = plAdd.dataset.plAdd;
+    const mult = Math.max(1, Number($("planner-add-mult")?.value) || 1);
+    const existing = PF.custom.find(x => x.id === bpId);
+    if (existing) existing.mult += mult; else PF.custom.push({ id: bpId, mult });
+    if ($("planner-add-q")) $("planner-add-q").value = "";
+    if ($("planner-picker-results")) { $("planner-picker-results").hidden = true; $("planner-picker-results").innerHTML = ""; }
+    renderCraftingPlanner();
+    return;
+  }
+  const plMult = t.closest("[data-pl-mult]");
+  if (plMult) {
+    ensureCustomPlanner();
+    const [idxStr, dStr] = plMult.dataset.plMult.split(":");
+    const idx = Number(idxStr);
+    if (PF.custom[idx]) { PF.custom[idx].mult = Math.max(1, (Number(PF.custom[idx].mult) || 1) + Number(dStr)); renderCraftingPlanner(); }
+    return;
+  }
+  const plRem = t.closest("[data-pl-rem]");
+  if (plRem) { ensureCustomPlanner(); PF.custom.splice(Number(plRem.dataset.plRem), 1); renderCraftingPlanner(); return; }
+  const rfPre = t.closest("[data-rf-preset]");
+  if (rfPre) {
+    RF.scu = Number(rfPre.dataset.rfPreset);
+    if ($("rf-scu")) $("rf-scu").value = String(RF.scu);
+    document.querySelectorAll("[data-rf-preset]").forEach(b => b.classList.toggle("active", b === rfPre));
+    renderTradeRoutes();
+    return;
+  }
+  const rfSys = t.closest("[data-rf-sys]");
+  if (rfSys) {
+    RF.sys = rfSys.dataset.rfSys;
+    document.querySelectorAll("[data-rf-sys]").forEach(c => c.classList.toggle("active", c === rfSys));
+    renderTradeRoutes();
+    return;
+  }
+  const tcRow = t.closest("tr[data-tcomm-key]");
+  if (tcRow && !t.closest("button, a, input")) {
+    const k = tcRow.dataset.tcommKey;
+    if (openDropKeys.has(k)) openDropKeys.delete(k); else openDropKeys.add(k);
+    renderTradeCommodities();
+    return;
+  }
+  const trRow = t.closest("tr[data-troute-key]");
+  if (trRow && !t.closest("button, a, input")) {
+    const k = trRow.dataset.trouteKey;
+    if (openDropKeys.has(k)) openDropKeys.delete(k); else openDropKeys.add(k);
+    renderTradeRoutes();
+    return;
+  }
+});
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.dataset.plMultInp !== undefined) {
+    ensureCustomPlanner();
+    const idx = Number(t.dataset.plMultInp);
+    if (PF.custom[idx]) { PF.custom[idx].mult = Math.max(1, Number(t.value) || 1); renderCraftingPlanner(); }
+  }
+});
+
 // Init
 loadMyList();
 loadWikelo();
 const initHash = (location.hash || "").replace("#", "");
 const initMain = MAIN_TABS.includes(initHash) ? initHash : "loot";
-navStack = [{ main: initMain, lTab: "Materials", mTab: "ores", locFilter: "", openItems: [], scrollY: 0 }];
+navStack = [{ main: initMain, lTab: "Materials", mTab: "ores", cTab: "blueprints", tTab: "commodities", locFilter: "", openItems: [], scrollY: 0 }];
 navIdx = 0;
 try { history.replaceState({ idx: 0 }, "", "#" + initMain); } catch (e) {}
 applyView(navStack[0], false);

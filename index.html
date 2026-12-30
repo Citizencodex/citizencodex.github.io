@@ -357,6 +357,44 @@ tr.var-row{background:rgba(56,139,253,.04)}
   .bp-sub-bar select{width:100%}
 }
 
+
+/* === DRAFT & UEX TRADE / PLANNER STYLES === */
+.draft-banner{background:#f0883e22;border:1px solid #f0883e;color:#f0b429;border-radius:8px;padding:7px 12px;margin-bottom:10px;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.uex-ts{font-size:12px;color:#8b949e;margin-bottom:8px}
+.uex-box{margin-top:8px;padding:8px 10px;background:#161b22;border:1px solid #30363d;border-radius:6px}
+.uex-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px;font-size:12.5px}
+.uex-tbl{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px}
+.uex-tbl th,.uex-tbl td{padding:4px 6px;border-bottom:1px solid #21262d;text-align:left;vertical-align:middle}
+.uex-tbl th{color:#8b949e;font-weight:600;font-size:11px;text-transform:uppercase}
+.uex-tbl tr:last-child td{border-bottom:0}
+.uex-caveat{margin-top:6px;padding:5px 8px;background:#d2992218;border:1px solid #d2992255;border-radius:5px;font-size:11.5px;color:#e3b341}
+.uex-none{font-size:12px;color:#8b949e;font-style:italic}
+.ill-tag{display:inline-block;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:700;background:#f8514922;color:#ff7b72;border:1px solid #f8514966}
+.leg-tag{display:inline-block;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:600;background:#2ea0431a;color:#56d364;border:1px solid #2ea04355}
+.planner-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin:10px 0}
+.stat-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:10px 12px}
+.stat-card .sc-lbl{font-size:11.5px;color:#8b949e;text-transform:uppercase;letter-spacing:.03em}
+.stat-card .sc-val{font-size:18px;font-weight:700;color:#f0f6fc;margin-top:2px}
+.stat-card .sc-sub{font-size:11.5px;color:#8b949e;margin-top:2px}
+.stop-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:10px 12px;margin-bottom:8px}
+.stop-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.picker-results{background:#0d1117;border:1px solid #30363d;border-radius:6px;max-height:220px;overflow-y:auto;margin-top:6px}
+.picker-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid #21262d;font-size:12.5px}
+.picker-item:last-child{border-bottom:0}
+.rf-grid{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.rf-field{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:#c9d1d9}
+.rf-field input[type="number"]{width:105px;background:#0d1117;color:#f0f6fc;border:1px solid #30363d;border-radius:6px;padding:5px 7px;font-size:13px}
+.rf-grid select{background:#0d1117;color:#f0f6fc;border:1px solid #30363d;border-radius:6px;padding:5px 8px;font-size:12.5px}
+.beta-badge{display:inline-block;padding:1px 5px;margin-left:4px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;background:#f0883e26;color:#f0b429;border:1px solid #f0883e66;vertical-align:middle}
+.preset-btn{padding:4px 8px;font-size:12px}
+.preset-btn.active{background:#1f6feb26;border-color:#58a6ff;color:#f0f6fc}
+.bp-ing-uex{margin:4px 0 8px 0;padding:6px 8px;background:#161b22;border:1px solid #21262d;border-radius:6px;font-size:12px}
+@media (max-width:460px){
+  .planner-summary{grid-template-columns:1fr 1fr}
+  .rf-field input[type="number"]{width:88px}
+  .uex-tbl{font-size:11.5px}
+}
+
 </style>
 </head>
 <body>
@@ -368,6 +406,7 @@ tr.var-row{background:rgba(56,139,253,.04)}
   <button type="button" class="navbtn" id="nav-loot" data-main="loot">Loot</button>
   <button type="button" class="navbtn" id="nav-mining" data-main="mining">Mining</button>
   <button type="button" class="navbtn" id="nav-crafting" data-main="crafting">Crafting</button>
+  <button type="button" class="navbtn" id="nav-trade" data-main="trade">Trade <span class="beta-badge">Beta</span></button>
   <button type="button" class="navbtn" id="nav-trades" data-main="trades">Wikelo Trades</button>
   <button type="button" class="navbtn" id="nav-guide" data-main="guide">Wikelo Beginner Guide</button>
   <button type="button" class="navbtn" id="nav-list" data-main="mylist">☆ My List <span class="count" id="list-count">0</span></button>
@@ -519,6 +558,12 @@ tr.var-row{background:rgba(56,139,253,.04)}
 
   <div id="hl-bar-crafting" class="hl-bar" hidden></div>
 
+  <div class="tabs" id="crafting-tabs">
+    <button type="button" class="tab active" data-ctab="blueprints">Blueprints (1,721)</button>
+    <button type="button" class="tab" data-ctab="planner">Crafting Planner <span class="beta-badge">Beta</span></button>
+  </div>
+
+  <div id="crafting-blueprints-wrap">
   <div class="section" style="margin-top:8px">
     <h2 style="font-size:15px;margin:0 0 6px;color:var(--legendary)">Wikelo Metamaterials (5.0 LIVE — Click to open recipe)</h2>
     <div id="meta-quick-bar" class="meta-banner"></div>
@@ -593,6 +638,45 @@ tr.var-row{background:rgba(56,139,253,.04)}
   <div id="crafting-status" class="muted" style="font-size:12.5px;margin-bottom:8px"></div>
   <div id="crafting-view"></div>
 
+  </div><!-- #crafting-blueprints-wrap -->
+
+  <div id="crafting-planner-wrap" hidden>
+    <div class="uex-ts" id="planner-price-ts"></div>
+    <div class="note">
+      <b>Crafting Shopping Planner:</b> Pick recipes (or use your <b>My List</b> recipe goals — existing <i>have</i> counts are subtracted automatically). Shows the cheapest UEX buy terminal per buyable part and lists mine/loot-only parts separately.<br>
+      <b>Quality warning:</b> UEX does <b>not</b> track ore quality, so terminal-bought ores cannot guarantee <b>Q600+ / Q700+</b> required by metamaterials or high-tier recipes.
+    </div>
+
+    <div class="card" style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <b style="font-size:14px">Selected Recipes</b>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn" id="planner-sync-ml" style="font-size:12px;padding:3px 9px">Load from My List</button>
+          <button type="button" class="btn" id="planner-clear" style="font-size:12px;padding:3px 9px">Clear</button>
+        </div>
+      </div>
+      <div id="planner-selected"></div>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <input id="planner-add-q" type="search" placeholder="Add any blueprint (e.g. Metamaterial #173, FR-86, Helix I)…" style="flex:1;min-width:200px;background:#0d1117;color:#f0f6fc;border:1px solid #30363d;border-radius:6px;padding:6px 10px;font-size:13px">
+        <label class="rf-field">Qty: <input id="planner-add-mult" type="number" min="1" max="999" value="1" style="width:64px"></label>
+      </div>
+      <div id="planner-picker-results" class="picker-results" hidden></div>
+    </div>
+
+    <div class="bar" id="planner-filter-bar">
+      <span class="muted" style="font-size:12px;font-weight:600">System:</span>
+      <span class="chip active" data-pf-sys="all">All</span>
+      <span class="chip" data-pf-sys="Nyx"><span class="sys Nyx">Nyx</span></span>
+      <span class="chip" data-pf-sys="Pyro"><span class="sys Pyro">Pyro</span></span>
+      <span class="chip" data-pf-sys="Stanton"><span class="sys Stanton">Stanton</span></span>
+      <label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:#c9d1d9;cursor:pointer;margin-left:6px" title="Greedy set-cover grouping: picks terminals that sell the most remaining buyable ingredients first to minimize travel stops. Shows total cost compared to absolute cheapest per-item.">
+        <input type="checkbox" id="planner-min-stops"> Minimize stops <span class="muted" style="text-decoration:underline dotted;cursor:help">(?)</span>
+      </label>
+    </div>
+
+    <div id="planner-results"></div>
+  </div><!-- #crafting-planner-wrap -->
+
   <div class="src-box">
     <h3>Crafting Blueprint Data Sources &amp; Accuracy Notes (Alpha 5.0.0-LIVE.13486822)</h3>
     <ul>
@@ -605,6 +689,82 @@ tr.var-row{background:rgba(56,139,253,.04)}
 </div>
 
 <!-- ==================== MAIN TAB 3: WIKELO TRADES ==================== -->
+
+<!-- ==================== MAIN TAB: TRADE ==================== -->
+<div id="page-trade" class="main-page" hidden>
+  <h1>Star Citizen Trade &amp; Route Finder <span class="beta-badge" style="font-size:11px">Beta</span></h1>
+  <div class="sub">Alpha 5.0 · Live UEX API v2 Commodity Prices &amp; Cargo Route Calculator</div>
+  <div class="uex-ts" id="trade-price-ts"></div>
+  <div class="note">
+    <b>Crowd-reported prices &amp; large loads:</b> UEX prices are crowd-reported and can lag behind live terminals. Selling large cargo loads lowers the terminal payout as its inventory fills (high inventory can cut payouts sharply) — always check the kiosk quote (<b>Total ÷ SCU</b>) against the list price before confirming.
+  </div>
+
+  <div class="tabs" id="trade-tabs">
+    <button type="button" class="tab active" data-ttab="commodities">Commodities</button>
+    <button type="button" class="tab" data-ttab="routes">Route Finder</button>
+  </div>
+
+  <div id="trade-commodities-wrap">
+    <div class="bar" id="trade-filter-bar">
+      <input id="tq" type="search" placeholder="Search commodity or terminal…">
+      <span class="chip active" data-tf-sys="all">All Systems</span>
+      <span class="chip" data-tf-sys="Nyx"><span class="sys Nyx">Nyx</span></span>
+      <span class="chip" data-tf-sys="Pyro"><span class="sys Pyro">Pyro</span></span>
+      <span class="chip" data-tf-sys="Stanton"><span class="sys Stanton">Stanton</span></span>
+      <select id="t-legal-filter" aria-label="Filter by legality">
+        <option value="all">Legal &amp; Illegal</option>
+        <option value="legal">Legal only</option>
+        <option value="illegal">Illegal only</option>
+      </select>
+      <select id="t-sort" aria-label="Sort commodities">
+        <option value="margin">Sort: Margin / SCU (high → low)</option>
+        <option value="name">Sort: Name (A → Z)</option>
+        <option value="sell">Sort: Best Sell (high → low)</option>
+        <option value="buy">Sort: Best Buy (low → high)</option>
+      </select>
+    </div>
+    <div id="trade-comm-status" class="muted" style="font-size:12.5px;margin-bottom:8px"></div>
+    <div id="trade-comm-view"></div>
+  </div>
+
+  <div id="trade-routes-wrap" hidden>
+    <div class="card" style="margin-bottom:12px">
+      <div class="rf-grid">
+        <label class="rf-field"><b>Cargo SCU:</b> <input id="rf-scu" type="number" min="1" max="50000" value="400"></label>
+        <button type="button" class="btn preset-btn active" data-rf-preset="400">400 SCU (Crusader Liberator)</button>
+        <button type="button" class="btn preset-btn" data-rf-preset="174">174 SCU</button>
+        <button type="button" class="btn preset-btn" data-rf-preset="96">96 SCU</button>
+        <button type="button" class="btn preset-btn" data-rf-preset="696">696 SCU</button>
+      </div>
+      <div class="rf-grid" style="margin-bottom:0">
+        <label class="rf-field"><b>Budget (aUEC):</b> <input id="rf-budget" type="number" min="0" step="10000" placeholder="No limit"></label>
+        <span class="chip active" data-rf-sys="all">All Systems</span>
+        <span class="chip" data-rf-sys="Nyx"><span class="sys Nyx">Nyx</span></span>
+        <span class="chip" data-rf-sys="Pyro"><span class="sys Pyro">Pyro</span></span>
+        <span class="chip" data-rf-sys="Stanton"><span class="sys Stanton">Stanton</span></span>
+        <label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:#c9d1d9;cursor:pointer">
+          <input type="checkbox" id="rf-cross" checked> Allow cross-system
+        </label>
+        <select id="rf-legal" aria-label="Filter routes by legality">
+          <option value="all">Legal &amp; Illegal</option>
+          <option value="legal">Legal only</option>
+          <option value="illegal">Illegal only</option>
+        </select>
+      </div>
+    </div>
+    <div id="trade-routes-status" class="muted" style="font-size:12.5px;margin-bottom:8px"></div>
+    <div id="trade-routes-view"></div>
+  </div>
+
+  <div class="src-box">
+    <h3>Trade Data Source</h3>
+    <ul>
+      <li><b>Commodity &amp; item terminal prices:</b> <a href="https://uexcorp.space/" target="_blank" rel="noopener">UEX API v2</a> (<code>/2.0/commodities</code>, <code>/2.0/commodities_prices_all</code>, <code>/2.0/terminals</code>, <code>/2.0/items_prices_all</code>).</li>
+      <li><b>Route calculation:</b> Load size is capped by your cargo SCU, optional aUEC budget, and reported UEX buy stock / sell demand when non-zero.</li>
+    </ul>
+  </div>
+</div>
+
 <div id="page-trades" class="main-page" hidden>
   <h1>Wikelo Trades</h1>
   <div class="sub">Star Citizen <strong>Alpha 5.0</strong> (build <code>5.0.0-LIVE.13486822</code>) · All 90 trades (75 active in LIVE, 15 disabled hidden by default) · Progress saves in <code>wikelo-all-rewards-5.0-v1</code></div>
@@ -821,7 +981,7 @@ tr.var-row{background:rgba(56,139,253,.04)}
   </div>
   <div id="mylist-goals"></div>
 
-  <h2 style="font-size:18px;margin:18px 0 8px">Crafting Recipe Goals</h2>
+  <div class="goals-head" style="margin:18px 0 8px"><h2 style="margin:0;font-size:18px">Crafting Recipe Goals</h2><button type="button" class="btn primary" id="btn-open-planner" style="font-size:12px;padding:4px 10px">Open Crafting Planner →</button></div>
   <div id="mylist-bp-goals"></div>
 
   <div id="mylist-totals-wrap" hidden>
@@ -854,6 +1014,8 @@ tr.var-row{background:rgba(56,139,253,.04)}
 <script src="data-loot-clothing.js"></script>
 <script src="data-loot-shipcomp.js"></script>
 <script src="data-crafting.js"></script>
+<script src="data-prices.js"></script>
+<script src="data-trade.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
