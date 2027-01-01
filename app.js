@@ -971,11 +971,79 @@ function shipFilterMatch(x, ignoreType) {
   if (SF.cls && shipClass(x.r) !== SF.cls) return false;
   return true;
 }
-function renderShipFilters(hlNeeds) {
+// Create the filter controls if an older cached index.html does not contain them.
+function ensureShipFilters() {
+  let box = $("shipcomp-filters");
+  const required = ["shipcomp-types", "shipcomp-refine", "shipcomp-size", "shipcomp-grade", "shipcomp-class", "shipcomp-reset"];
+  if (box && required.every(id => $(id) && box.contains($(id)))) return box;
+  const view = $("loot-view");
+  if (!view) return null;
+  if (box) box.remove();
+  box = document.createElement("div");
+  box.id = "shipcomp-filters";
+  box.hidden = true;
+  box.innerHTML = "    <div class=\"shipcomp-types\" id=\"shipcomp-types\" role=\"group\" aria-label=\"Ship component types\"></div>\n    <div class=\"bp-sub-bar shipcomp-refine\" id=\"shipcomp-refine\">\n      <span class=\"muted\" style=\"font-weight:700\">Refine:</span>\n      <select id=\"shipcomp-size\" aria-label=\"Filter ship components by size\"></select>\n      <select id=\"shipcomp-grade\" aria-label=\"Filter ship components by grade\"></select>\n      <select id=\"shipcomp-class\" aria-label=\"Filter ship components by class\"></select>\n      <button type=\"button\" class=\"btn\" id=\"shipcomp-reset\" style=\"padding:3px 9px;font-size:12px\" hidden>Reset component filters</button>\n    </div>";
+  view.parentNode.insertBefore(box, view);
+  if (!$("shipcomp-fallback-style")) {
+    const style = document.createElement("style");
+    style.id = "shipcomp-fallback-style";
+    style.textContent = ".shipcomp-types{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;padding:8px 10px;background:#161b22;border:1px solid #30363d;border-radius:8px}\n.shipcomp-types .chip{font-family:inherit;color:#c9d1d9;transition:none;box-shadow:none;max-width:100%}\n.shipcomp-types .chip:hover{border-color:#58a6ff;color:#f0f6fc}\n.shipcomp-types .chip.on{background:#1c2d44;border-color:#58a6ff;color:#f0f6fc;outline:none;font-weight:700}\n.shipcomp-types .chip:focus-visible{outline:2px solid #e6edf3;outline-offset:2px}\n.shipcomp-types .ship-count{color:#9da7b3;font-weight:400}\n@media(max-width:480px){\n  .shipcomp-types{gap:5px;padding:6px}\n  .shipcomp-types .chip{padding:4px 7px;font-size:12px}\n  .shipcomp-refine{gap:6px;padding:6px;align-items:stretch}\n  .shipcomp-refine > .muted{display:none}\n  .shipcomp-refine select{flex:1 1 30%;width:auto;min-width:0;padding:6px 3px;font-size:13px}\n  .shipcomp-refine #shipcomp-reset{width:100%;justify-content:center}";
+    document.head.appendChild(style);
+  }
+  if (shipFilterEventsReady) bindShipFilterEvents();
+  return box;
+}
+
+let shipFilterEventsReady = false;
+function bindShipFilterEvents() {
+  shipFilterEventsReady = true;
   const box = $("shipcomp-filters");
+  if (!box || box.dataset.bound === "1") return;
+  box.dataset.bound = "1";
+  $("shipcomp-types")?.addEventListener("click", e => {
+    const btn = e.target.closest("[data-ship-type]");
+    if (!btn) return;
+    const nextType = btn.dataset.shipType;
+    if (nextType === SF.type) return;
+    clearTimeout(lootSearchTimer);
+    if ($("q")) LF.q = $("q").value.trim().toLowerCase();
+    lootPageLimit = 150;
+    pushView({ ...snapshotView(), main: "loot", lTab: "Ship Components", openItems: [], scrollY: 0, sf: { ...SF, type: nextType } });
+    const current = document.querySelector("#shipcomp-types [aria-pressed='true']");
+    if (current) current.focus({ preventScroll: true });
+  });
+  [["shipcomp-size","sz"],["shipcomp-grade","gr"],["shipcomp-class","cls"]].forEach(([id, key]) => {
+    $(id)?.addEventListener("change", e => {
+      SF[key] = e.target.value;
+      lootPageLimit = 150;
+      syncCurrentSnapshot();
+      renderLoot();
+    });
+  });
+  $("shipcomp-reset")?.addEventListener("click", () => {
+    const hadType = SF.type !== "all";
+    lootPageLimit = 150;
+    const cleared = { type: "all", sz: "", gr: "", cls: "" };
+    if (hadType) {
+      pushView({ ...snapshotView(), main: "loot", lTab: "Ship Components", openItems: [], scrollY: 0, sf: cleared });
+    } else {
+      Object.assign(SF, cleared);
+      syncCurrentSnapshot();
+      renderLoot();
+    }
+  });
+}
+
+function renderShipFilters(hlNeeds) {
+  if (curLootTab !== "Ship Components") {
+    const existing = $("shipcomp-filters");
+    if (existing) existing.hidden = true;
+    return;
+  }
+  const box = ensureShipFilters();
   if (!box) return;
-  box.hidden = curLootTab !== "Ship Components";
-  if (box.hidden) return;
+  box.hidden = false;
+  if (shipFilterEventsReady) bindShipFilterEvents();
   const base = SHIP_ITEMS.filter(x => lootMatches(x, hlNeeds) && shipFilterMatch(x, true));
   const counts = {};
   for (const x of base) counts[x._shipType] = (counts[x._shipType] || 0) + 1;
@@ -985,7 +1053,7 @@ function renderShipFilters(hlNeeds) {
   let chips = chip("all", "All", base.length);
   for (const t of SHIP_TYPES) if (SHIP_TOTALS[t]) chips += chip(t, t, counts[t] || 0);
   const chipsEl = $("shipcomp-types");
-  if (chipsEl.dataset.html !== chips) { chipsEl.innerHTML = chips; chipsEl.dataset.html = chips; }
+  if (chipsEl.dataset.html !== chips || !chipsEl.querySelector("[data-ship-type]")) { chipsEl.innerHTML = chips; chipsEl.dataset.html = chips; }
 
   const typed = SHIP_ITEMS.filter(x => SF.type === "all" || x._shipType === SF.type);
   const sizes = [...new Set(typed.map(x => x.r.sz).filter(s => /^S[0-5]$/.test(s || "")))]
@@ -1015,6 +1083,7 @@ function renderShipFilters(hlNeeds) {
 
 function renderLoot() {
   renderLootTabs();
+  renderShipFilters(curLootTab === "Ship Components" ? getHighlightNeeds() : null);
   renderLocBar();
   renderCrateGuide();
   const filterBar = $("loot-filter-bar");
@@ -2131,38 +2200,7 @@ $("loot-tab-select")?.addEventListener("change", e => {
 });
 
 // Ship component type sections follow the same view history as Loot sub-tabs.
-$("shipcomp-types")?.addEventListener("click", e => {
-  const btn = e.target.closest("[data-ship-type]");
-  if (!btn) return;
-  const nextType = btn.dataset.shipType;
-  if (nextType === SF.type) return;
-  clearTimeout(lootSearchTimer);
-  if ($("q")) LF.q = $("q").value.trim().toLowerCase();
-  lootPageLimit = 150;
-  pushView({ ...snapshotView(), main: "loot", lTab: "Ship Components", openItems: [], scrollY: 0, sf: { ...SF, type: nextType } });
-  const current = document.querySelector("#shipcomp-types [aria-pressed='true']");
-  if (current) current.focus({ preventScroll: true });
-});
-[["shipcomp-size","sz"],["shipcomp-grade","gr"],["shipcomp-class","cls"]].forEach(([id, key]) => {
-  $(id)?.addEventListener("change", e => {
-    SF[key] = e.target.value;
-    lootPageLimit = 150;
-    syncCurrentSnapshot();
-    renderLoot();
-  });
-});
-$("shipcomp-reset")?.addEventListener("click", () => {
-  const hadType = SF.type !== "all";
-  lootPageLimit = 150;
-  const cleared = { type: "all", sz: "", gr: "", cls: "" };
-  if (hadType) {
-    pushView({ ...snapshotView(), main: "loot", lTab: "Ship Components", openItems: [], scrollY: 0, sf: cleared });
-  } else {
-    Object.assign(SF, cleared);
-    syncCurrentSnapshot();
-    renderLoot();
-  }
-});
+bindShipFilterEvents();
 
 // Mining sub-tabs
 $("mining-tabs")?.addEventListener("click", e => {
@@ -2803,6 +2841,12 @@ document.addEventListener("change", e => {
     ensureCustomPlanner();
     const idx = Number(t.dataset.plMultInp);
     if (PF.custom[idx]) { PF.custom[idx].mult = Math.max(1, Number(t.value) || 1); renderCraftingPlanner(); }
+  }
+});
+
+window.addEventListener("pageshow", e => {
+  if (e.persisted && curMain === "loot") {
+    renderShipFilters(curLootTab === "Ship Components" ? getHighlightNeeds() : null);
   }
 });
 

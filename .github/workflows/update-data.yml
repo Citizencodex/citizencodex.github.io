@@ -37,9 +37,18 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data-prices.js data-trade.js
+          node scripts/cache-bust.mjs --prices-only
+          git add data-prices.js data-trade.js index.html
           git commit -m "chore(data): refresh UEX prices ($(date -u +'%Y-%m-%d %H:%M UTC'))"
-          git push
+          if ! git push; then
+            git pull --rebase
+            node scripts/cache-bust.mjs --prices-only
+            if ! git diff --quiet index.html; then
+              git add index.html
+              git commit -m "chore(data): update price asset versions"
+            fi
+            git push
+          fi
 
   check-game-version:
     name: Daily Star Citizen LIVE version check
