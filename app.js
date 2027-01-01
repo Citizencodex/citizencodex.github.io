@@ -374,6 +374,9 @@ let craftPageLimit = 150;
 // Internal navigation history stack (Back steps only between views/pages; dropdowns NEVER push)
 let navStack = [];
 let navIdx = -1;
+let gsReady = false;
+let gsPendingPrevious = null;
+let gsLastTracked = false;
 
 function snapshotView() {
   return {
@@ -393,6 +396,7 @@ function syncCurrentSnapshot() {
     navStack[navIdx].sf = { ...SF };
     navStack[navIdx].openItems = [...openDropKeys];
     navStack[navIdx].scrollY = window.scrollY || 0;
+    if (gsReady) navStack[navIdx].filters = gsCapture();
     try { history.replaceState({ idx: navIdx }, "", "#" + curMain); } catch (e) {}
   }
 }
@@ -403,12 +407,22 @@ function updateBackBtn() {
 
 function pushView(next) {
   syncCurrentSnapshot();
+  if (gsPendingPrevious && navStack[navIdx]) {
+    navStack[navIdx].filters = gsPendingPrevious;
+    gsPendingPrevious = null;
+  }
+  if (next.previousFilters && navStack[navIdx]) {
+    navStack[navIdx].filters = next.previousFilters;
+    delete next.previousFilters;
+  }
   navStack = navStack.slice(0, navIdx + 1);
   if (!next.sf) next.sf = { ...SF };
+  if (navStack[navIdx]?.gsTrack) next.gsTrack = true;
   navStack.push(next);
   navIdx = navStack.length - 1;
   try { history.pushState({ idx: navIdx }, "", "#" + next.main); } catch (e) {}
   applyView(next, false);
+  if (gsReady && next.gsTrack) next.filters = gsCapture();
 }
 
 function travel(delta) {
@@ -420,6 +434,8 @@ function travel(delta) {
 }
 
 function applyView(snap, restoreScrollPos) {
+  if (restoreScrollPos && gsReady && (snap.gsTrack || gsLastTracked)) gsRestore(snap.filters);
+  if (gsReady) gsLastTracked = Boolean(snap.gsTrack);
   curMain = snap.main || "loot";
   curLootTab = snap.lTab || "Materials";
   curMiningTab = snap.mTab || "ores";
@@ -720,7 +736,7 @@ function renderWhereToGetHtml(itemName, opts) {
 }
 function renderWhereToSellHtml(itemName, opts) {
   opts = opts || {};
-  const rec = getPriceRecord(itemName);
+  const rec = opts && opts.itemOnly ? (PDATA.items?.[normName(itemName)]?.src === "item" ? PDATA.items[normName(itemName)] : null) : getPriceRecord(itemName);
   const sells = (rec && rec.s) ? rec.s : [];
   const rawSells = (rec && rec.rs) ? rec.rs : [];
   if (!sells.length && !rawSells.length) return "";
@@ -779,7 +795,9 @@ function lootMatches(entry, hlNeeds) {
   const r = entry.r;
   if (curLocFilter && r.spot !== curLocFilter) return false;
   if (LF.hideTrash && r.vc === "Trash") return false;
-  if (LF.q && !entry._hay.includes(LF.q)) return false;
+  if (GS_SCOPE.loot) {
+    if (!GS_SCOPE.loot.keys.has(entry.key)) return false;
+  } else if (LF.q && !entry._hay.includes(LF.q)) return false;
   if (LF.sys.size && !(r.sys || []).some(s => LF.sys.has(s))) return false;
   if (LF.only && (r.sys || []).length !== 1) return false;
   if (LF.w && !r.w) return false;
@@ -802,6 +820,7 @@ function renderLootDetailRow(entry, colSpan) {
   const vrHtml = r.vr ? `<div style="margin-bottom:5px">${renderVerdictBadge(r)} <span style="margin-left:4px">${esc(r.vr)}</span></div>` : "";
   const forHtml = r.for ? `<div style="margin-bottom:4px"><b>What it's for:</b> ${esc(r.for)}</div>` : "";
   const extraParts = [];
+  if (r.craftOnly && r.cat) extraParts.push('<b>Type:</b> ' + esc(r.cat));
   if (r.scu) extraParts.push(`<b>Size:</b> ${esc(r.scu)}`);
   if (r.sz) extraParts.push(`<b>Size:</b> ${esc(r.sz)}`);
   if (r.grade) extraParts.push(`<b>Grade/Class:</b> ${esc(r.grade)}`);
@@ -813,13 +832,14 @@ function renderLootDetailRow(entry, colSpan) {
     <div><b>Where to find:</b> ${esc(r.where || (r.sys?.length ? "World loot / shops in " + r.sys.join(", ") : "World loot containers / NPCs / salvage (exact spawn table unverified)"))}</div>
     ${extraHtml}
     ${spotHtml}
-    ${CRAFT_USED_IN.has(entry.key) ? renderWhereToGetHtml(r.n, { scope: "loot" }) : ""}
-    ${renderWhereToSellHtml(r.n, { scope: "loot" })}
+    ${r.craftOnly ? renderCraftOnlyDetail(r) : ""}
+    ${!r.craftOnly && CRAFT_USED_IN.has(entry.key) ? renderWhereToGetHtml(r.n, { scope: "loot" }) : ""}
+    ${r.craftOnly ? (renderWhereToSellHtml(r.n, { scope: "loot", itemOnly: true }) || '<div style="margin-top:6px"><b>Sell at:</b> —</div>') : renderWhereToSellHtml(r.n, { scope: "loot" })}
     ${renderUsedInWikeloHtml(entry.key)}
     ${renderUsedInCraftingHtml(entry.key)}
     <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       ${renderSaveBtn(entry.key, false)}
-      ${entry.tab === "Ship Components" ? renderErkulBtn(getErkulComponentLink(r.n, r.cat, null), "Open in Erkul ↗", false) : ""}
+      ${entry.tab === "Ship Components" ? renderErkulBtn(getErkulComponentLink(r.n, r.cat, r.craftOnly ? r.craftBp : null), "Open in Erkul ↗", false) : ""}
     </div>
   </div>`;
   return `<tr class="detail-row" data-detail-for="${esc(entry.key)}"><td colspan="${colSpan}"><div class="detail-box"><div class="detail-flex">${thumb}${body}</div></div></td></tr>`;
@@ -831,9 +851,10 @@ function renderLootSpots() {
   const vBar = $("loot-verdict-bar");
   if (filterBar) filterBar.hidden = true;
   if (vBar) vBar.hidden = true;
-  const cards = Object.entries(LDATA.spots).map(([name, info]) => {
+  const cards = Object.entries(LDATA.spots).map(([name, info], spotIndex) => {
+    if (GS_SCOPE.spots && !GS_SCOPE.spots.keys.has(String(spotIndex))) return "";
     const count = ALL_ITEMS.filter(x => x.source === "loot" && x.r.spot === name).length;
-    return `<div class="spot-card">
+    return `<div class="spot-card" data-spot-index="${spotIndex}">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
         <h3>${esc(name)}</h3>
         <div>${renderSysTags(info.sys)}</div>
@@ -868,32 +889,32 @@ function renderLootRowHtml(entry, isCrossTab, hlNeeds, colSpan, opts = {}) {
   const wHtml = r.w ? (firstTrade ? ` <button type="button" class="w-jump" data-jump-trade="${esc(firstTrade.trade.id)}" title="Jump to Wikelo trade">${WBADGE}</button>` : " " + WBADGE) : "";
   const varBtnHtml = opts.varCount ? `<button type="button" class="var-btn${opts.varOpen ? " open" : ""}" data-toggle-group="${esc(opts.groupId)}">Variants (${opts.varCount}) ${opts.varOpen ? "▴" : "▾"}</button>` : "";
   const varPill = opts.isVariant ? '<span class="var-pill">Variant</span>' : "";
-  const nameHtml = `<span class="chev">${isOpen ? "▾" : "▸"}</span><span class="r-${esc(r.r)}"><b>${esc(r.n)}</b></span>${varPill}${wHtml}${renderNeedBadge(entry.key, hlNeeds)}${varBtnHtml}`;
+  const nameHtml = `<span class="chev">${isOpen ? "▾" : "▸"}</span><span class="r-${esc(r.r)}"><b>${esc(r.n)}</b></span>${r.craftOnly ? ' <span class="craft-only-badge">Craft only</span>' : ''}${varPill}${wHtml}${renderNeedBadge(entry.key, hlNeeds)}${varBtnHtml}`;
   const vBadge = renderVerdictBadge(r);
 
   let cells = "";
   if (isCrossTab) {
     const catBadge = `<span class="tab-pill">${esc(entry.tab)}</span>`;
-    cells = `<td>${nameHtml}</td><td>${catBadge}</td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val || "unverified")}</td><td>${esc(r.sell || "—")}</td><td>${vBadge}</td>`;
+    cells = `<td>${nameHtml}</td><td>${catBadge}</td><td>${renderSysTags(r.sys)}</td><td>${renderLootValueCell(r, true)}</td><td>${renderLootSellCell(r)}</td><td>${vBadge}</td>`;
   } else if (curLootTab === "Materials") {
-    cells = `<td>${nameHtml}</td><td>${renderSysTags(r.sys)}</td><td>${renderCraftIcons(r.cr)}</td><td>${esc(r.val)}</td><td>${esc(r.sell)}</td><td class="muted">${esc(r.scu || "—")}</td><td>${vBadge}</td>`;
+    cells = `<td>${nameHtml}</td><td>${renderSysTags(r.sys)}</td><td>${renderCraftIcons(r.cr)}</td><td>${esc(r.val)}</td><td>${renderLootSellCell(r)}</td><td class="muted">${esc(r.scu || "—")}</td><td>${vBadge}</td>`;
   } else if (curLootTab === "Valuables & Collectibles") {
-    cells = `<td>${nameHtml}</td><td class="muted">${esc(r.cat || "—")}</td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${esc(r.sell)}</td><td class="muted">${esc(r.scu || "—")}</td><td>${vBadge}</td>`;
+    cells = `<td>${nameHtml}</td><td class="muted">${esc(r.cat || "—")}</td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${renderLootSellCell(r)}</td><td class="muted">${esc(r.scu || "—")}</td><td>${vBadge}</td>`;
   } else if (curLootTab === "Weapons") {
-    cells = `<td>${nameHtml}</td><td><b>${esc(r.dmg || "—")}</b></td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${esc(r.sell)}</td><td>${vBadge}</td>`;
+    cells = `<td>${nameHtml}</td><td><b>${esc(r.dmg || "—")}</b></td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${renderLootSellCell(r)}</td><td>${vBadge}</td>`;
   } else if (curLootTab === "Armor") {
-    cells = `<td>${nameHtml}</td><td><b>${esc(r.lvl || "—")}</b></td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${esc(r.sell)}</td><td>${vBadge}</td>`;
+    cells = `<td>${nameHtml}</td><td><b>${esc(r.lvl || "—")}</b></td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${renderLootSellCell(r)}</td><td>${vBadge}</td>`;
   } else if (curLootTab === "Clothing") {
-    cells = `<td>${nameHtml}</td><td class="muted">${esc(r.slot || "—")}</td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${esc(r.sell)}</td><td>${vBadge}</td>`;
+    cells = `<td>${nameHtml}</td><td class="muted">${esc(r.slot || "—")}</td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${renderLootSellCell(r)}</td><td>${vBadge}</td>`;
   } else if (curLootTab === "Attachments & Gear") {
-    cells = `<td>${nameHtml}</td><td class="muted">${esc(r.cat || r.kind || "—")}${r.sz ? " · " + esc(r.sz) : ""}</td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${esc(r.sell)}</td><td>${vBadge}</td>`;
+    cells = `<td>${nameHtml}</td><td class="muted">${esc(r.cat || r.kind || "—")}${r.sz ? " · " + esc(r.sz) : ""}</td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${renderLootSellCell(r)}</td><td>${vBadge}</td>`;
   } else if (curLootTab === "Consumables & Contraband") {
-    cells = `<td>${nameHtml}</td><td class="muted">${esc(r.cat || "—")}</td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${esc(r.sell)}</td><td class="muted">${esc(r.scu || "—")}</td><td>${vBadge}</td>`;
+    cells = `<td>${nameHtml}</td><td class="muted">${esc(r.cat || "—")}</td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${renderLootSellCell(r)}</td><td class="muted">${esc(r.scu || "—")}</td><td>${vBadge}</td>`;
   } else if (curLootTab === "Ship Components") {
     const typeSz = [r.cat || "", r.sz || "", r.grade || ""].filter(Boolean).join(" · ");
-    cells = `<td>${nameHtml}</td><td class="muted">${esc(typeSz || "—")}</td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${esc(r.sell)}</td><td>${vBadge}</td>`;
+    cells = `<td>${nameHtml}</td><td class="muted">${esc(typeSz || "—")}</td><td>${renderSysTags(r.sys)}</td><td>${renderLootValueCell(r, false)}</td><td>${renderLootSellCell(r)}</td><td>${vBadge}</td>`;
   } else {
-    cells = `<td>${nameHtml}</td><td class="muted">${esc(r.kind || r.cat || "Mission")}</td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${esc(r.sell)}</td><td>${vBadge}</td>`;
+    cells = `<td>${nameHtml}</td><td class="muted">${esc(r.kind || r.cat || "Mission")}</td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${renderLootSellCell(r)}</td><td>${vBadge}</td>`;
   }
 
   let html = `<tr class="item-row${opts.isVariant ? " var-row" : ""}${isOpen ? " open" : ""}${isHl ? " hl-row" : ""}" data-item-key="${esc(entry.key)}">${cells}<td style="text-align:center">${renderSaveBtn(entry.key, true)}</td></tr>`;
@@ -905,7 +926,7 @@ function renderLootRowHtml(entry, isCrossTab, hlNeeds, colSpan, opts = {}) {
 const SHIP_TYPES = [
   "Shields", "Power Plants", "Coolers", "Quantum Drives", "Jump Drives", "Radars",
   "Ship Weapons", "Missiles", "Missile Racks", "Bombs", "Mining Lasers/Modules",
-  "Salvage Heads/Modules", "Tractor Beams", "EMP/QED", "Flight Blades", "Other"
+  "Salvage Heads/Modules", "Tractor Beams", "EMP/QED", "Flight Blades", "Docking Collars", "Other"
 ];
 const SHIP_CAT_TYPES = {
   "shield": "Shields", "power plant": "Power Plants", "cooler": "Coolers",
@@ -914,7 +935,7 @@ const SHIP_CAT_TYPES = {
   "bomb": "Bombs", "weapon mining": "Mining Lasers/Modules", "mining modifier": "Mining Lasers/Modules",
   "salvage head": "Salvage Heads/Modules", "salvage modifier": "Salvage Heads/Modules",
   "tractor beam": "Tractor Beams", "e m p": "EMP/QED", "emp": "EMP/QED",
-  "quantum interdiction generator": "EMP/QED", "flight controller": "Flight Blades"
+  "quantum interdiction generator": "EMP/QED", "flight controller": "Flight Blades", "docking collar": "Docking Collars"
 };
 const SHIP_PREFIX_TYPES = {
   shld: "Shields", powr: "Power Plants", cool: "Coolers", qdrv: "Quantum Drives",
@@ -1056,7 +1077,7 @@ function renderShipFilters(hlNeeds) {
   if (chipsEl.dataset.html !== chips || !chipsEl.querySelector("[data-ship-type]")) { chipsEl.innerHTML = chips; chipsEl.dataset.html = chips; }
 
   const typed = SHIP_ITEMS.filter(x => SF.type === "all" || x._shipType === SF.type);
-  const sizes = [...new Set(typed.map(x => x.r.sz).filter(s => /^S[0-5]$/.test(s || "")))]
+  const sizes = [...new Set(typed.map(x => x.r.sz).filter(s => /^S\d+$/.test(s || "")))]
     .sort((a,b) => Number(a.slice(1)) - Number(b.slice(1)));
   const grades = SHIP_GRADES.filter(g => typed.some(x => shipGrade(x.r) === g));
   const classes = SHIP_CLASSES.filter(c => typed.some(x => shipClass(x.r) === c));
@@ -1097,7 +1118,7 @@ function renderLoot() {
 
   const hlNeeds = getHighlightNeeds();
   const shipScoped = shipFiltersActive();
-  const isCrossTab = Boolean(LF.q || curLocFilter) && !shipScoped;
+  const isCrossTab = !GS_SCOPE.loot && Boolean(LF.q || curLocFilter) && !shipScoped;
   renderShipFilters(hlNeeds);
   const entries = ALL_ITEMS.filter(x => x.source === "loot" && (isCrossTab || x.tab === curLootTab) && lootMatches(x, hlNeeds) && (!shipScoped || shipFilterMatch(x)));
   if (curLootTab === "Ship Components" && !isCrossTab) entries.sort(compareShipComponents);
@@ -1166,7 +1187,7 @@ function renderLoot() {
     : (useGrouping ? `<div class="muted" style="font-size:12px;margin-top:6px">Showing all ${totalUnits.toLocaleString()} base models (${entries.length.toLocaleString()} items including variants). Use Search to jump directly to any variant.</div>` : "");
 
   const shipNote = (!isCrossTab && curLootTab === "Ship Components")
-    ? '<div class="note" style="margin-bottom:8px;font-size:12.5px"><b>Salvage &amp; Derelict Ship Components:</b> Covers all physicalized, tractor-beamable Size 0–3 ship components, Size 1–5 ship weapons/missiles/bombs, mining &amp; salvage gear, and 30 lootable Flight Blades. (The 5.0 API only flags 74 ship items as FPS-crate loot and lacks derelict salvage tables, so salvageable components are included directly.)</div>'
+    ? '<div class="note" style="margin-bottom:8px;font-size:12.5px"><b>Salvage &amp; Derelict Ship Components:</b> Includes craftable components marked <b>Craft only</b>, along with physicalized, tractor-beamable Size 0–3 ship components, Size 1–5 ship weapons/missiles/bombs, mining &amp; salvage gear, and 30 lootable Flight Blades. (The 5.0 API only flags 74 ship items as FPS-crate loot and lacks derelict salvage tables, so salvageable components are included directly.)</div>'
     : "";
 
   const crossBanner = isCrossTab ? `<div class="cross-banner">Showing <b>${entries.length.toLocaleString()}</b> match${entries.length === 1 ? "" : "es"} across all Loot categories${LF.hideTrash ? " (Trash hidden)" : ""}</div>` : "";
@@ -1183,7 +1204,9 @@ function renderCrateGuide() {
 // ==================== MINING TAB (Ores & Gems + Mining Gear) ====================
 function oreMatches(entry, hlNeeds) {
   const r = entry.r;
-  if (MF.q) {
+  if (GS_SCOPE.mining) {
+    if (!GS_SCOPE.mining.keys.has(entry.key)) return false;
+  } else if (MF.q) {
     const hay = (r.n + " " + r.method + " " + r.spawns + " " + r.rocks + " " + r.notes + " " + (r.sys || []).join(" ")).toLowerCase();
     if (!hay.includes(MF.q)) return false;
   }
@@ -1258,17 +1281,25 @@ function fmtModMap(mm) {
 }
 
 function renderMiningGear() {
+  renderMiningGearRows();
+  document.querySelectorAll("#mining-gear-view tr[data-gs-gear]").forEach(row => {
+    const [sec, idx] = row.dataset.gsGear.split("-");
+    const detail = gsGearDetail(sec, Number(idx), row.children.length);
+    if (detail) row.insertAdjacentHTML("afterend", detail);
+  });
+}
+function renderMiningGearRows() {
   const view = $("mining-gear-view");
   const q = GF.q;
   const sec = GF.sec;
   let html = "";
 
   if (sec === "all" || sec === "lasers") {
-    const list = MDATA.lasers.filter(x => !q || (x.name + " " + x.size + " " + x.mfr + " " + x.shops).toLowerCase().includes(q));
+    const list = MDATA.lasers.filter((x, idx) => GS_SCOPE.gear ? GS_SCOPE.gear.keys.has("lasers-" + idx) : !q || (x.name + " " + x.size + " " + x.mfr + " " + x.shops).toLowerCase().includes(q));
     html += `<h2 style="margin:10px 0 6px">Mining Laser Heads (${list.length})</h2>
     <div class="table-scroll"><table>
       <thead><tr><th>Laser Head</th><th>Size</th><th>Power (W)</th><th>Extract</th><th>Range (Opt/Max)</th><th>Slots</th><th>Modifiers (5.0 LIVE)</th><th>Price &amp; Where to Buy / Craft</th></tr></thead>
-      <tbody>${list.map(l => `<tr>
+      <tbody>${list.map(l => `<tr data-gs-gear="lasers-${MDATA.lasers.indexOf(l)}">
         <td><b>${esc(l.name)}</b>${l.craft ? ' <span class="badge b-easy">Craftable</span>' : ""} ${renderErkulBtn(getErkulComponentLink(l.name, "Mining Laser", null), "Erkul ↗", true)}</td>
         <td><b>${esc(l.size)}</b></td>
         <td>${l.pwrMin != null ? `${l.pwrMin}–<b>${l.pwrMax}</b>` : (l.pwrMax != null ? `<b>${l.pwrMax}</b>` : "—")}</td>
@@ -1282,11 +1313,11 @@ function renderMiningGear() {
   }
 
   if (sec === "all" || sec === "modules") {
-    const list = MDATA.modules.filter(x => !q || (x.name + " " + x.kind + " " + x.mfr + " " + x.shops).toLowerCase().includes(q));
+    const list = MDATA.modules.filter((x, idx) => GS_SCOPE.gear ? GS_SCOPE.gear.keys.has("modules-" + idx) : !q || (x.name + " " + x.kind + " " + x.mfr + " " + x.shops).toLowerCase().includes(q));
     html += `<h2 style="margin:18px 0 6px">Mining Modules — Active &amp; Passive (${list.length})</h2>
     <div class="table-scroll"><table>
       <thead><tr><th>Module</th><th>Type</th><th>Uses / Dur</th><th>Power Mod</th><th>Modifiers (5.0 LIVE)</th><th>Source / Shops</th></tr></thead>
-      <tbody>${list.map(m => `<tr>
+      <tbody>${list.map(m => `<tr data-gs-gear="modules-${MDATA.modules.indexOf(m)}">
         <td><b>${esc(m.name)}</b>${m.craft ? ' <span class="badge b-easy">Craft</span>' : ""}${m.loot ? ' <span class="badge b-med">Loot</span>' : ""} ${renderErkulBtn(getErkulComponentLink(m.name, "Mining Module", null), "Erkul ↗", true)}</td>
         <td>${esc(m.kind)}</td>
         <td>${m.kind === "Active" ? `${m.uses || "—"} uses / ${m.dur || "—"}s` : "Permanent"}</td>
@@ -1298,12 +1329,12 @@ function renderMiningGear() {
   }
 
   if (sec === "all" || sec === "gadgets") {
-    const list = MDATA.gadgets.filter(x => !q || (x.name + " " + x.mfr + " " + x.shops).toLowerCase().includes(q));
+    const list = MDATA.gadgets.filter((x, idx) => GS_SCOPE.gear ? GS_SCOPE.gear.keys.has("gadgets-" + idx) : !q || (x.name + " " + x.mfr + " " + x.shops).toLowerCase().includes(q));
     html += `<h2 style="margin:18px 0 6px">Handheld EVA Mining Gadgets (${list.length})</h2>
     <p class="muted" style="margin:0 0 8px;font-size:12.5px">Attach 1 gadget per rock on EVA (using more than 1 gadget on a single deposit causes catastrophic explosion).</p>
     <div class="table-scroll"><table>
       <thead><tr><th>Gadget</th><th>Manufacturer</th><th>Modifiers (5.0 LIVE)</th><th>Shops &amp; Crafting</th></tr></thead>
-      <tbody>${list.map(g => `<tr>
+      <tbody>${list.map(g => `<tr data-gs-gear="gadgets-${MDATA.gadgets.indexOf(g)}">
         <td><b>${esc(g.name)}</b>${g.craft ? ' <span class="badge b-easy">Craft</span>' : ""}${g.loot ? ' <span class="badge b-med">Loot</span>' : ""}</td>
         <td>${esc(g.mfr)}</td>
         <td style="font-size:12px">${fmtModMap(g.mods)}</td>
@@ -1380,7 +1411,9 @@ function bpMatches(bp) {
   if (CF.gr && bp.gr !== CF.gr) return false;
   if (CF.cls && bp.cls !== CF.cls) return false;
   if (CF.src && bp.st !== CF.src) return false;
-  if (CF.q && !bp._hay.includes(CF.q)) return false;
+  if (GS_SCOPE.crafting) {
+    if (!GS_SCOPE.crafting.keys.has(bp.id)) return false;
+  } else if (CF.q && !bp._hay.includes(CF.q)) return false;
   return true;
 }
 function renderSrcBadge(bp) {
@@ -1597,6 +1630,7 @@ function renderTradeCommodities() {
   const comms = TDATA.commodities || [];
   const q = TF.q.toLowerCase();
   const list = comms.filter(c => {
+    if (GS_SCOPE.trade) return GS_SCOPE.trade.keys.has("tcomm:" + c.id);
     if (TF.legal === "legal" && c.ill) return false;
     if (TF.legal === "illegal" && !c.ill) return false;
     if (TF.sys !== "all") {
@@ -1845,6 +1879,7 @@ function renderRewards() {
   const showDis = Boolean($("showDisabledChk")?.checked);
 
   const list = WDATA.trades.filter(tr => {
+    if (GS_SCOPE.trades) return GS_SCOPE.trades.keys.has(String(tr.id));
     if (status === "active" && tr.disabledInLive && !showDis) return false;
     if (status === "starred" && !WS.stars.includes(tr.id)) return false;
     if (status === "flagged" && !tr.disabledInLive && !tr.conflictNote) return false;
@@ -2101,6 +2136,8 @@ function toggleInlineItem(key) {
 function jumpToBlueprint(bpId) {
   const bp = BP_BY_ID.get(bpId);
   if (!bp) return;
+  if (gsReady) { syncCurrentSnapshot(); gsPendingPrevious = gsCapture(); }
+  gsRelease("crafting");
   CF.q = ""; CF.cat = "all"; CF.sub = ""; CF.sz = ""; CF.gr = ""; CF.cls = ""; CF.src = "";
   if ($("cq")) $("cq").value = "";
   ["c-sub-filter", "c-size-filter", "c-grade-filter", "c-class-filter", "c-src-filter"].forEach(id => { if ($(id)) $(id).value = ""; });
@@ -2114,6 +2151,8 @@ function jumpToBlueprint(bpId) {
   });
 }
 function filterCraftingByIngredient(ingName) {
+  if (gsReady) { syncCurrentSnapshot(); gsPendingPrevious = gsCapture(); }
+  gsRelease("crafting");
   CF.q = (ingName || "").toLowerCase();
   CF.cat = "all"; CF.sub = ""; CF.sz = ""; CF.gr = ""; CF.cls = ""; CF.src = "";
   craftPageLimit = 150;
@@ -2126,6 +2165,9 @@ function filterCraftingByIngredient(ingName) {
 function jumpToItem(key) {
   const entry = BY_KEY.get(key);
   if (!entry) return;
+  if (gsReady) { syncCurrentSnapshot(); gsPendingPrevious = gsCapture(); }
+  gsRelease(entry.source === "mining" ? "mining" : "loot");
+  if (entry.source !== "mining") GS_SCOPE.spots = null;
   if (entry.source === "mining") {
     pushView({
       main: "mining", lTab: curLootTab, mTab: "ores", locFilter: "",
@@ -2150,6 +2192,8 @@ function jumpToItem(key) {
 function jumpToTrade(tid) {
   const tr = W_BY_ID.get(tid);
   if (!tr) return;
+  if (gsReady) { syncCurrentSnapshot(); gsPendingPrevious = gsCapture(); }
+  gsRelease("trades");
   // If trade is disabled in LIVE, enable Show Disabled so it is visible
   if (tr.disabledInLive && $("showDisabledChk")) $("showDisabledChk").checked = true;
   if ($("wq")) $("wq").value = "";
@@ -2163,6 +2207,9 @@ function jumpToTrade(tid) {
 }
 
 function resetHome() {
+  if (gsReady) syncCurrentSnapshot();
+  gsPendingPrevious = gsReady ? gsCapture() : null;
+  if (gsReady) gsReleaseAll();
   LF.q = ""; LF.sys.clear(); LF.only = false; LF.w = false; LF.hl = false; LF.rar.clear(); LF.ver.clear(); LF.hideTrash = false;
   lootPageLimit = 150;
   if ($("q")) $("q").value = "";
@@ -2300,6 +2347,7 @@ $("crafting-filter-bar")?.addEventListener("click", e => {
   $(id)?.addEventListener("change", e => { CF[key] = e.target.value; craftPageLimit = 150; renderCrafting(); });
 });
 $("c-reset-filters")?.addEventListener("click", () => {
+  GS_SCOPE.crafting = null;
   CF.q = ""; CF.cat = "all"; CF.sub = ""; CF.sz = ""; CF.gr = ""; CF.cls = ""; CF.src = "";
   craftPageLimit = 150;
   if ($("cq")) $("cq").value = "";
@@ -2518,6 +2566,7 @@ document.addEventListener("click", e => {
   // Filter loot by location
   const fLoc = t.closest("[data-filter-loc]");
   if (fLoc) {
+    gsRelease("loot");
     const loc = fLoc.dataset.filterLoc;
     const nextTab = curLootTab === "Loot Spots" ? "Materials" : curLootTab;
     pushView({ main: "loot", lTab: nextTab, mTab: curMiningTab, locFilter: loc, openItems: [], scrollY: 0 });
@@ -2679,6 +2728,12 @@ document.addEventListener("change", e => {
 // Browser/phone back & forward button sync
 window.addEventListener("popstate", e => {
   if (e.state && typeof e.state.idx === "number" && navStack[e.state.idx]) {
+    if (gsReady && navStack[navIdx]?.gsTrack) {
+      navStack[navIdx].filters = gsCapture();
+      navStack[navIdx].openItems = [...openDropKeys];
+      navStack[navIdx].sf = { ...SF };
+      navStack[navIdx].scrollY = window.scrollY || 0;
+    }
     navIdx = e.state.idx;
     applyView(navStack[navIdx], true);
   }
@@ -2850,7 +2905,490 @@ window.addEventListener("pageshow", e => {
   }
 });
 
+
+// ==================== GLOBAL SEARCH ====================
+const gsNorm = s => String(s == null ? "" : s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, "");
+const GS_SCOPE = { loot: null, spots: null, mining: null, gear: null, crafting: null, trades: null, trade: null };
+function gsCraftPrice(r) {
+  const p = PDATA.items?.[normName(r.n)];
+  return p && p.src === "item" ? p : null;
+}
+function gsBest(rows) {
+  return rows && rows.length ? rows.reduce((a, b) => Number(b[1]) > Number(a[1]) ? b : a) : null;
+}
+function renderLootSellCell(r) {
+  if (!r.craftOnly) return esc(r.sell || "—");
+  const best = gsBest(gsCraftPrice(r)?.s);
+  if (!best) return "—";
+  return esc(getTerminalInfo(best[0])[0] + " · " + Number(best[1]).toLocaleString() + " aUEC");
+}
+function renderLootValueCell(r, cross) {
+  if (!r.craftOnly) return esc(cross ? (r.val || "unverified") : r.val);
+  const buys = gsCraftPrice(r)?.b || [];
+  if (buys.length) {
+    const low = buys.reduce((a, b) => Number(b[1]) < Number(a[1]) ? b : a);
+    return esc("Shop " + Number(low[1]).toLocaleString() + " aUEC");
+  }
+  return "—";
+}
+function renderCraftOnlyDetail(r) {
+  return (r.craftBps || [r.craftBp]).map(id => BP_BY_ID.get(id)).filter(Boolean).map((bp, i, all) => {
+    const ings = (bp.ings || []).map(ing => {
+      const linked = resolveItemByCraftingName(ing.n);
+      const name = linked ? '<button type="button" class="item-link-btn" data-jump-item="' + esc(linked.key) + '">' + esc(ing.n) + '</button>' : esc(ing.n);
+      return '<b>' + esc(fmtQty(ing.q)) + (ing.u === "SCU" ? " SCU" : "×") + '</b> ' + name + (ing.mq ? ' <span class="q-pill">Q' + esc(ing.mq) + '+</span>' : "");
+    }).join(" + ");
+    let source = "";
+    if (bp.def) source = 'Available by default in Alpha 5.0 LIVE.';
+    if (bp.m?.length) source += (source ? " " : "") + bp.m.map(m => m.u ? '<a href="' + esc(m.u) + '" target="_blank" rel="noopener">' + esc(m.t) + '</a>' : esc(m.t)).join(", ");
+    if (bp.comm) source += (source ? "<br>" : "") + '<span class="src-tag src-community">Community-sourced</span> ' + esc(bp.comm);
+    if (!source) source = '<span class="src-tag src-unverified">Source: unverified</span> No unlocking mission or verified community source in 5.0 data.';
+    const variant = all.length > 1 ? ' <span class="muted">(recipe ' + (i + 1) + ' of ' + all.length + ')</span>' : "";
+    return '<div class="craft-only-detail"><div><b>Crafted from:</b> <button type="button" class="item-link-btn" data-jump-bp="' + esc(bp.id) + '">' + esc(bp.n) + ' recipe →</button>' + variant + ' <span class="muted">· ' + esc(bp.tl || "") + '</span></div><div style="margin-top:4px">' + (ings || "—") + '</div><div style="margin-top:4px"><b>Blueprint source:</b> ' + source + '</div></div>';
+  }).join("");
+}
+
+const GS_GROUPS = [
+  { id: "loot:Ship Components", label: "Loot · Ship Components", tab: "Ship Components", kind: "loot", main: "loot" },
+  ...LOOT_TABS.filter(t => t !== "Ship Components" && LDATA.tabs[t]).map(t => ({ id: "loot:" + t, label: "Loot · " + t, tab: t, kind: "loot", main: "loot" })),
+  { id: "mining", label: "Mining · Ores & Gems", tab: "Mining", kind: "mining", main: "mining" },
+  { id: "gear", label: "Mining · Gear", tab: "Mining Gear", kind: "gear", main: "mining" },
+  { id: "crafting", label: "Crafting · Blueprints", tab: "Crafting", kind: "crafting", main: "crafting" },
+  { id: "trades", label: "Wikelo Trades", tab: "Wikelo Trades", kind: "trades", main: "trades" },
+  { id: "trade", label: "Trade · Commodities", tab: "Trade", kind: "trade", main: "trade" },
+  { id: "spots", label: "Loot · Loot Spots", tab: "Loot Spots", kind: "spots", main: "loot" }
+];
+const GS_GROUP_BY_ID = new Map(GS_GROUPS.map(g => [g.id, g]));
+const GS_INDEX = [];
+function gsAdd(group, key, name, rarity, meta, extra) {
+  GS_INDEX.push({ i: GS_INDEX.length, group, key: String(key), name: String(name || ""), rarity: rarity || "", meta: meta || "", nameKey: gsNorm(name), extraKey: gsNorm((extra || []).filter(v => v != null).join(" | ")) });
+}
+{
+  const group = g => GS_GROUP_BY_ID.get(g);
+  // Build one immutable search index from the loaded site data.
+  for (const e of ALL_ITEMS) {
+    const r = e.r;
+    if (e.source === "mining") gsAdd("mining", e.key, r.n, r.r, r.method || "", [r.method]);
+    else gsAdd("loot:" + e.tab, e.key, r.n, r.r,
+      [r.craftOnly ? "Craft only" : "", e.tab === "Ship Components" ? r.cat : (r.lvl || r.dmg || ""), r.sz].filter(Boolean).join(" · "),
+      [r.cat, r.kind, r.lvl, r.slot, r.dmg, r.grade, r.craftOnly ? "Craft only" : "", e._shipType]);
+  }
+  for (const sec of ["lasers", "modules", "gadgets"]) {
+    (MDATA[sec] || []).forEach((g, idx) => {
+      const linked = BY_NAME.get(String(g.name).toLowerCase());
+      gsAdd("gear", sec + "-" + idx, g.name, linked?.r.r || BP_BY_NAME.get(String(g.name).toLowerCase())?.r || "",
+        [sec === "lasers" ? "Laser" : sec === "modules" ? "Module" : "Gadget", g.size].filter(Boolean).join(" · "), [g.mfr, g.kind, g.size]);
+    });
+  }
+  for (const bp of CDATA.recipes || []) {
+    gsAdd("crafting", bp.id, bp.n, bp.r, [bp.sub || bp.cat, bp.sz].filter(Boolean).join(" · "),
+      [bp.cat, bp.sub, ...(bp.ings || []).map(i => i.n)]);
+  }
+  for (const tr of WDATA.trades || []) {
+    const linked = BY_NAME.get(String(tr.name || "").toLowerCase());
+    const bp = BP_BY_NAME.get(String(tr.name || "").toLowerCase());
+    const rarity = linked?.r.r || bp?.r || (tr.category === "Ships" || tr.category === "Ground vehicles" ? "legendary" : "");
+    gsAdd("trades", tr.id, tr.name, rarity, [tr.category, tr.disabledInLive ? "Disabled" : ""].filter(Boolean).join(" · "),
+      [tr.contract, tr.category, ...(tr.items || []).map(i => i.item)]);
+  }
+  for (const c of TDATA.commodities || []) {
+    const linked = resolveItemByCraftingName(c.n);
+    gsAdd("trade", "tcomm:" + c.id, c.n, linked?.r.r || "", c.kind || "", [c.code, c.kind]);
+  }
+  Object.entries(LDATA.spots || {}).forEach(([name, info], idx) => gsAdd("spots", String(idx), name, "", (info.sys || []).join(", "), [info.also]));
+  void group;
+}
+
+function gsQuery(query) {
+  const q = gsNorm(query);
+  if (!q) return [];
+  const tokens = String(query).trim().split(/\s+/).map(gsNorm).filter(Boolean);
+  const buckets = new Map();
+  for (const e of GS_INDEX) {
+    let score = -1;
+    if (e.nameKey === q) score = 0;
+    else if (e.nameKey.startsWith(q)) score = 1;
+    else if (e.nameKey.includes(q)) score = 2;
+    else if (e.extraKey.includes(q)) score = 4;
+    else if (tokens.length > 1 && tokens.every(t => e.nameKey.includes(t) || e.extraKey.includes(t))) score = 5;
+    if (score < 0) continue;
+    if (!buckets.has(e.group)) buckets.set(e.group, []);
+    buckets.get(e.group).push({ e, score });
+  }
+  const out = [];
+  GS_GROUPS.forEach((g, order) => {
+    const hits = buckets.get(g.id);
+    if (!hits) return;
+    hits.sort((a, b) => a.score - b.score || a.e.name.length - b.e.name.length || a.e.i - b.e.i);
+    out.push({ group: g, hits: hits.map(h => h.e), best: hits[0].score, order });
+  });
+  // Show exact-name groups first, while keeping nearby item and recipe groups together.
+  out.sort((a, b) => Math.min(a.best, 3) - Math.min(b.best, 3) || a.order - b.order);
+  return out;
+}
+
+function gsCloneFilters(obj) {
+  const out = {};
+  for (const [k, v] of Object.entries(obj)) out[k] = v instanceof Set ? new Set(v) : v;
+  return out;
+}
+const GS_CONTROL_IDS = ["q", "mq", "gq", "cq", "tq", "wq", "c-sub-filter", "c-size-filter", "c-grade-filter", "c-class-filter", "c-src-filter", "catFilter", "effortFilter", "statusFilter", "t-legal-filter", "t-sort"];
+const GS_CHIP_SELECTOR = "#loot-filter-bar .chip, #loot-verdict-bar .chip, #mining-filter-bar .chip, #gear-filter-bar .chip, #crafting-filter-bar .chip, #trade-filter-bar .chip, #hide-trash-btn";
+function gsCapture() {
+  return {
+    LF: gsCloneFilters(LF), MF: gsCloneFilters(MF), GF: { ...GF }, CF: { ...CF }, TF: { ...TF },
+    scopes: { ...GS_SCOPE },
+    controls: Object.fromEntries(GS_CONTROL_IDS.filter(id => $(id)).map(id => [id, $(id).value])),
+    disabled: Boolean($("showDisabledChk")?.checked),
+    chips: [...document.querySelectorAll(GS_CHIP_SELECTOR)].map(el => [el.classList.contains("active"), el.getAttribute("aria-pressed")]),
+    lootPageLimit, craftPageLimit
+  };
+}
+function gsRestore(s) {
+  if (!s) return;
+  gsClearTimers();
+  Object.assign(LF, gsCloneFilters(s.LF));
+  Object.assign(MF, gsCloneFilters(s.MF));
+  Object.assign(GF, s.GF);
+  Object.assign(CF, s.CF);
+  Object.assign(TF, s.TF);
+  Object.assign(GS_SCOPE, { loot: null, spots: null, mining: null, gear: null, crafting: null, trades: null, trade: null }, s.scopes);
+  for (const [id, value] of Object.entries(s.controls)) if ($(id)) $(id).value = value;
+  if ($("showDisabledChk")) $("showDisabledChk").checked = s.disabled;
+  [...document.querySelectorAll(GS_CHIP_SELECTOR)].forEach((el, i) => {
+    const c = s.chips[i];
+    if (!c) return;
+    el.classList.toggle("active", c[0]);
+    if (c[1] !== null) el.setAttribute("aria-pressed", c[1]);
+  });
+  lootPageLimit = s.lootPageLimit;
+  craftPageLimit = s.craftPageLimit;
+}
+function gsClearTimers() {
+  clearTimeout(lootSearchTimer);
+  clearTimeout(craftSearchTimer);
+  clearTimeout(tradeSearchTimer);
+}
+function gsSet(id, value) { if ($(id)) $(id).value = value; }
+function gsClearChips(selector) {
+  document.querySelectorAll(selector).forEach(c => c.classList.remove("active"));
+}
+function gsAttr(s) { return String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"'); }
+
+function gsNavigate(group, entries, query, single) {
+  gsClearTimers();
+  syncCurrentSnapshot();
+  const previousFilters = gsCapture();
+  const text = single ? GS_INDEX.find(e => e.group === group.id && e.key === entries[0])?.name || query : query;
+  const scope = { keys: new Set(entries), tab: group.kind === "loot" ? group.tab : "", single: Boolean(single) };
+  const first = single ? GS_INDEX.find(e => e.group === group.id && e.key === entries[0]) : null;
+  const next = {
+    main: group.main, lTab: curLootTab, mTab: curMiningTab, cTab: curCraftingTab, tTab: curTradeTab,
+    locFilter: "", openItems: [], scrollY: 0, sf: { ...SF }
+  };
+  if (group.kind === "loot" || group.kind === "spots") {
+    LF.q = text.toLowerCase(); LF.sys.clear(); LF.only = false; LF.w = false; LF.hl = false; LF.rar.clear(); LF.ver.clear(); LF.hideTrash = false;
+    gsSet("q", text);
+    gsClearChips("#loot-filter-bar .chip, #loot-verdict-bar .chip, #hide-trash-btn");
+    $("hide-trash-btn")?.setAttribute("aria-pressed", "false");
+    lootPageLimit = Math.max(150, entries.length);
+    if (group.kind === "loot") {
+      GS_SCOPE.loot = scope;
+      next.lTab = group.tab;
+    } else {
+      GS_SCOPE.loot = null;
+      GS_SCOPE.spots = scope;
+      next.lTab = "Loot Spots";
+      const name = Object.keys(LDATA.spots)[Number(entries[0])] || "";
+      if (single) next.targetSelector = '#loot-view [data-spot-index="' + gsAttr(entries[0]) + '"]';
+      void name;
+    }
+    if (group.kind === "loot" || group.kind === "spots") {
+      if (group.kind === "loot") GS_SCOPE.spots = null;
+      next.sf = { type: "all", sz: "", gr: "", cls: "" };
+    }
+    if (single && group.kind === "loot") {
+      next.openItems = [entries[0]];
+      next.targetSelector = '#loot-view tr[data-item-key="' + gsAttr(entries[0]) + '"]';
+    }
+  } else if (group.kind === "mining") {
+    MF.q = text.toLowerCase(); MF.method.clear(); MF.sys.clear(); MF.only = false; MF.w = false; MF.hl = false; MF.rar.clear();
+    gsSet("mq", text);
+    gsClearChips("#mining-filter-bar .chip");
+    GS_SCOPE.mining = scope;
+    next.mTab = "ores";
+    if (single) {
+      next.openItems = [entries[0]];
+      next.targetSelector = '#mining-ores-view tr[data-item-key="' + gsAttr(entries[0]) + '"]';
+    }
+  } else if (group.kind === "gear") {
+    GF.q = text.toLowerCase(); GF.sec = "all";
+    gsSet("gq", text);
+    document.querySelectorAll("#gear-filter-bar .chip").forEach(c => c.classList.toggle("active", c.dataset.v === "all"));
+    GS_SCOPE.gear = scope;
+    next.mTab = "gear";
+    if (single) {
+      next.openItems = ["gear:" + entries[0]];
+      next.targetSelector = '#mining-gear-view tr[data-gs-gear="' + gsAttr(entries[0]) + '"]';
+    }
+  } else if (group.kind === "crafting") {
+    Object.assign(CF, { q: text.toLowerCase(), cat: "all", sub: "", sz: "", gr: "", cls: "", src: "" });
+    gsSet("cq", text);
+    ["c-sub-filter", "c-size-filter", "c-grade-filter", "c-class-filter", "c-src-filter"].forEach(id => gsSet(id, ""));
+    document.querySelectorAll("#crafting-filter-bar .chip").forEach(c => c.classList.toggle("active", c.dataset.v === "all"));
+    GS_SCOPE.crafting = scope;
+    craftPageLimit = Math.max(150, entries.length);
+    next.cTab = "blueprints";
+    if (single) {
+      next.openItems = [entries[0]];
+      next.targetSelector = '#crafting-view tr[data-bp-id="' + gsAttr(entries[0]) + '"]';
+    }
+  } else if (group.kind === "trades") {
+    gsSet("wq", text); gsSet("catFilter", ""); gsSet("effortFilter", "");
+    const disabled = (WDATA.trades || []).some(t => scope.keys.has(String(t.id)) && t.disabledInLive);
+    gsSet("statusFilter", disabled ? "all" : "active");
+    if ($("showDisabledChk")) $("showDisabledChk").checked = disabled;
+    GS_SCOPE.trades = scope;
+    if (single) next.targetSelector = '#rewardsRoot [data-trade-id="' + gsAttr(entries[0]) + '"]';
+  } else if (group.kind === "trade") {
+    TF.q = text; TF.sys = "all"; TF.legal = "all";
+    gsSet("tq", text); gsSet("t-legal-filter", "all");
+    document.querySelectorAll("#trade-filter-bar [data-tf-sys]").forEach(c => c.classList.toggle("active", c.dataset.tfSys === "all"));
+    GS_SCOPE.trade = scope;
+    next.tTab = "commodities";
+    if (single) {
+      next.openItems = [entries[0]];
+      next.targetSelector = '#trade-comm-view tr[data-tcomm-key="' + gsAttr(entries[0]) + '"]';
+    }
+  }
+  void first;
+  if (navStack[navIdx]) navStack[navIdx].gsTrack = true;
+  next.gsTrack = true;
+  next.previousFilters = previousFilters;
+  pushView(next);
+  navStack[navIdx].filters = gsCapture();
+}
+
+function gsGearDetail(sec, idx, cols) {
+  const g = MDATA[sec][idx];
+  const key = "gear:" + sec + "-" + idx;
+  if (!openDropKeys.has(key)) return "";
+  const low = String(g.name).toLowerCase();
+  const item = BY_NAME.get(low);
+  const bp = BP_BY_NAME.get(low);
+  const parts = [];
+  if (g.mfr) parts.push("<b>Manufacturer:</b> " + esc(g.mfr));
+  if (g.size) parts.push("<b>Size:</b> " + esc(g.size));
+  if (g.shops) parts.push("<b>Source / Shops:</b> " + esc(g.shops));
+  const links = [];
+  if (item) links.push('<button type="button" class="btn" data-jump-item="' + esc(item.key) + '">Open item →</button>');
+  if (bp) links.push('<button type="button" class="btn" data-jump-bp="' + esc(bp.id) + '">Open crafting recipe →</button>');
+  return '<tr class="detail-row" data-detail-for="' + esc(key) + '"><td colspan="' + cols + '"><div class="detail-box"><div class="detail-body">' + parts.join(" · ") + (links.length ? '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">' + links.join("") + '</div>' : "") + '</div></div></td></tr>';
+}
+
+// Clear a global-search filter as soon as the user edits that tab's own search or filters.
+function gsReleaseEvent(e) {
+  const t = e.target;
+  if (!t || !t.closest || t.closest("#global-search")) return;
+  const map = [
+    ["loot", "#q, #loot-filter-bar, #loot-verdict-bar, #loot-tabs [data-ltab], #loot-tab-select"],
+    ["mining", "#mq, #mining-filter-bar"],
+    ["gear", "#gq, #gear-filter-bar"],
+    ["crafting", "#cq, #crafting-filter-bar, #crafting-sub-bar, #c-reset-filters"],
+    ["trades", "#wq"],
+    ["trade", "#tq"]
+  ];
+  for (const [k, sel] of map) {
+    const hit = t.closest(sel);
+    if (!hit) continue;
+    if (e.type === "click" && hit.matches("input, select")) continue;
+    if (e.type === "click" && hit.matches("[data-ltab]") && hit.dataset.ltab === curLootTab) continue;
+    if (GS_SCOPE[k]) GS_SCOPE[k] = null;
+  }
+  if (e.type === "input" && t.id === "q" && GS_SCOPE.spots) GS_SCOPE.spots = null;
+}
+document.addEventListener("input", gsReleaseEvent, true);
+document.addEventListener("change", gsReleaseEvent, true);
+document.addEventListener("click", gsReleaseEvent, true);
+
+(() => {
+  const nav = document.querySelector(".navbar");
+  if (!nav) return;
+  let root = $("global-search");
+  if (!root) {
+    root = document.createElement("div");
+    root.id = "global-search";
+    root.className = "gs";
+    nav.appendChild(root);
+  }
+  root.innerHTML = '<button type="button" class="navbtn gs-toggle" id="gs-toggle" aria-label="Search all tabs" aria-expanded="false" aria-controls="gs-panel"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg></button>' +
+    '<div class="gs-field"><input id="gs-input" type="search" placeholder="Search all tabs…" aria-label="Search all tabs" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="gs-panel" aria-keyshortcuts="Control+K /"><kbd class="gs-kbd" aria-hidden="true">/</kbd></div>' +
+    '<button type="button" class="navbtn gs-close" id="gs-close" aria-label="Close search">✕</button>' +
+    '<div class="gs-panel" id="gs-panel" role="listbox" aria-label="Search results" hidden></div>';
+  const input = $("gs-input"), panel = $("gs-panel"), toggle = $("gs-toggle"), closeBtn = $("gs-close");
+  let results = [], active = -1;
+  const mobile = window.matchMedia("(max-width: 700px)");
+
+  function position() {
+    if (panel.hidden) return;
+    const nr = nav.getBoundingClientRect();
+    const rr = root.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    if (mobile.matches) {
+      panel.style.left = "8px";
+      panel.style.width = (vw - 16) + "px";
+      panel.style.top = Math.max(8, nr.bottom + 4) + "px";
+    } else {
+      const width = Math.min(460, vw - 16);
+      panel.style.width = width + "px";
+      panel.style.left = Math.max(8, Math.min(rr.right - width, vw - width - 8)) + "px";
+      panel.style.top = (rr.bottom + 6) + "px";
+    }
+    const top = parseFloat(panel.style.top) || 0;
+    panel.style.maxHeight = Math.max(120, window.innerHeight - top - 12) + "px";
+  }
+  function setActive(i) {
+    const buttons = [...panel.querySelectorAll("[data-gs-action]")];
+    active = buttons.length ? i : -1;
+    buttons.forEach((b, n) => {
+      b.classList.toggle("gs-active", n === active);
+      b.setAttribute("aria-selected", String(n === active));
+    });
+    if (active >= 0 && buttons[active]) {
+      input.setAttribute("aria-activedescendant", buttons[active].id);
+      buttons[active].scrollIntoView({ block: "nearest" });
+    } else input.removeAttribute("aria-activedescendant");
+  }
+  function close(collapse = true) {
+    panel.hidden = true;
+    input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
+    active = -1;
+    if (collapse) {
+      root.classList.remove("gs-expanded");
+      toggle.setAttribute("aria-expanded", "false");
+    }
+  }
+  function draw() {
+    root.classList.toggle("gs-has-text", Boolean(input.value));
+    const q = input.value.trim();
+    if (!gsNorm(q)) {
+      results = [];
+      panel.innerHTML = "";
+      close(false);
+      return;
+    }
+    results = gsQuery(q);
+    let html = "";
+    let n = 0;
+    for (let gi = 0; gi < results.length; gi++) {
+      const res = results[gi], g = res.group;
+      html += '<div class="gs-group" data-gs-group="' + esc(g.id) + '" role="group" aria-label="' + esc(g.label) + '"><div class="gs-group-label">' + esc(g.label) + ' <span class="muted">(' + res.hits.length.toLocaleString() + ')</span></div>';
+      for (const e of res.hits.slice(0, 8)) {
+        html += '<button type="button" tabindex="-1" class="gs-result" role="option" aria-selected="false" id="gs-option-' + (n++) + '" data-gs-action="item" data-gs-item="' + e.i + '"><span class="' + (e.rarity ? "r-" + esc(e.rarity) : "") + '"><b>' + esc(e.name) + '</b></span><span class="gs-meta">' + esc(e.meta) + '</span></button>';
+      }
+      html += '<button type="button" tabindex="-1" class="gs-all" role="option" aria-selected="false" id="gs-option-' + (n++) + '" data-gs-action="all" data-gs-all="' + gi + '">Show all in ' + esc(g.tab) + ' (' + res.hits.length.toLocaleString() + ') →</button></div>';
+    }
+    panel.innerHTML = html || '<div class="gs-empty">No results across the site for “' + esc(q) + '”.</div>';
+    panel.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+    active = -1;
+    input.removeAttribute("aria-activedescendant");
+    position();
+  }
+  function focus() {
+    root.classList.add("gs-expanded");
+    toggle.setAttribute("aria-expanded", "true");
+    input.focus();
+    input.select();
+    draw();
+  }
+  function choose(button) {
+    const q = input.value.trim();
+    if (button.dataset.gsAction === "item") {
+      const e = GS_INDEX[Number(button.dataset.gsItem)];
+      if (!e) return;
+      close(); input.blur();
+      gsNavigate(GS_GROUP_BY_ID.get(e.group), [e.key], q, true);
+    } else {
+      const res = results[Number(button.dataset.gsAll)];
+      if (!res) return;
+      close(); input.blur();
+      gsNavigate(res.group, res.hits.map(e => e.key), q, false);
+    }
+  }
+  input.addEventListener("input", () => { root.classList.add("gs-expanded"); draw(); });
+  input.addEventListener("focus", draw);
+  input.addEventListener("click", () => { if (panel.hidden) draw(); });
+  toggle.addEventListener("click", () => {
+    if (root.classList.contains("gs-expanded")) { close(); input.blur(); }
+    else focus();
+  });
+  closeBtn.addEventListener("click", () => { close(); toggle.focus(); });
+  panel.addEventListener("mousedown", e => e.preventDefault());
+  panel.addEventListener("click", e => {
+    const b = e.target.closest("[data-gs-action]");
+    if (b) choose(b);
+  });
+  root.addEventListener("keydown", e => {
+    const buttons = [...panel.querySelectorAll("[data-gs-action]")];
+    if (e.key === "Escape") {
+      e.preventDefault(); e.stopPropagation();
+      close(); input.blur();
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (panel.hidden) draw();
+      const list = [...panel.querySelectorAll("[data-gs-action]")];
+      if (!list.length) return;
+      setActive(e.key === "ArrowDown" ? (active + 1) % list.length : (active <= 0 ? list.length - 1 : active - 1));
+    } else if (e.key === "Enter" && e.target === input) {
+      if (!panel.hidden && buttons.length && !e.isComposing) {
+        e.preventDefault();
+        choose(buttons[active >= 0 ? active : 0]);
+      }
+    }
+  });
+  document.addEventListener("keydown", e => {
+    const t = e.target;
+    const editable = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ""));
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && String(e.key).toLowerCase() === "k") {
+      e.preventDefault(); focus();
+    } else if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !editable) {
+      e.preventDefault(); focus();
+    }
+  });
+  document.addEventListener("click", e => {
+    if (!root.contains(e.target)) close();
+  });
+  root.addEventListener("focusout", e => {
+    if (e.relatedTarget && !root.contains(e.relatedTarget)) close();
+  });
+  window.addEventListener("resize", position);
+  window.addEventListener("scroll", position, { passive: true });
+  window.addEventListener("popstate", () => close());
+})();
+
+
+function gsRelease(kind) {
+  if (!GS_SCOPE[kind]) return;
+  syncCurrentSnapshot();
+  gsClearTimers();
+  GS_SCOPE[kind] = null;
+  if (kind === "loot") { LF.q = ""; gsSet("q", ""); }
+  else if (kind === "mining") { MF.q = ""; gsSet("mq", ""); }
+  else if (kind === "gear") { GF.q = ""; gsSet("gq", ""); }
+  else if (kind === "crafting") { CF.q = ""; gsSet("cq", ""); }
+  else if (kind === "trades") { gsSet("wq", ""); }
+  else if (kind === "trade") { TF.q = ""; gsSet("tq", ""); }
+}
+function gsReleaseAll() {
+  syncCurrentSnapshot();
+  for (const k of Object.keys(GS_SCOPE)) gsRelease(k);
+}
+
+gsReady = true;
 // Init
+gsReady = true;
 loadMyList();
 loadWikelo();
 const initHash = (location.hash || "").replace("#", "");
