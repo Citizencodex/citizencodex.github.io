@@ -359,6 +359,7 @@ let curLocFilter = "";
 let openDropKeys = new Set();
 let expandedUexKeys = new Set(); // open inline dropdowns in current view
 
+const SF = { type: "all", sz: "", gr: "", cls: "" };
 const LF = { q: "", sys: new Set(), only: false, w: false, hl: false, rar: new Set(), ver: new Set(), hideTrash: false };
 let lootPageLimit = 150;
 let openVarGroups = new Set();
@@ -383,11 +384,13 @@ function snapshotView() {
     tTab: curTradeTab,
     locFilter: curLocFilter,
     openItems: [...openDropKeys],
+    sf: { ...SF },
     scrollY: window.scrollY || 0
   };
 }
 function syncCurrentSnapshot() {
   if (navIdx >= 0 && navStack[navIdx]) {
+    navStack[navIdx].sf = { ...SF };
     navStack[navIdx].openItems = [...openDropKeys];
     navStack[navIdx].scrollY = window.scrollY || 0;
     try { history.replaceState({ idx: navIdx }, "", "#" + curMain); } catch (e) {}
@@ -401,6 +404,7 @@ function updateBackBtn() {
 function pushView(next) {
   syncCurrentSnapshot();
   navStack = navStack.slice(0, navIdx + 1);
+  if (!next.sf) next.sf = { ...SF };
   navStack.push(next);
   navIdx = navStack.length - 1;
   try { history.pushState({ idx: navIdx }, "", "#" + next.main); } catch (e) {}
@@ -422,6 +426,7 @@ function applyView(snap, restoreScrollPos) {
   curCraftingTab = snap.cTab || "blueprints";
   curTradeTab = snap.tTab || "commodities";
   curLocFilter = snap.locFilter || "";
+  Object.assign(SF, { type: "all", sz: "", gr: "", cls: "" }, snap.sf || {});
   openDropKeys = new Set(snap.openItems || []);
 
   // Update top nav active state
@@ -896,23 +901,142 @@ function renderLootRowHtml(entry, isCrossTab, hlNeeds, colSpan, opts = {}) {
   return html;
 }
 
+// ==================== SHIP COMPONENT TYPES & FILTERS ====================
+const SHIP_TYPES = [
+  "Shields", "Power Plants", "Coolers", "Quantum Drives", "Jump Drives", "Radars",
+  "Ship Weapons", "Missiles", "Missile Racks", "Bombs", "Mining Lasers/Modules",
+  "Salvage Heads/Modules", "Tractor Beams", "EMP/QED", "Flight Blades", "Other"
+];
+const SHIP_CAT_TYPES = {
+  "shield": "Shields", "power plant": "Power Plants", "cooler": "Coolers",
+  "quantum drive": "Quantum Drives", "jump drive": "Jump Drives", "radar": "Radars",
+  "weapon gun": "Ship Weapons", "missile": "Missiles", "missile rack": "Missile Racks",
+  "bomb": "Bombs", "weapon mining": "Mining Lasers/Modules", "mining modifier": "Mining Lasers/Modules",
+  "salvage head": "Salvage Heads/Modules", "salvage modifier": "Salvage Heads/Modules",
+  "tractor beam": "Tractor Beams", "e m p": "EMP/QED", "emp": "EMP/QED",
+  "quantum interdiction generator": "EMP/QED", "flight controller": "Flight Blades"
+};
+const SHIP_PREFIX_TYPES = {
+  shld: "Shields", powr: "Power Plants", cool: "Coolers", qdrv: "Quantum Drives",
+  jdrv: "Jump Drives", radr: "Radars", misl: "Missiles", gmisl: "Missiles",
+  mrck: "Missile Racks", bomb: "Bombs", mining: "Mining Lasers/Modules",
+  salvage: "Salvage Heads/Modules", qdmp: "EMP/QED", qed: "EMP/QED",
+  emp: "EMP/QED", controller: "Flight Blades"
+};
+const SHIP_CLASSES = ["Civilian", "Industrial", "Military", "Stealth", "Competition"];
+const SHIP_GRADES = ["A", "B", "C", "D"];
+
+function classifyShipComponent(r) {
+  const cn = String(r.className || r.class_name || EDATA.items[String(r.n || "").toLowerCase().trim()] || "");
+  // The 5.0 data files the S3 SureGrip tractor beams as salvage heads; keep all SureGrip beams together.
+  if (/WEP_TractorBeam_|GRIN_TractorBeam_/i.test(cn)) return "Tractor Beams";
+  for (const value of [r.cat, r.type, r.sub_type]) {
+    if (!value) continue;
+    const k = String(value).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ").toLowerCase().trim();
+    if (SHIP_CAT_TYPES[k]) return SHIP_CAT_TYPES[k];
+  }
+  return SHIP_PREFIX_TYPES[cn.split("_")[0].toLowerCase()] || "Other";
+}
+function shipGrade(r) {
+  const m = String(r.grade || "").match(/\bGrade\s+([A-D])\b/i);
+  return m ? m[1].toUpperCase() : "";
+}
+function shipClass(r) {
+  return SHIP_CLASSES.find(c => String(r.grade || "").split(/\s+/).includes(c)) || "";
+}
+function shipSizeNum(r) {
+  const m = String(r.sz || "").match(/^S(\d+)$/);
+  return m ? Number(m[1]) : 99;
+}
+const SHIP_SORT = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
+function compareShipComponents(a, b) {
+  return (SHIP_TYPES.indexOf(a._shipType) - SHIP_TYPES.indexOf(b._shipType))
+    || (shipSizeNum(a.r) - shipSizeNum(b.r))
+    || ((shipGrade(a.r) || "Z").localeCompare(shipGrade(b.r) || "Z"))
+    || SHIP_SORT.compare(a.r.n, b.r.n);
+}
+const SHIP_ITEMS = ALL_ITEMS.filter(x => x.source === "loot" && x.tab === "Ship Components");
+for (const x of SHIP_ITEMS) x._shipType = classifyShipComponent(x.r);
+const SHIP_TOTALS = {};
+for (const x of SHIP_ITEMS) SHIP_TOTALS[x._shipType] = (SHIP_TOTALS[x._shipType] || 0) + 1;
+
+function shipFiltersActive() {
+  return curLootTab === "Ship Components" && Boolean(SF.type !== "all" || SF.sz || SF.gr || SF.cls);
+}
+function shipFilterMatch(x, ignoreType) {
+  if (x.tab !== "Ship Components") return false;
+  if (!ignoreType && SF.type !== "all" && x._shipType !== SF.type) return false;
+  if (SF.sz && x.r.sz !== SF.sz) return false;
+  if (SF.gr && shipGrade(x.r) !== SF.gr) return false;
+  if (SF.cls && shipClass(x.r) !== SF.cls) return false;
+  return true;
+}
+function renderShipFilters(hlNeeds) {
+  const box = $("shipcomp-filters");
+  if (!box) return;
+  box.hidden = curLootTab !== "Ship Components";
+  if (box.hidden) return;
+  const base = SHIP_ITEMS.filter(x => lootMatches(x, hlNeeds) && shipFilterMatch(x, true));
+  const counts = {};
+  for (const x of base) counts[x._shipType] = (counts[x._shipType] || 0) + 1;
+  const chip = (v, label, count) => '<button type="button" class="chip' + (SF.type === v ? " on" : "") +
+    '" data-ship-type="' + esc(v) + '" aria-pressed="' + (SF.type === v) + '">' + esc(label) +
+    ' <span class="ship-count">(' + count.toLocaleString() + ')</span></button>';
+  let chips = chip("all", "All", base.length);
+  for (const t of SHIP_TYPES) if (SHIP_TOTALS[t]) chips += chip(t, t, counts[t] || 0);
+  const chipsEl = $("shipcomp-types");
+  if (chipsEl.dataset.html !== chips) { chipsEl.innerHTML = chips; chipsEl.dataset.html = chips; }
+
+  const typed = SHIP_ITEMS.filter(x => SF.type === "all" || x._shipType === SF.type);
+  const sizes = [...new Set(typed.map(x => x.r.sz).filter(s => /^S[0-5]$/.test(s || "")))]
+    .sort((a,b) => Number(a.slice(1)) - Number(b.slice(1)));
+  const grades = SHIP_GRADES.filter(g => typed.some(x => shipGrade(x.r) === g));
+  const classes = SHIP_CLASSES.filter(c => typed.some(x => shipClass(x.r) === c));
+  const specs = [
+    ["shipcomp-size", "All sizes", sizes, SF.sz],
+    ["shipcomp-grade", "All grades", grades, SF.gr],
+    ["shipcomp-class", "All classes", classes, SF.cls]
+  ];
+  for (const [id, allLabel, values, selected] of specs) {
+    const el = $(id);
+    const opts = [...values];
+    if (selected && !opts.includes(selected)) opts.push(selected);
+    const content = '<option value="">' + esc(allLabel) + '</option>' + opts.map(v =>
+      '<option value="' + esc(v) + '"' + (v === selected ? " selected" : "") + '>' +
+      esc(id === "shipcomp-grade" ? "Grade " + v : v) + '</option>').join("");
+    if (el.dataset.html !== content) { el.innerHTML = content; el.dataset.html = content; }
+    el.value = selected;
+    el.hidden = opts.length === 0;
+  }
+  const filters = $("shipcomp-refine");
+  filters.hidden = ![...filters.querySelectorAll("select")].some(el => !el.hidden) && !shipFiltersActive();
+  $("shipcomp-reset").hidden = !shipFiltersActive();
+}
+
 function renderLoot() {
   renderLootTabs();
   renderLocBar();
   renderCrateGuide();
   const filterBar = $("loot-filter-bar");
   const vBar = $("loot-verdict-bar");
-  if (curLootTab === "Loot Spots") { renderLootSpots(); return; }
+  if (curLootTab === "Loot Spots") {
+    if ($("shipcomp-filters")) $("shipcomp-filters").hidden = true;
+    renderLootSpots(); return;
+  }
   if (filterBar) filterBar.hidden = false;
   if (vBar) vBar.hidden = false;
 
   const hlNeeds = getHighlightNeeds();
-  const isCrossTab = Boolean(LF.q || curLocFilter);
-  const entries = ALL_ITEMS.filter(x => x.source === "loot" && (isCrossTab || x.tab === curLootTab) && lootMatches(x, hlNeeds));
+  const shipScoped = shipFiltersActive();
+  const isCrossTab = Boolean(LF.q || curLocFilter) && !shipScoped;
+  renderShipFilters(hlNeeds);
+  const entries = ALL_ITEMS.filter(x => x.source === "loot" && (isCrossTab || x.tab === curLootTab) && lootMatches(x, hlNeeds) && (!shipScoped || shipFilterMatch(x)));
+  if (curLootTab === "Ship Components" && !isCrossTab) entries.sort(compareShipComponents);
+  const shipBanner = shipScoped ? '<div class="cross-banner">Showing <b>' + entries.length.toLocaleString() + '</b> ship component' + (entries.length === 1 ? "" : "s") + (SF.type !== "all" ? " in <b>" + esc(SF.type) + "</b>" : "") + ((LF.q || curLocFilter) ? ' · Select All and reset component filters to search all Loot categories.' : '') + '</div>' : "";
 
   const view = $("loot-view");
   if (!entries.length) {
-    view.innerHTML = '<div class="empty">No items match your current filters.</div>';
+    view.innerHTML = shipBanner + '<div class="empty">No items match your current filters.</div>';
     return;
   }
 
@@ -977,7 +1101,7 @@ function renderLoot() {
     : "";
 
   const crossBanner = isCrossTab ? `<div class="cross-banner">Showing <b>${entries.length.toLocaleString()}</b> match${entries.length === 1 ? "" : "es"} across all Loot categories${LF.hideTrash ? " (Trash hidden)" : ""}</div>` : "";
-  view.innerHTML = `${shipNote}${crossBanner}<div class="table-scroll"><table><thead>${thead}</thead><tbody>${tbody}</tbody></table></div>${pagerHtml}`;
+  view.innerHTML = `${shipNote}${shipBanner}${crossBanner}<div class="table-scroll"><table><thead>${thead}</thead><tbody>${tbody}</tbody></table></div>${pagerHtml}`;
 }
 
 function renderCrateGuide() {
@@ -1940,8 +2064,14 @@ function jumpToItem(key) {
       targetSelector: `tr[data-item-key="${key}"]`
     });
   } else {
+    let jumpSf = { ...SF };
+    if (entry.tab === "Ship Components") {
+      if (!shipFilterMatch(entry)) jumpSf = { type: "all", sz: "", gr: "", cls: "" };
+      const idx = [...SHIP_ITEMS].sort(compareShipComponents).indexOf(entry);
+      if (idx >= lootPageLimit) lootPageLimit = idx + 50;
+    }
     pushView({
-      main: "loot", lTab: entry.tab, mTab: curMiningTab, locFilter: "",
+      main: "loot", lTab: entry.tab, sf: jumpSf, mTab: curMiningTab, locFilter: "",
       openItems: [key], scrollY: 0,
       targetSelector: `tr[data-item-key="${key}"]`
     });
@@ -1969,7 +2099,7 @@ function resetHome() {
   if ($("q")) $("q").value = "";
   document.querySelectorAll("#loot-filter-bar .chip, #loot-verdict-bar .chip").forEach(c => c.classList.remove("active"));
   if ($("hide-trash-btn")) { $("hide-trash-btn").classList.remove("active"); $("hide-trash-btn").setAttribute("aria-pressed", "false"); }
-  pushView({ main: "loot", lTab: "Materials", mTab: "ores", cTab: "blueprints", tTab: "commodities", locFilter: "", openItems: [], scrollY: 0 });
+  pushView({ main: "loot", lTab: "Materials", mTab: "ores", cTab: "blueprints", tTab: "commodities", locFilter: "", openItems: [], scrollY: 0, sf: { type: "all", sz: "", gr: "", cls: "" } });
 }
 
 // ==================== EVENT WIRING ====================
@@ -1998,6 +2128,40 @@ $("loot-tab-select")?.addEventListener("change", e => {
   if (nextTab === curLootTab) return;
   lootPageLimit = 150;
   pushView({ main: "loot", lTab: nextTab, mTab: curMiningTab, locFilter: curLocFilter, openItems: [], scrollY: 0 });
+});
+
+// Ship component type sections follow the same view history as Loot sub-tabs.
+$("shipcomp-types")?.addEventListener("click", e => {
+  const btn = e.target.closest("[data-ship-type]");
+  if (!btn) return;
+  const nextType = btn.dataset.shipType;
+  if (nextType === SF.type) return;
+  clearTimeout(lootSearchTimer);
+  if ($("q")) LF.q = $("q").value.trim().toLowerCase();
+  lootPageLimit = 150;
+  pushView({ ...snapshotView(), main: "loot", lTab: "Ship Components", openItems: [], scrollY: 0, sf: { ...SF, type: nextType } });
+  const current = document.querySelector("#shipcomp-types [aria-pressed='true']");
+  if (current) current.focus({ preventScroll: true });
+});
+[["shipcomp-size","sz"],["shipcomp-grade","gr"],["shipcomp-class","cls"]].forEach(([id, key]) => {
+  $(id)?.addEventListener("change", e => {
+    SF[key] = e.target.value;
+    lootPageLimit = 150;
+    syncCurrentSnapshot();
+    renderLoot();
+  });
+});
+$("shipcomp-reset")?.addEventListener("click", () => {
+  const hadType = SF.type !== "all";
+  lootPageLimit = 150;
+  const cleared = { type: "all", sz: "", gr: "", cls: "" };
+  if (hadType) {
+    pushView({ ...snapshotView(), main: "loot", lTab: "Ship Components", openItems: [], scrollY: 0, sf: cleared });
+  } else {
+    Object.assign(SF, cleared);
+    syncCurrentSnapshot();
+    renderLoot();
+  }
 });
 
 // Mining sub-tabs

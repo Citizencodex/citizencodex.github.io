@@ -414,6 +414,20 @@ tr.var-row{background:rgba(56,139,253,.04)}
   .erkul-build-form{grid-template-columns:1fr}
   .erkul-build-form button{width:100%}
 }
+.shipcomp-types{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;padding:8px 10px;background:#161b22;border:1px solid #30363d;border-radius:8px}
+.shipcomp-types .chip{font-family:inherit;color:#c9d1d9;transition:none;box-shadow:none;max-width:100%}
+.shipcomp-types .chip:hover{border-color:#58a6ff;color:#f0f6fc}
+.shipcomp-types .chip.on{background:#1c2d44;border-color:#58a6ff;color:#f0f6fc;outline:none;font-weight:700}
+.shipcomp-types .chip:focus-visible{outline:2px solid #e6edf3;outline-offset:2px}
+.shipcomp-types .ship-count{color:#9da7b3;font-weight:400}
+@media(max-width:480px){
+  .shipcomp-types{gap:5px;padding:6px}
+  .shipcomp-types .chip{padding:4px 7px;font-size:12px}
+  .shipcomp-refine{gap:6px;padding:6px;align-items:stretch}
+  .shipcomp-refine > .muted{display:none}
+  .shipcomp-refine select{flex:1 1 30%;width:auto;min-width:0;padding:6px 3px;font-size:13px}
+  .shipcomp-refine #shipcomp-reset{width:100%;justify-content:center}
+}
 </style>
 </head>
 <body>
@@ -471,6 +485,16 @@ tr.var-row{background:rgba(56,139,253,.04)}
     <span class="chip" data-vf="Use"><span class="vbadge v-Use">Use</span></span>
     <span class="chip" data-vf="Trash"><span class="vbadge v-Trash">Trash</span></span>
     <button type="button" class="hide-trash-btn" id="hide-trash-btn" aria-pressed="false">Hide trash</button>
+  </div>
+  <div id="shipcomp-filters" hidden>
+    <div class="shipcomp-types" id="shipcomp-types" role="group" aria-label="Ship component types"></div>
+    <div class="bp-sub-bar shipcomp-refine" id="shipcomp-refine">
+      <span class="muted" style="font-weight:700">Refine:</span>
+      <select id="shipcomp-size" aria-label="Filter ship components by size"></select>
+      <select id="shipcomp-grade" aria-label="Filter ship components by grade"></select>
+      <select id="shipcomp-class" aria-label="Filter ship components by class"></select>
+      <button type="button" class="btn" id="shipcomp-reset" style="padding:3px 9px;font-size:12px" hidden>Reset component filters</button>
+    </div>
   </div>
   <div id="loot-view" class="loot-view"></div>
 
