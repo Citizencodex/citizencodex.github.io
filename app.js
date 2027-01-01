@@ -2436,11 +2436,13 @@
   document.addEventListener("input",e=>{
     if(e.target.id==="ac-email-input")acEmailState().value=e.target.value;
     else if(e.target.id==="ac-link-email-input")acLinkState().value=e.target.value;
+    else if(e.target.id==="ac-ship-q"){acShipQ=e.target.value;const r=document.getElementById("ac-ship-results");if(r)r.innerHTML=acShipResults(acShipQ);}
   });
   document.addEventListener("keydown",e=>{
     if(e.key!=="Enter")return;
     if(e.target.id==="ac-email-input"){e.preventDefault();acDispatch("acEmailSend",null,e.target);}
     else if(e.target.id==="ac-link-email-input"){e.preventDefault();acDispatch("acLinkEmailSend",null,e.target);}
+    else if(e.target.id==="ac-ship-q"){e.preventDefault();const m=acShipMatches(acShipQ);if(m.length===1)acDispatch("acAddShipId",m[0].id,e.target);else e.target.blur();}
   });
   document.addEventListener("change",async e=>{
     const t=e.target;if(!t.getAttribute)return;
@@ -2575,6 +2577,27 @@
   function acBtn(action,label,val,cls,extra) {
     return '<button type="button" class="'+(cls||"btn-sm")+'" data-action="'+action+'"'+(val!=null?' data-val="'+esc(val)+'"':"")+(extra||"")+'>'+label+"</button>";
   }
+  let acShipQ="";
+  function acFold(t){return String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();}
+  function acShipMatches(q){
+    const terms=acFold(q).split(/\s+/).filter(Boolean);if(!terms.length)return [];
+    const owned=new Set(state.fleet.ships);
+    return SHIPS.filter(s=>!owned.has(s.id)).map(s=>{
+      const name=acFold(s.full),hay=name+" "+acFold([s.mfg,s.mfgCode,s.role,s.career,s.size,s.type,(s.cargo>0?"cargo freight hauling":"")].join(" "));
+      if(!terms.every(t=>hay.includes(t)))return null;
+      const n=acFold(s.name),first=terms[0];
+      const rank=n.startsWith(first)?0:name.split(/\s+/).some(w=>w.startsWith(first))?1:name.includes(first)?2:3;
+      return {s,rank};
+    }).filter(Boolean).sort((a,b)=>a.rank-b.rank||a.s.full.localeCompare(b.s.full)).map(x=>x.s);
+  }
+  function acShipResults(q){
+    if(!String(q||"").trim())return "";
+    const all=acShipMatches(q),list=all.slice(0,12);
+    if(!list.length)return '<div class="ac-ship-none muted">No ships match "'+esc(q)+'".</div>';
+    return list.map(s=>'<button type="button" role="listitem" class="ac-ship-hit" data-action="acAddShipId" data-val="'+esc(s.id)+'">'+ico("plus")+
+      '<span class="ac-ship-hit-text"><strong>'+esc(s.full)+'</strong><span class="muted">'+esc([s.role,s.size,(s.cargo?fmtNum(s.cargo)+" SCU":"")].filter(Boolean).join(" · "))+"</span></span></button>").join("")+
+      (all.length>list.length?'<div class="ac-ship-none muted">'+(all.length-list.length)+" more. Keep typing to narrow it down.</div>":"");
+  }
   function acOptions(options,value) {
     return options.map(o=>{
       const v=Array.isArray(o)?o[0]:o, l=Array.isArray(o)?o[1]:o;
@@ -2688,8 +2711,8 @@
 
     const available=SHIPS.filter(s=>!state.fleet.ships.includes(s.id)).slice().sort((a,b)=>a.full.localeCompare(b.full));
     h+=acSection("profile-fleet","My Fleet",
-      '<div class="ac-form"><select id="ac-add-ship" aria-label="Ship to add"><option value="">Choose a ship…</option>'+acOptions(available.map(s=>[s.id,s.full]),"")+"</select>"+
-      acBtn("acAddShip",ico("plus")+"Add ship")+"</div>"+
+      '<div class="ac-ship-search"><input id="ac-ship-q" type="search" enterkeyhint="done" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" placeholder="Search ships to add: name, maker, role" aria-label="Search ships to add" aria-controls="ac-ship-results" value="'+esc(acShipQ)+'">'+
+      '<div id="ac-ship-results" class="ac-ship-results" role="list" aria-live="polite">'+acShipResults(acShipQ)+"</div></div>"+
       (fs.ships.length?'<div class="ac-ship-grid">'+fs.ships.map(s=>acShipCard(s,true)).join("")+"</div>":'<div class="empty">Your fleet is empty. Choose a ship above to add one.</div>'),
       '<span class="muted mono">'+fs.count+" ships · "+fmtNum(fs.cargo)+" SCU</span>");
 
@@ -3119,9 +3142,8 @@
     }
     if(act==="acOpenShip"){const s=SHIP_BY_ID[val];navTo("ships",{shipRole:s.role,filter:s.name,openRow:"ship:"+s.id});return;}
     if(act==="acOpenWikelo"){const t=window.WDATA.trades.find(t=>String(t.id)===String(val));if(t)navTo("wikelo",{filter:t.name,openRow:"wikelo:"+t.id});return;}
-    if(act==="acAddShip"){
-      const id=acValue("ac-add-ship");if(!id){showToast("Choose a ship to add.");return;}
-      if(!state.fleet.ships.includes(id))toggleFleetShip(id);return;
+    if(act==="acAddShipId"){
+      if(SHIP_BY_ID[val]&&!state.fleet.ships.includes(val))toggleFleetShip(val);return;
     }
     if(act==="acAddBuild"){
       const ship=SHIP_BY_ID[acValue("ac-build-ship")];if(!ship)return;
