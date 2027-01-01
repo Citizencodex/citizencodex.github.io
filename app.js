@@ -463,7 +463,7 @@ function applyView(snap, restoreScrollPos) {
   else if (curMain === "crafting") renderCrafting();
   else if (curMain === "trade") renderTrade();
   else if (curMain === "trades") { renderStarred(); renderRewards(); }
-  else if (curMain === "guide") { renderItemGuide(); renderConflicts(); }
+  else if (curMain === "guide") { renderGuideShips(); renderItemGuide(); renderConflicts(); }
   else if (curMain === "mylist") renderMyList();
 
   if (restoreScrollPos && typeof snap.scrollY === "number") {
@@ -561,7 +561,7 @@ function getErkulComponentLink(name, cat, bpId) {
       exact: true
     };
   }
-  const catInfo = getErkulCatEntry(cat);
+  const catInfo = /tractor beam/i.test(String(name || "")) ? ERKUL_CAT_MAP["tractor beam"] : getErkulCatEntry(cat);
   if (catInfo) {
     return {
       url: "https://erkul.games/data?cat=" + encodeURIComponent(catInfo[0]),
@@ -595,9 +595,24 @@ function getErkulShipLink(tradeId, shipName, category) {
 
 function isErkulCraftingBp(bp) {
   if (!bp) return false;
+  if (bp.cat === "Other" && ["Salvage Module", "Salvage Head", "Tractor Beam"].includes(bp.sub)) return true;
   if (!["Ship Components", "Vehicle Weapons", "Mining Gear"].includes(bp.cat)) return false;
   if (bp.sub === "Mining Gadget") return false;
   return true;
+}
+
+function getErkulCompareLink(bp) {
+  let catInfo = getErkulCatEntry(bp.sub || bp.cat);
+  if (bp.cat === "Vehicle Weapons") catInfo = ERKUL_CAT_MAP["vehicle weapons"];
+  else if (/tractor beam/i.test(String(bp.n || ""))) catInfo = ERKUL_CAT_MAP["tractor beam"];
+  if (catInfo) {
+    return {
+      url: "https://erkul.games/data?cat=" + encodeURIComponent(catInfo[0]),
+      tooltip: "Compare " + catInfo[1] + " in Erkul",
+      exact: false
+    };
+  }
+  return getErkulComponentLink(bp.n, bp.sub || bp.cat, bp.id);
 }
 
 function renderErkulBtn(linkObj, label, small) {
@@ -1490,7 +1505,7 @@ function renderCraftingPlanner() {
       selEl.innerHTML = modeNote + recipes.map((item, idx) => {
         const bp = BP_BY_ID.get(item.id);
         if (!bp) return "";
-        const erkCompare = isErkulCraftingBp(bp) ? " " + renderErkulBtn(getErkulComponentLink(bp.n, bp.sub || bp.cat, bp.id), "Compare in Erkul ↗", true) : "";
+        const erkCompare = isErkulCraftingBp(bp) ? " " + renderErkulBtn(getErkulCompareLink(bp), "Compare in Erkul ↗", true) : "";
         return '<div class="goal-ing"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><button type="button" class="item-link-btn r-' + esc(bp.r) + '" data-jump-bp="' + esc(bp.id) + '"><b>' + esc(bp.n) + '</b></button> <span class="muted" style="font-size:11.5px">' + esc(bp.cat) + '</span>' + erkCompare + '</div><div class="cnt-ctrl"><button type="button" class="btn" data-pl-mult="' + idx + ':-1">−</button><input type="number" class="num-inp" min="1" max="999" value="' + item.mult + '" data-pl-mult-inp="' + idx + '" aria-label="Multiplier"><button type="button" class="btn" data-pl-mult="' + idx + ':1">+</button><button type="button" class="btn" data-pl-rem="' + idx + '" title="Remove">✕</button></div></div>';
       }).join("");
     }
@@ -1773,7 +1788,7 @@ function renderCrafting() {
     const promTag = bp.prom ? ' <span class="W" title="Wikelo Metamaterial">W</span>' : "";
     tbody += `<tr class="item-row${isOpen ? " open" : ""}${isHl ? " hl-row" : ""}" data-bp-id="${esc(bp.id)}">
       <td><span class="chev">${isOpen ? "▾" : "▸"}</span>${iconHtml}<span class="r-${esc(bp.r)}"><b>${esc(bp.n)}</b></span>${promTag}</td>
-      <td style="font-size:12.5px">${esc(bp.cat)}${bp.sub && bp.sub !== bp.cat ? ` <span class="muted">· ${esc(bp.sub)}</span>` : ""}</td>
+      <td style="font-size:12.5px">${esc(bp.cat)}${bp.sub && bp.sub !== bp.cat ? ` <span class="muted">· ${esc(bp.sub)}</span>` : ""}${isErkulCraftingBp(bp) ? '<div class="erkul-recipe-compare">' + renderErkulBtn(getErkulCompareLink(bp), "Compare in Erkul ↗", true) + '</div>' : ""}</td>
       <td style="font-size:12.5px">${specHtml}</td>
       <td style="font-size:12.5px;white-space:nowrap">${esc(bp.tl)}</td>
       <td>${renderSrcBadge(bp)}</td>
@@ -1952,6 +1967,30 @@ function renderRewards() {
 }
 
 // ==================== WIKELO BEGINNER GUIDE (Item Guide + Conflicts) ====================
+function isErkulReward(tr) {
+  return Boolean(tr && (tr.category === "Ships" || tr.category === "Ground vehicles"));
+}
+
+function renderGuideShips() {
+  const root = $("guide-ship-rewards");
+  if (!root || root.dataset.done) return;
+  const ships = WDATA.trades.filter(tr => tr.category === "Ships");
+  const ground = WDATA.trades.filter(tr => tr.category === "Ground vehicles");
+  const card = tr => '<div class="guide-ship-reward" data-guide-ship="' + esc(tr.id) + '">' +
+    '<button type="button" class="item-link-btn" data-jump-trade="' + esc(tr.id) + '" style="text-align:left;overflow-wrap:anywhere"><b>' + esc(tr.name) + '</b></button>' +
+    (tr.disabledInLive ? '<span class="badge b-dis">Disabled in 5.0 LIVE</span>' : '') +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto">' +
+    renderErkulBtn(getErkulShipLink(tr.id, tr.name, tr.category), "Open in Erkul ↗", true) +
+    '</div></div>';
+  root.innerHTML =
+    '<h4 id="guide-ships">Wikelo Ship Rewards (' + ships.length + ')</h4>' +
+    '<p class="muted" style="font-size:13px;margin:4px 0 10px">Click a reward name to see the items Wikelo asks for. Click <b>Open in Erkul ↗</b> to view the ship on Erkul, an external ship loadout and comparison site. For rewards not listed individually on Erkul, the button opens that category instead.</p>' +
+    '<div class="guide-ship-grid">' + ships.map(card).join("") + '</div>' +
+    '<h4>Ground Vehicle Rewards (' + ground.length + ')</h4>' +
+    '<div class="guide-ship-grid">' + ground.map(card).join("") + '</div>';
+  root.dataset.done = "1";
+}
+
 function renderItemGuide() {
   const root = $("itemGuideRoot");
   if (!root) return;
@@ -1978,7 +2017,7 @@ function renderConflicts() {
   const root = $("conflictsRoot");
   if (!root || root.dataset.done) return;
   root.innerHTML = (WDATA.conflicts || []).map(c => `<div style="padding:8px 0;border-bottom:1px solid #30363d;font-size:12.5px">
-    <b>${esc(c.reward)}</b> (${esc(c.contract)}) — <span class="badge b-med">${esc(c.type)}</span><br>
+    <b>${esc(c.reward)}</b> (${esc(c.contract)}) — <span class="badge b-med">${esc(c.type)}</span>${(() => { const tr = WDATA.trades.find(t => isErkulReward(t) && t.name === c.reward && t.contract === c.contract); return tr ? " " + renderErkulBtn(getErkulShipLink(tr.id, tr.name, tr.category), "Open in Erkul ↗", true) : ""; })()}<br>
     <span class="muted">${esc(c.detail)}</span>
   </div>`).join("");
   root.dataset.done = "1";
@@ -2024,7 +2063,7 @@ function renderMyList() {
         }
       }).join("");
       const pct = ML.trackCounts ? (totalNeed ? Math.round((totalHave / totalNeed) * 100) : 0) : (tr.items.length ? Math.round((doneRows / tr.items.length) * 100) : 0);
-      return `<div class="card" style="margin-bottom:10px"><div class="card-head"><div><h3 style="margin:0;font-size:15.5px"><button type="button" class="item-link-btn" data-jump-trade="${esc(tid)}">${esc(tr.name)}</button></h3><div class="muted" style="font-size:12px">${pct}% complete · ${esc(tr.contract)}</div></div><button type="button" class="btn" data-toggle-goal="${esc(tid)}">Remove</button></div><div class="prog-bar" style="margin:8px 0"><div class="prog-fill" style="width:${pct}%"></div></div><div>${rowsHtml}</div></div>`;
+      return `<div class="card" style="margin-bottom:10px"><div class="card-head"><div><h3 style="margin:0;font-size:15.5px"><button type="button" class="item-link-btn" data-jump-trade="${esc(tid)}">${esc(tr.name)}</button></h3><div class="muted" style="font-size:12px">${pct}% complete · ${esc(tr.contract)}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${isErkulReward(tr) ? renderErkulBtn(getErkulShipLink(tr.id, tr.name, tr.category), "Open in Erkul ↗", true) : ""}<button type="button" class="btn" data-toggle-goal="${esc(tid)}">Remove</button></div></div><div class="prog-bar" style="margin:8px 0"><div class="prog-fill" style="width:${pct}%"></div></div><div>${rowsHtml}</div></div>`;
     }).join("");
   }
 

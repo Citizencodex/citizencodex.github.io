@@ -402,6 +402,11 @@ tr.var-row{background:rgba(56,139,253,.04)}
 .erkul-btn-sm{padding:2px 7px;font-size:11.5px;border-radius:5px}
 .erkul-help{background:#131b2b;border:1px solid #253450;border-radius:8px;padding:9px 12px;margin:8px 0 10px;font-size:12.5px;color:#c9d1d9;line-height:1.5}
 .erkul-help b{color:#79c0ff}
+.guide-ship-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:8px}
+.guide-ship-reward{display:flex;flex-direction:column;align-items:stretch;gap:7px;background:#0d1117;border:1px solid #30363d;border-radius:8px;padding:9px 11px;font-size:13px}
+.guide-ship-reward .erkul-btn{align-self:flex-start}
+.erkul-recipe-compare{margin-top:5px}
+#guide-ships{scroll-margin-top:70px}
 .erkul-build-form{display:grid;grid-template-columns:1.4fr 1fr 1.2fr auto;gap:8px;align-items:center;margin-bottom:10px}
 .erkul-build-form input{background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:7px 9px;font:inherit;font-size:13px;min-width:0}
 .erkul-build-form input:focus{outline:none;border-color:#58a6ff}
@@ -893,6 +898,7 @@ tr.var-row{background:rgba(56,139,253,.04)}
 
   <nav class="toc" aria-label="Beginner Guide contents">
     <a href="#start-here" data-guide-jump="start-here">1. Start Here (Day 1)</a>
+    <a href="#guide-ships" data-guide-jump="guide-ships">Ship Rewards &amp; Erkul</a>
     <a href="#metamaterials" data-guide-jump="metamaterials">2. Metamaterial Recipes</a>
     <a href="#turn-in" data-guide-jump="turn-in">3. Turn-In &amp; Mistakes</a>
     <a href="#glossary" data-guide-jump="glossary">4. Glossary</a>
@@ -953,6 +959,7 @@ tr.var-row{background:rgba(56,139,253,.04)}
     <li><strong>First mining ship:</strong> Mine Carinite/Jaclium/Saldynium → <strong>Wikelo Prospector</strong> (<em>Prospects Look Good</em>, 6 Favors + ores, +30 rep) or <strong>Drake Golem</strong> (<em>Golem Rocks</em>, 10 Favors + ores, +30 rep).</li>
     <li><strong>Build rep toward 340 / 999:</strong> Stack armor (+25), mid-tier ships (+100–250), or a 5.0 Metamaterial ship (+500). Completing <strong>Polaris</strong> (+1,000 rep) unlocks <em>Very Best Customer</em> (999) in one shot for the <strong>Idris-P</strong>.</li>
   </ol>
+  <div id="guide-ship-rewards" style="margin-top:18px"></div>
 </section>
   <section id="metamaterials" class="box">
   <h2>2. Alpha 5.0 Metamaterial Test Recipes (Live-Verified)</h2>
@@ -1114,6 +1121,6 @@ tr.var-row{background:rgba(56,139,253,.04)}
 <script src="data-prices.js?v=91bd20eb71e8"></script>
 <script src="data-trade.js?v=2721b092ace6"></script>
 <script src="data-erkul.js?v=edf22d5cb431"></script>
-<script src="app.js?v=e3f5c5c579c3"></script>
+<script src="app.js?v=bdc5f3e41540"></script>
 </body>
 </html>
