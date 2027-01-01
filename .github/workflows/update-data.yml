@@ -2,17 +2,21 @@ name: Update UEX Prices & Check Game Version
 
 on:
   schedule:
-    # Refresh UEX commodity & item prices every 6 hours
-    - cron: "0 */6 * * *"
+    # Refresh UEX commodity & item prices every 2 hours
+    - cron: "0 */2 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
   issues: write
 
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
 jobs:
   update-prices:
-    name: Refresh UEX prices (every 6h)
+    name: Refresh UEX prices (every 2h)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -38,6 +42,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           node scripts/cache-bust.mjs --prices-only
+          node scripts/cache-bust.mjs --check
           git add data-prices.js data-trade.js index.html
           git commit -m "chore(data): refresh UEX prices ($(date -u +'%Y-%m-%d %H:%M UTC'))"
           if ! git push; then
@@ -53,12 +58,12 @@ jobs:
   check-game-version:
     name: Daily Star Citizen LIVE version check
     runs-on: ubuntu-latest
-    # Run once a day (00:00 UTC) or on manual dispatch
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 */6 * * *'
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 */2 * * *'
     steps:
-      - name: Check api.star-citizen.wiki LIVE build against 5.0.0-LIVE.13486822
+      - name: Check api.star-citizen.wiki LIVE build against the site's build
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
           CURRENT_BUILD: "5.0.0-LIVE.13486822"
         run: |
           HOUR_UTC=$(date -u +%H)
@@ -66,13 +71,13 @@ jobs:
             echo "Skipping version check outside 00:00 UTC daily window."
             exit 0
           fi
-          LIVE_VER=$(node -e '
-            const res = await fetch("https://api.star-citizen.wiki/api/v2/game-versions?filter[is_default]=1");
+          LIVE_VER=$(node --input-type=module -e '
+            const res = await fetch("https://api.star-citizen.wiki/api/v2/game-versions?filter[is_default]=1", { headers: { "User-Agent": "citizen-codex-updater/1.0 (+https://citizencodex.github.io/)" } });
             if (!res.ok) process.exit(0);
             const j = await res.json();
             const v = j?.data?.[0]?.code || j?.data?.[0]?.version || "";
             process.stdout.write(String(v));
-          ')
+          ' || true)
           echo "Detected LIVE version: ${LIVE_VER:-unknown} (site built for: $CURRENT_BUILD)"
           if [ -z "$LIVE_VER" ] || [ "$LIVE_VER" = "$CURRENT_BUILD" ]; then
             exit 0
@@ -83,6 +88,6 @@ jobs:
             echo "Issue already open for $LIVE_VER."
             exit 0
           fi
-          gh issue create \
-            --title "$TITLE" \
-            --body "The live game build on `api.star-citizen.wiki` changed from `$CURRENT_BUILD` to `$LIVE_VER`.\n\nPlease re-verify crafting blueprints, Wikelo trades, mining stats, and loot tables for the new patch."
+          # Body written with printf and single-quoted format so backticks are literal Markdown, never shell commands
+          printf 'The live game build on `api.star-citizen.wiki` changed from `%s` to `%s`.\n\nPlease re-verify crafting blueprints, Wikelo trades, mining stats, and loot tables for the new patch.\n' "$CURRENT_BUILD" "$LIVE_VER" > issue-body.md
+          gh issue create --title "$TITLE" --body-file issue-body.md

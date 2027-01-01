@@ -1,3439 +1,3534 @@
-"use strict";
-(() => {
-const WDATA = window.WDATA;
-const MDATA = window.MINING_DATA;
-const LDATA = window.LOOT_DATA;
-const CDATA = window.CRAFTING_DATA || { recipes: [], categories: [], catCounts: {}, srcCounts: {} };
-const PDATA = window.PRICE_DATA || { fetchedAt: "", terminals: {}, items: {} };
-const TDATA = window.TRADE_DATA || { fetchedAt: "", terminals: {}, commodities: [] };
-const EDATA = window.ERKUL_MAP || { items: {}, bp: {}, ships: {} };
+(function () {
+  "use strict";
 
-const CRAFT_ICONS = {"component": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" role=\"img\" aria-label=\"Ship component\"><title>Ship component</title><path d=\"M19.83 17.8c-.11 0-.22-.04-.29-.11a.543.543 0 0 1-.15-.77c.99-1.46 1.5-3.18 1.5-4.97s-.51-3.51-1.5-4.97c-.18-.26-.11-.58.15-.77s.58-.11.77.15c1.1 1.64 1.68 3.54 1.68 5.55s-.58 3.94-1.68 5.55c-.15.26-.29.33-.47.33Zm-15.7 0c-.18 0-.33-.07-.44-.22-1.1-1.61-1.68-3.54-1.68-5.55s.58-3.94 1.68-5.55c.18-.26.51-.29.77-.15.26.18.33.51.15.77-1.02 1.42-1.53 3.1-1.53 4.93s.51 3.51 1.5 4.97c.18.26.11.58-.15.77-.07 0-.18.04-.29.04ZM17.24 4.69c-.11 0-.22-.04-.29-.11-2.88-1.97-7.01-1.97-9.9 0-.26.18-.58.11-.77-.15s-.11-.58.15-.77c3.25-2.23 7.85-2.23 11.1 0 .26.18.33.51.15.77-.11.18-.26.26-.44.26M11.98 22c-2.01 0-3.94-.58-5.55-1.68a.543.543 0 0 1-.15-.77c.18-.26.51-.33.77-.15 2.88 1.97 7.01 1.97 9.9 0 .26-.18.58-.11.77.15s.11.58-.15.77c-1.64 1.1-3.58 1.68-5.59 1.68m2.92-10.81-4.45 6.94h-.48l1.35-5.4H9.06l1.1-6.28h3.98l-1.9 4.74z\"/></svg>", "mining": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"2 1 20 20\" fill=\"currentColor\" role=\"img\" aria-label=\"Mining gear\"><title>Mining gear</title><path d=\"M12 8.47c.92 0 1.68.75 1.68 1.68 0 .62-.34 1.17-.85 1.46v10.4h-1.65v-10.4a1.67 1.67 0 0 1-.85-1.46c0-.93.75-1.68 1.67-1.68\"/><path d=\"M12.68 4.83c.97.12 1.86.51 2.59 1.08l2.01-2.01.96.96-2.01 2.01c.57.73.96 1.62 1.08 2.59h2.87v1.36H16v-.68c0-2.2-1.8-4-4-4s-3.99 1.8-3.99 4v.68H3.82V9.46h2.87c.12-.97.51-1.86 1.08-2.59L5.76 4.86l.96-.96 2.01 2.01c.73-.57 1.62-.96 2.59-1.08V2h1.36zm2.138 9.102.961-.961 2.454 2.453-.962.962zm-9.057 1.496 2.454-2.454.962.962-2.454 2.453z\"/></svg>", "fps": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" role=\"img\" aria-label=\"FPS weapon\"><title>FPS weapon</title><g transform=\"translate(12 12) rotate(-35) scale(.44) translate(-25 -25)\"><path d=\"M50 20.4h-1.6l-1.1-2.2h-1.2l-.1.2h-1.6l-.1-.2h-.6l-.1.2H42v-.1h-.6l-.1.2h-1.6l-.1-.2H39v.1h-1.6l-.1-.2h-.6l-.1.2H35v-.1h-.6l-.1.2h-1.6l-.1-.2H32v.1h-1.6l-.1-.2h-.6l-.1.2H28v-.1h-.6l-.1.2h-1.6l-.1-.2h-.5L22 17.1l-1.6.7H5.9l-.3.3H2l-1.6 1s-.5.3-.4.9l.6 3.6.2 3.9s-.2.5.5.6 2.3.4 2.3.4l.2.5 2 1.2 1.3-.6 14.7 3.3s.9.2 1.8-.2c.9-.3 5-1.4 5-1.4L27.4 25l.1-.2 1-1.2.3-.6.3.5h15l.7-.4h1.7l.6-.8.2-.1.2-.2H50zM3.3 26.3s-.6.7-.8.7-.4-.6-.4-.6-.3-1-.3-1.2.1-.3.1-.3 1.4-1.1 1.5-1.3c.1-.1.3-.1.3-.1H5c.2 0 .1.3.1.3zm10.8.2c-.4.6-1.5 2.6-1.5 2.6-4.9-.2-7-1.4-7.6-1.7s-.4-.8-.4-.8l1.6-2.1-.1-.2.4-.3h.2s3.1-.9 3.5-1 .4-.4.4-.4l-.1-.6h1.6l.1.7 1 .7h.9s1.2-.1 1.2.7c.1 1-.7 1.7-1.2 2.4m4.3-2.1h.3l-.1.3v.8l.5.4h.5l-.4-.6v-.5l.6-.5h.7c.6.1.6.7.6.7s-.4.8-.6 1.1-.4.3-.4.3h-1.4l-.7-.6v-1.1zm2.8 7.6-4.6-1.1v-.4l-.2-.2s.4-1.2.5-1.4c0-.2.3-.5.6-.6.4-.1 0-.5 0-.8s.2-.6.2-.6h.7l.3-.1h1.7l1.9 1.5s.2.6.5 2.4c.3 1.9-1.6 1.3-1.6 1.3\"/></g></svg>", "vehicle": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"2 2 20 20\" fill=\"currentColor\" role=\"img\" aria-label=\"Vehicle weapon\"><title>Vehicle weapon</title><path d=\"M13.97 19.63h2.67v.53H5.8v-.8l3.63-.77-.87-2.7-2.5.63c-.8-.47-1.23-.73-2.03-1.2l-.53-2.07 8.07-2.1.27 1.07 8.07-2.1.4 1.53-8.07 2.1.27 1.07-2.17.63 1 3.17 2.27.3.37.7ZM12.57 7.5l.27 1.07-6.43 1.67c-.8-.47-1.23-.73-2.03-1.2l-.53-2.07 8.07-2.1.27 1.03 7.93-2.07.4 1.53-7.93 2.07v.07Z\"/></svg>", "armor": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Armor\"><title>Armor (custom icon)</title><path d=\"M8.5 3.5 12 6l3.5-2.5 3 1.5 1.5 4-3.5 1.5V21h-9V10.5L5 9l1.5-4z\"/><path d=\"M5 9 2.5 7.5 6 4l2.5-.5M19 9l2.5-1.5L18 4l-2.5-.5\"/><path d=\"M7.5 14.5 12 16l4.5-1.5M9 21v-3.5h6V21\"/></svg>"};
-
-const WBADGE = '<span class="W" title="Needed for Wikelo — click to jump to trade">W</span>';
-const LOOT_TABS = ["Materials", "Valuables & Collectibles", "Weapons", "Armor", "Clothing", "Attachments & Gear", "Consumables & Contraband", "Ship Components", "Wikelo & Mission", "Loot Spots"];
-const MAIN_TABS = ["loot", "mining", "crafting", "trade", "trades", "guide", "mylist"];
-const LISTKEY = "sc-loot-cheatsheet-mylist-v1";
-const WKEY = "wikelo-all-rewards-5.0-v1";
-
-const $ = id => document.getElementById(id);
-const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const slug = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-const normName = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-
-// Build unified item index across Loot tabs + Mining Ores
-const ALL_ITEMS = [];
-const BY_KEY = new Map();
-const BY_NAME = new Map();
-
-for (const tabName of Object.keys(LDATA.tabs)) {
-  const rows = LDATA.tabs[tabName].rows;
-  rows.forEach((r, idx) => {
-    const baseKey = "loot-" + slug(r.n);
-    const key = BY_KEY.has(baseKey) ? ("loot-" + slug(tabName) + "-" + slug(r.n)) : baseKey;
-    const _hay = (r.n + " " + (r.for || "") + " " + (r.cat || "") + " " + (r.kind || "") + " " + (r.where || "") + " " + (r.ver || "") + " " + (r.vr || "") + " " + (r.dmg || "") + " " + (r.lvl || "") + " " + (r.slot || "") + " " + (r.grade || "") + " " + (r.sz || "") + " " + (r.base || "") + " " + (r.spot || "") + " " + tabName + " " + (r.sys || []).join(" ")).toLowerCase();
-    const entry = { key, source: "loot", tab: tabName, idx, r, _hay };
-    ALL_ITEMS.push(entry);
-    BY_KEY.set(key, entry);
-    if (!BY_NAME.has(r.n.toLowerCase())) BY_NAME.set(r.n.toLowerCase(), entry);
-  });
-}
-MDATA.ores.forEach((r, idx) => {
-  const key = "ore-" + slug(r.n);
-  const entry = { key, source: "mining", tab: "Ores & Gems", idx, r };
-  ALL_ITEMS.push(entry);
-  BY_KEY.set(key, entry);
-  BY_NAME.set(r.n.toLowerCase(), entry);
-});
-
-// Map Wikelo ingredient names -> Loot/Mining item entry (supports exact + family matches like RCMBNT, Armor pieces, Ores)
-function resolveItemByWikeloName(wName) {
-  if (!wName) return null;
-  const low = wName.toLowerCase().trim();
-  if (BY_NAME.has(low)) return BY_NAME.get(low);
-  // Strip "(Ore)" or "(Raw)"
-  const stripped = low.replace(/\s*\((ore|raw)\)$/i, "");
-  if (BY_NAME.has(stripped)) return BY_NAME.get(stripped);
-  // RCMBNT vials
-  if (/^rcmbnt-pwl-/i.test(low)) return BY_NAME.get("rcmbnt-pwl-1 / 2 / 3") || null;
-  if (/^rcmbnt-rgl-/i.test(low)) return BY_NAME.get("rcmbnt-rgl-1 / 2 / 3") || null;
-  if (/^rcmbnt-xtl-/i.test(low)) return BY_NAME.get("rcmbnt-xtl-1 / 2 / 3") || null;
-  // Armor piece -> Armor set
-  const armorPrefixes = [
-    ["bul-h4", "bul-h4 armor"],
-    ["monolith", "monolith armor"],
-    ["palatino", "palatino armor"],
-    ["geist", "geist armor (asd edition)"],
-    ["corbel", "corbel armor (mire)"],
-    ["antium", "antium armor"],
-    ["monde", "monde armor"],
-    ["testudo", "testudo armor (turfwar)"],
-    ["strata", "strata armor"],
-    ["adp-mk4", "adp-mk4 armor (woodland)"],
-    ["novikov", "novikov exploration suit"],
-    ["venture", "venture armor"],
-    ["tailwind", "tailwind flight suit"],
-    ["xanthule", "xanthule flight suit"]
-  ];
-  for (const [pref, target] of armorPrefixes) {
-    if (low.startsWith(pref) && BY_NAME.has(target)) return BY_NAME.get(target);
-  }
-  return null;
-}
-
-// Build reverse index: item.key -> [{ trade, qty, unit, rawName }]
-const W_BY_ID = new Map(WDATA.trades.map(t => [t.id, t]));
-const USED_IN = new Map();
-for (const tr of WDATA.trades) {
-  for (const it of tr.items || []) {
-    const entry = resolveItemByWikeloName(it.item);
-    if (entry) {
-      if (!USED_IN.has(entry.key)) USED_IN.set(entry.key, []);
-      USED_IN.get(entry.key).push({ trade: tr, qty: it.qty, unit: it.unit, rawName: it.item });
-    }
-  }
-}
-// Also link Metamaterial ingredients (Stileron, Ouratite, Titanium, Riccite, Yormandi Eye, Savrilium, WiDoW, Pouchweed, Carinite Pure, Elespo, Valakkar Fang Apex)
-const META_USED_IN = new Map();
-for (const [mName, mObj] of Object.entries(WDATA.metamaterials || {})) {
-  for (const ing of mObj.ingredients || []) {
-    const entry = resolveItemByWikeloName(ing.item);
-    if (entry) {
-      if (!META_USED_IN.has(entry.key)) META_USED_IN.set(entry.key, []);
-      META_USED_IN.get(entry.key).push({ metaName: mName, qty: ing.qty, unit: ing.unit, minQuality: ing.minQuality });
-    }
-  }
-}
-
-// ==================== CRAFTING BLUEPRINT INDEX ====================
-function resolveItemByCraftingName(cName) {
-  if (!cName) return null;
-  const low = cName.toLowerCase().trim();
-  if (BY_NAME.has(low)) return BY_NAME.get(low);
-  if (low === "aluminum" && BY_NAME.has("aluminium")) return BY_NAME.get("aluminium");
-  if (low === "pressurized ice" && BY_NAME.has("ice")) return BY_NAME.get("ice");
-  const stripped = low.replace(/\s*\((ore|raw)\)$/i, "");
-  if (BY_NAME.has(stripped)) return BY_NAME.get(stripped);
-  return resolveItemByWikeloName(cName);
-}
-const BP_BY_ID = new Map();
-const BP_BY_NAME = new Map();
-const CRAFT_USED_IN = new Map();
-for (const bp of CDATA.recipes || []) {
-  bp._hay = (
-    bp.n + " " + bp.cat + " " + (bp.sub || "") + " " + (bp.sz || "") + " " + (bp.gr ? "grade " + bp.gr : "") + " " + (bp.cls || "") + " " +
-    (bp.ings || []).map(i => i.n).join(" ") + " " +
-    (bp.m || []).map(m => m.t).join(" ") + " " + (bp.comm || "")
-  ).toLowerCase();
-  BP_BY_ID.set(bp.id, bp);
-  BP_BY_NAME.set(bp.n.toLowerCase(), bp);
-  for (const ing of bp.ings || []) {
-    const entry = resolveItemByCraftingName(ing.n);
-    if (entry) {
-      if (!CRAFT_USED_IN.has(entry.key)) CRAFT_USED_IN.set(entry.key, []);
-      CRAFT_USED_IN.get(entry.key).push({ bp, q: ing.q, u: ing.u, mq: ing.mq, g: ing.g });
-    }
-  }
-}
-
-// ==================== STORAGE (My List + Wikelo) ====================
-function emptyMyList() {
-  return { version: 4, items: [], goals: [], highlights: [], bpGoals: [], bpHighlights: [], bpProgress: {}, bpChecks: {}, erkulBuilds: [], trackCounts: true, goalChecks: {} };
-}
-function normalizeMyList(raw) {
-  const out = emptyMyList();
-  if (!raw) return out;
-  // Schema migration: handle legacy array of item keys or v1 keys without "loot-"/"ore-" prefix
-  const migrateKey = k => {
-    if (BY_KEY.has(k)) return k;
-    if (BY_KEY.has("loot-" + k)) return "loot-" + k;
-    if (BY_KEY.has("ore-" + k)) return "ore-" + k;
-    return null;
+  // ── Flat Game-Style SVG Icons (no emoji, no glow) ──────────────────────────
+  const ICONS = {
+    home: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"><path d="M3 9.5L10 3.5L17 9.5"/><path d="M5.5 8.5V16.5H14.5V8.5"/></svg>',
+    back: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"><path d="M12.5 4.5L7 10L12.5 15.5"/><path d="M7.5 10H16"/></svg>',
+    search: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2L17 17" stroke-linecap="square"/></svg>',
+    loot: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 6.5L10 3L17 6.5V13.5L10 17L3 13.5V6.5Z"/><path d="M3 6.5L10 10L17 6.5M10 10V17"/></svg>',
+    ship: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 2.5L13 8.5L17.5 13L13 13.5L11.5 17H8.5L7 13.5L2.5 13L7 8.5L10 2.5Z"/></svg>',
+    fleet: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 3L12.5 8.5L10 10.5L7.5 8.5L10 3Z"/><path d="M4.5 10.5L6.5 14.5L4.5 16L2.5 14.5L4.5 10.5Z"/><path d="M15.5 10.5L17.5 14.5L15.5 16L13.5 14.5L15.5 10.5Z"/></svg>',
+    mining: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 16L11.5 8.5"/><path d="M8.5 4.5C11.5 4.5 14.5 6.5 16 9.5L13.5 11C12.5 8.5 10.5 7 8 6.5L8.5 4.5Z"/></svg>',
+    craft: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12.5 4.5A3.5 3.5 0 0 0 8 9L4 13L7 16L11 12A3.5 3.5 0 0 0 15.5 7.5L13.2 9.8L10.2 6.8L12.5 4.5Z"/></svg>',
+    wikelo: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="10,2.5 12.4,7.3 17.5,8 13.7,11.7 14.6,17 10,14.5 5.4,17 6.3,11.7 2.5,8 7.6,7.3"/></svg>',
+    guide: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4.5H9.5C10.5 4.5 11 5 11 6V16C11 15 10.2 14.5 9.2 14.5H4V4.5Z"/><path d="M16 4.5H10.5C9.5 4.5 9 5 9 6V16C9 15 9.8 14.5 10.8 14.5H16V4.5Z"/></svg>',
+    trade: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3.5 7H16.5M13.5 4L16.5 7L13.5 10"/><path d="M16.5 13H3.5M6.5 10L3.5 13L6.5 16"/></svg>',
+    list: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 5.5H6M8.5 5.5H16.5M4 10H6M8.5 10H16.5M4 14.5H6M8.5 14.5H16.5"/></svg>',
+    user: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="7" r="3.2"/><path d="M4 16.5C4.8 13.2 7.2 12 10 12C12.8 12 15.2 13.2 16 16.5"/></svg>',
+    share: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="14.5" cy="5" r="2"/><circle cx="5.5" cy="10" r="2"/><circle cx="14.5" cy="15" r="2"/><path d="M7.3 9L12.7 6M7.3 11L12.7 14"/></svg>',
+    plus: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 4V16M4 10H16"/></svg>',
+    check: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4.5 10.5L8.2 14.2L15.8 6"/></svg>',
+    ext: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M11 4H16V9M16 4L9.5 10.5"/><path d="M14 11.5V16H4V6H8.5"/></svg>',
+    chev: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6.5 8L10 11.5L13.5 8"/></svg>',
+    grid: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3.5" y="3.5" width="5" height="5"/><rect x="11.5" y="3.5" width="5" height="5"/><rect x="3.5" y="11.5" width="5" height="5"/><rect x="11.5" y="11.5" width="5" height="5"/></svg>',
+    menu: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"><path d="M3.5 5.5H16.5M3.5 10H16.5M3.5 14.5H16.5"/></svg>',
+    sort: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"><path d="M5 6L8 3L11 6"/><path d="M5 10L8 13L11 10"/></svg>',
+    sortAsc: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 3.5L12.5 10.5H3.5L8 3.5Z"/></svg>',
+    sortDesc: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 12.5L3.5 5.5H12.5L8 12.5Z"/></svg>',
+    star: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="10,2.5 12.4,7.3 17.5,8 13.7,11.7 14.6,17 10,14.5 5.4,17 6.3,11.7 2.5,8 7.6,7.3"/></svg>',
+    starFill: '<svg viewBox="0 0 20 20" fill="currentColor" stroke="currentColor" stroke-width="1.2"><polygon points="10,2.5 12.4,7.3 17.5,8 13.7,11.7 14.6,17 10,14.5 5.4,17 6.3,11.7 2.5,8 7.6,7.3"/></svg>',
+    rows: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3.5 5.5H16.5M3.5 10H16.5M3.5 14.5H16.5"/></svg>',
+    close: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 5L15 15M15 5L5 15"/></svg>',
+    weapon: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9H15L17 7V11H12L10 14H7L8 11H3V9Z"/></svg>',
+    armor: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 3L16 5.5V10.5C16 14 13.4 16.4 10 17.5C6.6 16.4 4 14 4 10.5V5.5L10 3Z"/></svg>',
+    clothing: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 4L10 6L13 4L16.5 6.5L15 10L13.5 9V16.5H6.5V9L5 10L3.5 6.5L7 4Z"/></svg>',
+    comp: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="5" width="10" height="10"/><path d="M8 2V5M12 2V5M8 15V18M12 15V18M2 8H5M2 12H5M15 8H18M15 12H18"/></svg>',
+    ore: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="10,2.5 16.5,7 14.5,16.5 5.5,16.5 3.5,7"/></svg>',
+    consumable: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6.5" y="4" width="7" height="13" rx="1"/><path d="M8 4V2.5H12V4M8 9.5H12M10 7.5V11.5"/></svg>'
   };
-  if (Array.isArray(raw)) {
-    out.items = [...new Set(raw.map(migrateKey).filter(Boolean))];
-    return out;
+
+  function ico(name, cls) {
+    return '<span class="ico ' + (cls || "") + '">' + (ICONS[name] || ICONS.loot) + "</span>";
   }
-  if (typeof raw === "object") {
-    if (Array.isArray(raw.items)) out.items = [...new Set(raw.items.map(migrateKey).filter(Boolean))];
-    if (Array.isArray(raw.goals)) out.goals = [...new Set(raw.goals.filter(id => W_BY_ID.has(id)))];
-    if (Array.isArray(raw.highlights)) out.highlights = [...new Set(raw.highlights.filter(id => W_BY_ID.has(id)))];
-    if (typeof raw.trackCounts === "boolean") out.trackCounts = raw.trackCounts;
-    if (raw.goalChecks && typeof raw.goalChecks === "object") out.goalChecks = { ...raw.goalChecks };
-    if (Array.isArray(raw.bpGoals)) {
-      const seen = new Set();
-      for (const g of raw.bpGoals) {
-        const id = typeof g === "string" ? g : g?.id;
-        if (!id || seen.has(id) || !BP_BY_ID.has(id)) continue;
-        seen.add(id);
-        const mult = Math.max(1, Math.min(999, Math.floor(Number(typeof g === "object" ? g.mult : 1) || 1)));
-        out.bpGoals.push({ id, mult });
+
+  function catIconName(cat) {
+    const c = String(cat || "").toLowerCase();
+    if (c.includes("weapon")) return "weapon";
+    if (c.includes("armor")) return "armor";
+    if (c.includes("cloth")) return "clothing";
+    if (c.includes("ship") || c.includes("component")) return "comp";
+    if (c.includes("material") || c.includes("ore") || c.includes("gem")) return "ore";
+    if (c.includes("consum") || c.includes("contra")) return "consumable";
+    if (c.includes("wikelo")) return "wikelo";
+    return "loot";
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function norm(s) {
+    return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  }
+
+  function fmtNum(n) {
+    if (n == null || isNaN(n)) return "—";
+    return Number(n).toLocaleString("en-US");
+  }
+
+  function fmtCrew(min, max) {
+    const a = Number(min || 1), b = Number(max || a);
+    const lo = Math.min(a, b), hi = Math.max(a, b);
+    return lo === hi ? lo + " crew" : lo + "–" + hi + " crew";
+  }
+
+  function fmtAuec(n) {
+    if (n == null || isNaN(n) || n <= 0) return "—";
+    if (n >= 1e6) return (n / 1e6).toFixed(2).replace(/\.00$/, "") + "M aUEC";
+    return fmtNum(Math.round(n)) + " aUEC";
+  }
+
+  function verdictClass(vc) {
+    if (!vc) return "v-use";
+    if (vc.includes("Wikelo")) return "v-wikelo";
+    if (vc.includes("Crafting")) return "v-craft";
+    if (vc === "Sell") return "v-sell";
+    if (vc === "Trash") return "v-trash";
+    return "v-use";
+  }
+
+  // ── Media & Image Helpers ──────────────────────────────────────────────────
+  let MEDIA = window.MEDIA_DATA || { banners: {}, items: {} };
+  function rawOreFor(name) {
+    return (MEDIA.rawOres && MEDIA.rawOres[norm(name)]) || null;
+  }
+  function getItemImg(name) {
+    const ore = rawOreFor(name);
+    if (ore) return ore.url || null;
+    const url = MEDIA.items[norm(name)] || null;
+    if (url && /Cargo_-_(Metal|Minerals)/i.test(url)) return null;
+    return url;
+  }
+  function oreRarityColor(ore) {
+    return { trash:"#9aa3ad", common:"#cbd5e1", uncommon:"#3fb950", rare:"#5b9cf6", epic:"#b978fa", legendary:"#e08a1e" }[ore.rarity] || "#cbd5e1";
+  }
+  function oreTextOnly(name) {
+    const ore = rawOreFor(name);
+    return ore ? '<span class="ore-none" data-ore-none="' + esc(name) + '" hidden></span>' : "";
+  }
+  function decorateOreText(root) {
+    if (!root) return;
+    root.querySelectorAll("[data-ore-none]:not([data-done])").forEach(mark => {
+      mark.setAttribute("data-done", "1");
+      const name = mark.getAttribute("data-ore-none");
+      const ore = rawOreFor(name);
+      const parent = mark.parentElement;
+      if (!ore || !parent) return;
+      const color = oreRarityColor(ore);
+      parent.classList.add("ore-no-thumb");
+      const badge = document.createElement("span");
+      badge.className = "ore-rarity";
+      badge.style.color = color;
+      badge.style.borderColor = color;
+      badge.textContent = ore.rarity ? ore.rarity.charAt(0).toUpperCase() + ore.rarity.slice(1) : "Mineral";
+
+      let target = null;
+      if (parent.classList.contains("item-detail-layout")) {
+        target = document.createElement("div");
+        target.className = "ore-detail-name";
+        target.textContent = name;
+        mark.replaceWith(target);
+      } else if (parent.classList.contains("trade-ore-image")) {
+        target = parent.querySelector(":scope > span:not(.ore-none)");
+      } else {
+        target = parent.querySelector(".row-name,.mat-name,.mat-dd-hdr strong,.s-title,.plan-title strong");
+      }
+      if (!target) {
+        target = document.createElement("span");
+        target.className = "ore-detail-name";
+        target.textContent = name;
+        mark.replaceWith(target);
+      }
+      const walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        if (node.parentElement && node.parentElement.closest(".tag")) continue;
+        if (norm(node.textContent) && node.textContent.trim().toLowerCase().includes(name.trim().toLowerCase())) {
+          const span = document.createElement("span");
+          span.className = "ore-name-color";
+          span.style.color = color;
+          span.textContent = node.textContent;
+          node.replaceWith(span);
+          break;
+        }
+      }
+      badge.dataset.oreRarity = ore.name;
+      if (target.parentElement && target.parentElement.classList.contains("mat-dd-hdr")) target.insertAdjacentElement("afterend", badge);
+      else target.appendChild(badge);
+      // Unknown rarities of additional trade minerals should not imply a known rarity.
+      if (ore.unknownRarity) badge.remove();
+    });
+  }
+
+  window.__scImgErr = function (imgEl) {
+    const wrap = imgEl.parentElement;
+    if (!wrap) return;
+    const oreName = wrap.getAttribute("data-ore-name") || "";
+    if (rawOreFor(oreName)) {
+      const ore = rawOreFor(oreName);
+      const pool = MEDIA.oreImagePool || [];
+      if (pool.length && !imgEl.hasAttribute("data-generic-ore")) {
+        let h = 2166136261;
+        for (const c of ore.name) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+        const idx = (h >>> 0) % pool.length;
+        imgEl.setAttribute("data-generic-ore", String(idx + 1));
+        imgEl.setAttribute("title", "Representative mining scene");
+        imgEl.src = pool[idx].url;
+        return;
+      }
+      const parent = wrap.parentElement;
+      wrap.outerHTML = oreTextOnly(oreName);
+      decorateOreText(parent ? document.body : null);
+      return;
+    }
+    const fb = wrap.getAttribute("data-fb") || "loot";
+    const lbl = wrap.getAttribute("data-lbl") || "";
+    wrap.classList.add("is-fallback");
+    wrap.innerHTML = lbl ? '<span class="mfg-ph mono">' + esc(lbl) + "</span>" : ico(fb);
+  };
+
+  function thumbBox(url, alt, cls, fbIcon, fbLabel) {
+    const ore = rawOreFor(alt);
+    if (ore) {
+      url = ore.url || null;
+      if (!url) return oreTextOnly(alt);
+    }
+    if (url) {
+      return '<div class="' + cls + (ore && ore.kind === "icon" ? " ore-game-icon" : "") + '" data-fb="' + esc(fbIcon || "loot") + '" data-lbl="' + esc(fbLabel || "") + '"' + (ore ? ' data-ore-name="' + esc(alt) + '"' : "") + '>' +
+        '<img src="' + esc(url) + '" alt="' + esc(alt) + '" ' + (ore && ore.kind === "generic" ? 'title="Representative mining scene" data-generic-ore="' + (ore.poolIndex + 1) + '" ' : '') + 'loading="lazy" decoding="async" onerror="window.__scImgErr(this)">' +
+      "</div>";
+    }
+    return '<div class="' + cls + ' is-fallback">' + (fbLabel ? '<span class="mfg-ph mono">' + esc(fbLabel) + "</span>" : ico(fbIcon || "loot")) + "</div>";
+  }
+
+  function secBanner(secKey, title, sub, actionsHtml) {
+    const bg = (MEDIA.banners && MEDIA.banners[secKey]) || (secKey === "home" ? HOME_BANNER_FALLBACK : "");
+    const style = bg ? ' style="background-image:url(' + esc(bg) + ')"' : "";
+    return '<section class="sec-banner"' + style + ">" +
+      '<div class="sec-banner-scrim">' +
+        '<div class="sec-banner-txt"><h1>' + esc(title) + '</h1><p class="sec-sub">' + esc(sub) + "</p></div>" +
+        (actionsHtml ? '<div class="sec-actions">' + actionsHtml + "</div>" : "") +
+      "</div>" +
+    "</section>";
+  }
+
+  const ERKUL_EXCLUDED_ITEMS = new Set([
+    "mining modules",
+    "cnou pioneer s4 cooler (unnamed in 5.0)",
+    "aegs javelin s4 cooler (placeholder in 5.0)"
+  ]);
+  const ERKUL_EXCLUDED_BPS = new Set(["bp-3c10e4f9", "bp-d7f3ad24"]);
+
+  function erkulItemUrl(name) {
+    if (ERKUL_EXCLUDED_ITEMS.has(String(name || "").toLowerCase().trim())) return null;
+    const map = (window.ERKUL_MAP && window.ERKUL_MAP.items) || {};
+    const cls = map[String(name || "").toLowerCase()];
+    return cls ? "https://www.erkul.games/finder?item=" + encodeURIComponent(cls.toLowerCase()) : null;
+  }
+
+  function erkulBpUrl(name) {
+    if (ERKUL_EXCLUDED_BPS.has(String(name || "").toLowerCase().trim())) return null;
+    const map = (window.ERKUL_MAP && window.ERKUL_MAP.bp) || {};
+    const cls = map[String(name || "").toLowerCase()];
+    return cls ? "https://www.erkul.games/finder?item=" + encodeURIComponent(cls.toLowerCase()) : null;
+  }
+
+  // ── Lazy Data Loader & Dynamic Indexes (#9) ──────────────────────────────
+  const STATIC_COUNTS = {
+    ships: 308, lootTotal: 4594, craftingTotal: 1721, wikeloTrades: 90, miningOres: 38, tradeCommodities: 128,
+    lootTabs: {
+      "Materials": 73, "Valuables & Collectibles": 49, "Attachments & Gear": 107,
+      "Consumables & Contraband": 141, "Wikelo & Mission": 62, "Weapons": 264,
+      "Armor": 1997, "Clothing": 1332, "Ship Components": 569
+    }
+  };
+  const HOME_BANNER_FALLBACK = "https://media.starcitizen.tools/thumb/b/bc/Levski_-_Above_complex.jpg/1280px-Levski_-_Above_complex.jpg.webp?qa5ke";
+  const ALL_LOOT_TAB_NAMES = ["Materials", "Valuables & Collectibles", "Attachments & Gear", "Consumables & Contraband", "Wikelo & Mission", "Weapons", "Armor", "Clothing", "Ship Components"];
+  const LOOT_TAB_FILE = {
+    "Materials": "loot-core", "Valuables & Collectibles": "loot-core", "Attachments & Gear": "loot-core",
+    "Consumables & Contraband": "loot-core", "Wikelo & Mission": "loot-core",
+    "Weapons": "loot-weapons", "Armor": "loot-armor", "Clothing": "loot-clothing", "Ship Components": "loot-shipcomp"
+  };
+
+  function getLazyManifest() {
+    if (window.__SC_LAZY_MANIFEST) return window.__SC_LAZY_MANIFEST;
+    const el = document.getElementById("sc-lazy-manifest");
+    if (el) {
+      try { window.__SC_LAZY_MANIFEST = JSON.parse(el.textContent || "{}"); return window.__SC_LAZY_MANIFEST; } catch {}
+    }
+    return {};
+  }
+
+  function isDataLoaded(key) {
+    if (key === "ships") return !!(window.SHIPS_DATA && window.SHIPS_DATA.ships);
+    if (key === "media") return !!window.MEDIA_DATA;
+    if (key === "crafting") return !!(window.CRAFTING_DATA && window.CRAFTING_DATA.recipes);
+    if (key === "wikelo") return !!(window.WDATA && window.WDATA.trades);
+    if (key === "mining") return !!(window.MINING_DATA && window.MINING_DATA.ores);
+    if (key === "trade") return !!(window.TRADE_DATA && window.TRADE_DATA.commodities);
+    if (key === "prices") return !!window.PRICE_DATA;
+    if (key === "erkul") return !!window.ERKUL_MAP;
+    if (key === "loot-core") return !!(window.LOOT_DATA && window.LOOT_DATA.tabs && window.LOOT_DATA.tabs["Materials"]);
+    if (key === "loot-weapons") return !!(window.LOOT_DATA && window.LOOT_DATA.tabs && window.LOOT_DATA.tabs["Weapons"]);
+    if (key === "loot-armor") return !!(window.LOOT_DATA && window.LOOT_DATA.tabs && window.LOOT_DATA.tabs["Armor"]);
+    if (key === "loot-clothing") return !!(window.LOOT_DATA && window.LOOT_DATA.tabs && window.LOOT_DATA.tabs["Clothing"]);
+    if (key === "loot-shipcomp") return !!(window.LOOT_DATA && window.LOOT_DATA.tabs && window.LOOT_DATA.tabs["Ship Components"]);
+    return true;
+  }
+
+  const loadingPromises = {};
+  function loadScriptKey(key) {
+    if (isDataLoaded(key)) return Promise.resolve();
+    if (loadingPromises[key]) return loadingPromises[key];
+    const manifest = getLazyManifest();
+    const url = manifest[key];
+    if (!url) return Promise.resolve();
+    const dep = (key.startsWith("loot-") && key !== "loot-core" && !isDataLoaded("loot-core")) ? loadScriptKey("loot-core") : Promise.resolve();
+    loadingPromises[key] = dep.then(() => new Promise((resolve) => {
+      const sc = document.createElement("script");
+      sc.src = url;
+      sc.async = true;
+      sc.onload = () => { rebuildIndexes(); resolve(); };
+      sc.onerror = () => { delete loadingPromises[key]; resolve(); };
+      document.head.appendChild(sc);
+    }));
+    return loadingPromises[key];
+  }
+
+  function ensureData(keys) {
+    const needed = keys.filter(k => !isDataLoaded(k));
+    if (!needed.length) return Promise.resolve(false);
+    return Promise.all(needed.map(loadScriptKey)).then(() => { rebuildIndexes(); return true; });
+  }
+
+  function viewDataKeys(view, opts) {
+    const lt = (opts && opts.lootTab) || (typeof state !== "undefined" ? state.lootTab : "Weapons");
+    if (view === "home") return (typeof state !== "undefined" && state.fleet && state.fleet.ships && state.fleet.ships.length) ? ["ships", "media"] : [];
+    if (view === "ships") return ["ships", "media", "erkul"];
+    if (view === "loot") return ["loot-core", LOOT_TAB_FILE[lt] || "loot-weapons", "media", "erkul", "crafting", "mining", "trade", "prices", "wikelo"];
+    if (view === "crafting") return ["crafting", "media", "mining", "trade", "prices", "erkul", "wikelo", "loot-core"];
+    if (view === "wikelo") return ["wikelo", "media", "mining", "trade", "prices", "erkul", "loot-core"];
+    if (view === "mining") return ["mining", "media", "trade", "prices", "erkul", "wikelo", "loot-core"];
+    if (view === "trade") return ["trade", "prices", "media", "mining", "ships"];
+    if (view === "guide") return ["wikelo", "media"];
+    if (view === "mylist") return ["media", "mining", "trade", "prices", "wikelo", "crafting", "loot-core"];
+    if (view === "profile" || view === "fleet" || view === "shared") return ["ships", "media", "wikelo", "crafting", "mining", "trade", "prices", "loot-core"];
+    return [];
+  }
+
+  function ensureAllData() {
+    return ensureData(["media", "ships", "erkul", "mining", "trade", "prices", "wikelo", "loot-core", "loot-weapons", "loot-armor", "loot-clothing", "loot-shipcomp", "crafting"]);
+  }
+
+  let LOOT_TABS = ALL_LOOT_TAB_NAMES.slice();
+  let TOTAL_LOOT = STATIC_COUNTS.lootTotal;
+  let SHIPS = [];
+  let SHIP_BY_ID = {};
+  let ROLE_COUNTS = {};
+  let ALL_ROLES = [];
+  const SIZE_ORDER = ["Snub", "Small", "Medium", "Large", "Capital", "Vehicle"];
+  let ORE_BY_NORM = {};
+  let LOOT_BY_NORM = {};
+  let TRADE_BY_NORM = {};
+  let WGUIDE_BY_NORM = {};
+  let RECIPES_BY_ING = {};
+  let RECIPE_BY_NORM = {};
+  let WIKELO_BY_ITEM = {};
+  let MARKET_INDEX = new Map();
+  let MARKET_CACHE = new Map();
+
+  function marketNorm(name) {
+    return norm(name).replace(/\baluminium\b/g, "aluminum");
+  }
+
+  function rebuildIndexes() {
+    // The scheduled price update replaces trade data without rebuilding mining data.
+    if (window.MINING_DATA && window.MINING_DATA.ores && window.TRADE_DATA && window.TRADE_DATA.commodities) {
+      const mNorm = s => String(s || "").toLowerCase().replace(/\braw\b|\brefined\b|\bore\b/g, "").replace(/aluminium/g, "aluminum").replace(/[^a-z0-9]+/g, "").trim();
+      const max = new Map();
+      for (const c of window.TRADE_DATA.commodities) {
+        const rows = (c.s || []).map(r => Number(r[1]) || 0);
+        const value = rows.length ? Math.max(...rows) : Number(c.bs && c.bs[1]) || 0;
+        const k = mNorm(c.n);
+        if (value > (max.get(k) || 0)) max.set(k, value);
+      }
+      for (const ore of window.MINING_DATA.ores) {
+        const value = max.get(mNorm(ore.n));
+        if (value > 0) {
+          ore.maxSell = value;
+          ore.val = Math.round(value).toLocaleString("en-US") + " aUEC/SCU (UEX max sell)";
+        }
       }
     }
-    if (Array.isArray(raw.bpHighlights)) out.bpHighlights = [...new Set(raw.bpHighlights.filter(id => BP_BY_ID.has(id)))];
-    if (raw.bpProgress && typeof raw.bpProgress === "object") out.bpProgress = { ...raw.bpProgress };
-    if (raw.bpChecks && typeof raw.bpChecks === "object") out.bpChecks = { ...raw.bpChecks };
-    if (Array.isArray(raw.erkulBuilds)) {
-      const seenB = new Set();
-      for (const b of raw.erkulBuilds) {
-        if (!b || typeof b !== "object") continue;
-        const cleanUrl = validateErkulUrl(b.url);
-        if (!cleanUrl) continue;
-        const id = String(b.id || ("eb-" + Math.random().toString(36).slice(2, 9)));
-        if (seenB.has(id)) continue;
-        seenB.add(id);
-        out.erkulBuilds.push({
-          id,
-          name: String(b.name || "Saved Erkul Build").slice(0, 80),
-          url: cleanUrl,
-          note: String(b.note || "").slice(0, 160),
-          addedAt: String(b.addedAt || "")
+    MEDIA = window.MEDIA_DATA || { banners: {}, items: {} };
+    const loadedTabs = Object.keys((window.LOOT_DATA && window.LOOT_DATA.tabs) || {});
+    LOOT_TABS = ALL_LOOT_TAB_NAMES.slice();
+    TOTAL_LOOT = loadedTabs.length === ALL_LOOT_TAB_NAMES.length
+      ? loadedTabs.reduce((acc, k) => acc + window.LOOT_DATA.tabs[k].rows.length, 0)
+      : STATIC_COUNTS.lootTotal;
+
+    SHIPS = (window.SHIPS_DATA && window.SHIPS_DATA.ships) || [];
+    SHIP_BY_ID = {};
+    SHIPS.forEach(sh => { SHIP_BY_ID[sh.id] = sh; });
+
+    ROLE_COUNTS = {};
+    SHIPS.forEach(sh => {
+      const r = (sh.role || "").trim() || "Unclassified";
+      ROLE_COUNTS[r] = (ROLE_COUNTS[r] || 0) + 1;
+    });
+    ALL_ROLES = Object.keys(ROLE_COUNTS).sort((a, b) => ROLE_COUNTS[b] - ROLE_COUNTS[a] || a.localeCompare(b));
+
+    ORE_BY_NORM = {};
+    ((window.MINING_DATA && window.MINING_DATA.ores) || []).forEach(o => { ORE_BY_NORM[marketNorm(o.n)] = o; });
+
+    LOOT_BY_NORM = {};
+    loadedTabs.forEach(tab => {
+      (window.LOOT_DATA.tabs[tab].rows || []).forEach(r => {
+        const k = marketNorm(r.n);
+        if (!LOOT_BY_NORM[k]) LOOT_BY_NORM[k] = { tab, row: r };
+      });
+    });
+
+    TRADE_BY_NORM = {};
+    ((window.TRADE_DATA && window.TRADE_DATA.commodities) || []).forEach(c => { TRADE_BY_NORM[marketNorm(c.n)] = c; });
+
+    WGUIDE_BY_NORM = {};
+    Object.entries((window.WDATA && window.WDATA.itemGuide) || {}).forEach(([k, v]) => { WGUIDE_BY_NORM[marketNorm(k)] = v; });
+
+    RECIPES_BY_ING = {};
+    RECIPE_BY_NORM = {};
+    ((window.CRAFTING_DATA && window.CRAFTING_DATA.recipes) || []).forEach(r => {
+      const rn = marketNorm(r.n);
+      if (!RECIPE_BY_NORM[rn]) RECIPE_BY_NORM[rn] = r;
+      const seen = new Set();
+      (r.ings || []).forEach(ing => {
+        const k = marketNorm(ing.n);
+        if (seen.has(k)) return;
+        seen.add(k);
+        if (!RECIPES_BY_ING[k]) RECIPES_BY_ING[k] = [];
+        RECIPES_BY_ING[k].push({ id: r.id, n: r.n, cat: r.cat });
+      });
+    });
+
+    WIKELO_BY_ITEM = {};
+    ((window.WDATA && window.WDATA.trades) || []).forEach(t => {
+      const seen = new Set();
+      (t.items || []).forEach(it => {
+        const k = marketNorm(it.item);
+        if (seen.has(k)) return;
+        seen.add(k);
+        if (!WIKELO_BY_ITEM[k]) WIKELO_BY_ITEM[k] = [];
+        WIKELO_BY_ITEM[k].push({ id: t.id, name: t.name, cat: t.category });
+      });
+    });
+    Object.entries((window.WDATA && window.WDATA.metamaterials) || {}).forEach(([mName, m]) => {
+      const unlocks = Array.isArray(m.unlocks) ? m.unlocks : [];
+      (m.ingredients || []).forEach(ing => {
+        const k = marketNorm(ing.item);
+        if (!WIKELO_BY_ITEM[k]) WIKELO_BY_ITEM[k] = [];
+        const label = mName + (unlocks.length ? " -> " + unlocks.join(", ") : "");
+        if (!WIKELO_BY_ITEM[k].some(x => x.name === label)) {
+          WIKELO_BY_ITEM[k].push({ id: "meta:" + norm(mName), name: label, cat: "Metamaterial" });
+        }
+      });
+    });
+
+    MARKET_INDEX = new Map();
+    MARKET_CACHE = new Map();
+    [window.TRADE_DATA, window.PRICE_DATA].forEach((data, idx) => {
+      if (!data) return;
+      const records = idx === 0 ? (data.commodities || []) : Object.values(data.items || {});
+      records.forEach(record => {
+        const key = marketNorm(record.n);
+        if (!MARKET_INDEX.has(key)) MARKET_INDEX.set(key, []);
+        MARKET_INDEX.get(key).push({ record, data });
+      });
+    });
+  }
+  rebuildIndexes();
+
+  function resolveMaterialInfo(name) {
+    const k = marketNorm(name);
+    const ore = ORE_BY_NORM[k] || null;
+    const loot = LOOT_BY_NORM[k] || null;
+    const trade = TRADE_BY_NORM[k] || null;
+    const wguide = WGUIDE_BY_NORM[k] || null;
+    const recipes = RECIPES_BY_ING[k] || [];
+    const wikelo = WIKELO_BY_ITEM[k] || [];
+    const img = getItemImg(name);
+
+    const kinds = [];
+    if (ore) kinds.push(ore.method === "Ship" ? "Ship Mining Ore" : ore.method + " Gem / Mineral");
+    if (trade) kinds.push("Commodity (" + trade.kind + ")");
+    if (loot) kinds.push("Loot (" + loot.tab + ")");
+    if (!kinds.length && wguide) kinds.push(wguide.category || "Wikelo Item");
+    if (!kinds.length) kinds.push("Material / Item");
+
+    const terms = (window.TRADE_DATA && window.TRADE_DATA.terminals) || {};
+    const buyTerminals = (trade && Array.isArray(trade.b) ? trade.b : [])
+      .filter(x => x[1] > 0 && terms[x[0]])
+      .sort((a, b) => a[1] - b[1])
+      .slice(0, 4)
+      .map(x => ({ short: terms[x[0]][0], full: terms[x[0]][1], sys: terms[x[0]][2], price: x[1] }));
+    const sellTerminals = (trade && Array.isArray(trade.s) ? trade.s : [])
+      .filter(x => x[1] > 0 && terms[x[0]])
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4)
+      .map(x => ({ short: terms[x[0]][0], full: terms[x[0]][1], sys: terms[x[0]][2], price: x[1] }));
+
+    const bestBuyPrice = buyTerminals[0] ? buyTerminals[0].price : null;
+    return { name, k, ore, loot, trade, wguide, recipes, wikelo, img, kinds, buyTerminals, sellTerminals, bestBuyPrice };
+  }
+
+  function shortGetSummary(name) {
+    const info = resolveMaterialInfo(name);
+    const parts = [];
+    if (info.buyTerminals.length) {
+      parts.push("Buy: " + info.buyTerminals[0].short + " (" + fmtNum(info.buyTerminals[0].price) + " aUEC/SCU)");
+    }
+    if (info.ore) {
+      parts.push(info.ore.method + " mine (Res " + (info.ore.apiRes ?? "—") + "%, Inst " + (info.ore.apiInst ?? "—") + ")");
+    }
+    if (!parts.length && info.loot && (info.loot.row.spot || info.loot.row.where)) {
+      parts.push("Loot: " + (info.loot.row.spot || info.loot.row.where).slice(0, 48));
+    }
+    if (!parts.length && info.wguide && info.wguide.activity) {
+      parts.push(info.wguide.activity);
+    }
+    return parts.join(" · ") || "Mine / Loot / Farm";
+  }
+
+  // Reusable nested inline material drop-down renderer (works everywhere: Crafting, Planner, Wikelo, My List!)
+  // ── Complete commodity terminal tables ────────────────────────────────────
+  function marketData(name) {
+    const key = marketNorm(name);
+    if (MARKET_CACHE.has(key)) return MARKET_CACHE.get(key);
+    const result = { buy: [], sell: [], raw: [], unit: "SCU" };
+    function add(target, entries, data) {
+      for (const e of entries || []) {
+        if (result[target].some(x => String(x.id) === String(e[0]))) continue;
+        const t = (data.terminals && data.terminals[e[0]]) ||
+          (window.TRADE_DATA && window.TRADE_DATA.terminals[e[0]]) ||
+          (window.PRICE_DATA && window.PRICE_DATA.terminals[e[0]]) ||
+          ["Terminal #" + e[0], "", "Unknown"];
+        result[target].push({
+          id:e[0], terminal:t[0] || "", location:t[1] || "", system:t[2] || "Unknown",
+          price:e[1] == null ? null : e[1], qty:e[2] == null ? null : e[2], age:e[3] || null
         });
       }
     }
-  }
-  return out;
-}
-let ML = emptyMyList();
-function loadMyList() {
-  try {
-    const raw = localStorage.getItem(LISTKEY);
-    if (raw) ML = normalizeMyList(JSON.parse(raw));
-  } catch (e) {
-    $("storageWarning").hidden = false;
-  }
-}
-function saveMyList() {
-  try { localStorage.setItem(LISTKEY, JSON.stringify(ML)); }
-  catch (e) { $("storageWarning").hidden = false; }
-}
-
-function emptyWikelo() { return { version: 1, intro: false, stars: [], progress: {} }; }
-function normalizeWikelo(obj) {
-  const out = emptyWikelo();
-  if (!obj || typeof obj !== "object") return out;
-  out.intro = Boolean(obj.intro);
-  if (Array.isArray(obj.stars)) out.stars = [...new Set(obj.stars.filter(id => W_BY_ID.has(id)))];
-  if (obj.progress && typeof obj.progress === "object") out.progress = { ...obj.progress };
-  return out;
-}
-let WS = emptyWikelo();
-function loadWikelo() {
-  try {
-    const raw = localStorage.getItem(WKEY);
-    if (raw) WS = normalizeWikelo(JSON.parse(raw));
-  } catch (e) {
-    $("storageWarning").hidden = false;
-  }
-}
-function saveWikelo() {
-  try { localStorage.setItem(WKEY, JSON.stringify(WS)); }
-  catch (e) { $("storageWarning").hidden = false; }
-}
-
-function getHave(tr, idx) {
-  const p = WS.progress[tr.id];
-  if (!p) return 0;
-  const v = p[idx];
-  return typeof v === "number" ? v : (v === true ? tr.items[idx].qty : 0);
-}
-function setHave(tr, idx, val) {
-  const max = tr.items[idx].qty;
-  const clamped = Math.max(0, Math.min(max, Math.floor(Number(val) || 0)));
-  if (!WS.progress[tr.id]) WS.progress[tr.id] = {};
-  WS.progress[tr.id][idx] = clamped;
-  saveWikelo();
-}
-function getGoalCheck(tr, idx) {
-  return Boolean(ML.goalChecks[tr.id + ":" + idx]) || getHave(tr, idx) >= tr.items[idx].qty;
-}
-function setGoalCheck(tr, idx, checked) {
-  ML.goalChecks[tr.id + ":" + idx] = Boolean(checked);
-  saveMyList();
-  setHave(tr, idx, checked ? tr.items[idx].qty : 0);
-}
-
-function getBpGoal(bpId) { return ML.bpGoals.find(g => g.id === bpId) || null; }
-function fmtQty(n) { return Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100); }
-function getBpHave(bp, idx) {
-  const p = ML.bpProgress[bp.id];
-  if (!p) return 0;
-  const v = Number(p[idx] || 0);
-  return isNaN(v) ? 0 : Math.max(0, v);
-}
-function setBpHave(bp, idx, val, maxNeed) {
-  const num = Number(val);
-  const clamped = Math.max(0, Math.min(maxNeed, isNaN(num) ? 0 : Math.round(num * 100) / 100));
-  if (!ML.bpProgress[bp.id]) ML.bpProgress[bp.id] = {};
-  ML.bpProgress[bp.id][idx] = clamped;
-  saveMyList();
-}
-function getBpCheck(bp, idx, maxNeed) { return Boolean(ML.bpChecks[bp.id + ':' + idx]) || getBpHave(bp, idx) >= maxNeed; }
-function setBpCheck(bp, idx, checked, maxNeed) {
-  ML.bpChecks[bp.id + ':' + idx] = Boolean(checked);
-  setBpHave(bp, idx, checked ? maxNeed : 0, maxNeed);
-}
-function setBpMult(bpId, mult) {
-  const g = getBpGoal(bpId);
-  if (!g) return;
-  g.mult = Math.max(1, Math.min(999, Math.floor(Number(mult) || 1)));
-  saveMyList();
-}
-
-// ==================== HIGHLIGHT LOGIC (across Loot + Mining) ====================
-function getHighlightNeeds() {
-  const needs = new Map();
-  for (const tid of ML.highlights) {
-    const tr = W_BY_ID.get(tid);
-    if (!tr) continue;
-    for (const it of tr.items || []) {
-      const entry = resolveItemByWikeloName(it.item);
-      if (entry) {
-        if (!needs.has(entry.key)) needs.set(entry.key, { total: 0, unit: it.unit, trades: [] });
-        const rec = needs.get(entry.key);
-        rec.total += it.qty;
-        rec.trades.push({ id: tr.id, name: tr.name, qty: it.qty, unit: it.unit });
-      }
-      const metaBp = BP_BY_NAME.get((it.item || "").toLowerCase());
-      if (metaBp && metaBp.cat === "Metamaterials") {
-        for (const ing of metaBp.ings || []) {
-          const mEntry = resolveItemByCraftingName(ing.n);
-          if (!mEntry) continue;
-          const addQty = Math.round(ing.q * it.qty * 100) / 100;
-          if (!needs.has(mEntry.key)) needs.set(mEntry.key, { total: 0, unit: ing.u, trades: [] });
-          const rec = needs.get(mEntry.key);
-          rec.total = Math.round((rec.total + addQty) * 100) / 100;
-          rec.trades.push({ id: tr.id, name: tr.name + " (via " + metaBp.n + ")", qty: addQty, unit: ing.u });
-        }
-      }
+    for (const {record,data} of MARKET_INDEX.get(key) || []) {
+      if (record.u) result.unit = record.u;
+      add("buy",record.b,data); add("sell",record.s,data); add("raw",record.rs,data);
     }
-  }
-  for (const bpId of ML.bpHighlights) {
-    const bp = BP_BY_ID.get(bpId);
-    if (!bp) continue;
-    const goal = getBpGoal(bpId);
-    const mult = goal ? goal.mult : 1;
-    for (const ing of bp.ings || []) {
-      const entry = resolveItemByCraftingName(ing.n);
-      if (!entry) continue;
-      const addQty = Math.round(ing.q * mult * 100) / 100;
-      if (!needs.has(entry.key)) needs.set(entry.key, { total: 0, unit: ing.u, trades: [] });
-      const rec = needs.get(entry.key);
-      rec.total = Math.round((rec.total + addQty) * 100) / 100;
-      rec.trades.push({ id: bp.id, name: bp.n + (mult > 1 ? " ×" + mult : ""), qty: addQty, unit: ing.u });
+    if (rawOreFor(name) && !/ ore$/.test(key)) {
+      for (const {record,data} of MARKET_INDEX.get(key + " ore") || []) add("raw",record.rs,data);
     }
+    result.buy.sort((a,b) => (a.price ?? Infinity) - (b.price ?? Infinity) || a.terminal.localeCompare(b.terminal));
+    for (const side of ["sell","raw"]) result[side].sort((a,b) => (b.price ?? -Infinity) - (a.price ?? -Infinity) || a.terminal.localeCompare(b.terminal));
+    MARKET_CACHE.set(key,result);
+    return result;
   }
-  return needs;
-}
 
-function renderHighlightBars() {
-  const bars = [$("hl-bar-loot"), $("hl-bar-mining"), $("hl-bar-crafting"), $("hl-bar-trades")];
-  const totalHl = ML.highlights.length + ML.bpHighlights.length;
-  if (!totalHl) {
-    bars.forEach(b => { if (b) { b.hidden = true; b.innerHTML = ""; } });
-    return;
+  const MARKET_UI = new Map();
+  let marketOccurrences = new Map();
+  function marketAge(ts) {
+    if (!ts) return "—";
+    const mins = Math.max(0,Math.floor((Date.now() - ts * 1000) / 60000));
+    if (mins < 60) return mins + "m ago";
+    if (mins < 1440) return Math.floor(mins / 60) + "h ago";
+    return Math.floor(mins / 1440) + "d ago";
   }
-  const wPills = ML.highlights.map(tid => {
-    const tr = W_BY_ID.get(tid);
-    if (!tr) return "";
-    return `<span class="hl-pill"><span>★ ${esc(tr.name)}</span> <button type="button" data-unhl="${esc(tid)}" title="Remove highlight">×</button></span>`;
-  }).join("");
-  const bpPills = ML.bpHighlights.map(bpId => {
-    const bp = BP_BY_ID.get(bpId);
-    if (!bp) return "";
-    const g = getBpGoal(bpId);
-    const mLbl = g && g.mult > 1 ? " ×" + g.mult : "";
-    return `<span class="hl-pill" style="border-color:#58a6ff;color:#79c0ff"><span>⚒ ${esc(bp.n)}${mLbl}</span> <button type="button" data-unhl-bp="${esc(bpId)}" title="Remove highlight">×</button></span>`;
-  }).join("");
-  const html = `<b>Highlighted (${totalHl}):</b> ${wPills}${bpPills} <button type="button" class="btn" id="clearAllHlBtn" data-clear-hl="1" style="margin-left:auto;padding:3px 8px;font-size:12px">Clear all</button>`;
-  bars.forEach(b => { if (b) { b.hidden = false; b.innerHTML = html; } });
-}
-
-// ==================== STATE & NAVIGATION (NO dropdown history!) ====================
-let curMain = "loot";
-let curLootTab = "Materials";
-let curMiningTab = "ores";
-let curCraftingTab = "blueprints";
-let curTradeTab = "commodities";
-let curLocFilter = "";
-let openDropKeys = new Set();
-let expandedUexKeys = new Set(); // open inline dropdowns in current view
-
-const SF = { type: "all", sz: "", gr: "", cls: "" };
-const LF = { q: "", sys: new Set(), only: false, w: false, hl: false, rar: new Set(), ver: new Set(), hideTrash: false };
-let lootPageLimit = 150;
-let openVarGroups = new Set();
-const MF = { q: "", method: new Set(), sys: new Set(), only: false, w: false, hl: false, rar: new Set() };
-const GF = { q: "", sec: "all" };
-const CF = { q: "", cat: "all", sub: "", sz: "", gr: "", cls: "", src: "" };
-const PF = { sys: "all", minStops: false, custom: null };
-const TF = { q: "", sys: "all", legal: "all", sort: "margin" };
-const RF = { scu: 400, budget: "", sys: "all", cross: true, legal: "all" };
-let craftPageLimit = 150;
-
-// Internal navigation history stack (Back steps only between views/pages; dropdowns NEVER push)
-let navStack = [];
-let navIdx = -1;
-let gsReady = false;
-let gsPendingPrevious = null;
-let gsLastTracked = false;
-
-function snapshotView() {
-  return {
-    main: curMain,
-    lTab: curLootTab,
-    mTab: curMiningTab,
-    cTab: curCraftingTab,
-    tTab: curTradeTab,
-    locFilter: curLocFilter,
-    openItems: [...openDropKeys],
-    sf: { ...SF },
-    scrollY: window.scrollY || 0
-  };
-}
-function syncCurrentSnapshot() {
-  if (navIdx >= 0 && navStack[navIdx]) {
-    navStack[navIdx].sf = { ...SF };
-    navStack[navIdx].openItems = [...openDropKeys];
-    navStack[navIdx].scrollY = window.scrollY || 0;
-    if (gsReady) navStack[navIdx].filters = gsCapture();
-    try { history.replaceState({ idx: navIdx }, "", "#" + curMain); } catch (e) {}
-  }
-}
-function updateBackBtn() {
-  const btn = $("nav-back");
-  if (btn) btn.disabled = navIdx <= 0;
-}
-
-function pushView(next) {
-  syncCurrentSnapshot();
-  if (gsPendingPrevious && navStack[navIdx]) {
-    navStack[navIdx].filters = gsPendingPrevious;
-    gsPendingPrevious = null;
-  }
-  if (next.previousFilters && navStack[navIdx]) {
-    navStack[navIdx].filters = next.previousFilters;
-    delete next.previousFilters;
-  }
-  navStack = navStack.slice(0, navIdx + 1);
-  if (!next.sf) next.sf = { ...SF };
-  if (navStack[navIdx]?.gsTrack) next.gsTrack = true;
-  navStack.push(next);
-  navIdx = navStack.length - 1;
-  try { history.pushState({ idx: navIdx }, "", "#" + next.main); } catch (e) {}
-  applyView(next, false);
-  if (gsReady && next.gsTrack) next.filters = gsCapture();
-}
-
-function travel(delta) {
-  const targetIdx = navIdx + delta;
-  if (targetIdx < 0 || targetIdx >= navStack.length) return;
-  syncCurrentSnapshot();
-  navIdx = targetIdx;
-  applyView(navStack[navIdx], true);
-}
-
-function applyView(snap, restoreScrollPos) {
-  if (restoreScrollPos && gsReady && (snap.gsTrack || gsLastTracked)) gsRestore(snap.filters);
-  if (gsReady) gsLastTracked = Boolean(snap.gsTrack);
-  curMain = snap.main || "loot";
-  curLootTab = snap.lTab || "Materials";
-  curMiningTab = snap.mTab || "ores";
-  curCraftingTab = snap.cTab || "blueprints";
-  curTradeTab = snap.tTab || "commodities";
-  curLocFilter = snap.locFilter || "";
-  Object.assign(SF, { type: "all", sz: "", gr: "", cls: "" }, snap.sf || {});
-  openDropKeys = new Set(snap.openItems || []);
-
-  // Update top nav active state
-  MAIN_TABS.forEach(m => {
-    const page = $("page-" + m);
-    if (page) page.hidden = (m !== curMain);
-  });
-  document.querySelectorAll(".navbar .navbtn[data-main]").forEach(btn => {
-    btn.classList.toggle("active", btn.dataset.main === curMain);
-  });
-
-  renderHighlightBars();
-  updateCounts();
-  updateBackBtn();
-
-  if (curMain === "loot") renderLoot();
-  else if (curMain === "mining") renderMining();
-  else if (curMain === "crafting") renderCrafting();
-  else if (curMain === "trade") renderTrade();
-  else if (curMain === "trades") { renderStarred(); renderRewards(); }
-  else if (curMain === "guide") { renderGuideShips(); renderItemGuide(); renderConflicts(); }
-  else if (curMain === "mylist") renderMyList();
-
-  if (restoreScrollPos && typeof snap.scrollY === "number") {
-    requestAnimationFrame(() => window.scrollTo(0, snap.scrollY));
-  } else if (!restoreScrollPos && !snap.targetSelector) {
-    window.scrollTo(0, 0);
-  }
-  if (snap.targetSelector) {
-    requestAnimationFrame(() => {
-      const el = document.querySelector(snap.targetSelector);
-      if (el) {
-        el.scrollIntoView({ behavior: "instant", block: "center" });
-        flashEl(el);
-      }
+  function marketDate(ts) {
+    return new Date(ts * 1000).toLocaleString("en-US",{
+      timeZone:"America/Anchorage",month:"short",day:"numeric",year:"numeric",
+      hour:"numeric",minute:"2-digit",timeZoneName:"short"
     });
   }
-}
-
-function flashEl(el) {
-  if (!el) return;
-  el.classList.remove("flash-hi");
-  void el.offsetWidth;
-  el.classList.add("flash-hi");
-}
-
-function updateCounts() {
-  const cnt = ML.items.length + ML.goals.length + ML.bpGoals.length + (ML.erkulBuilds ? ML.erkulBuilds.length : 0);
-  const el = $("list-count");
-  if (el) el.textContent = String(cnt);
-}
-
-// ==================== ERKUL DEEP-LINK HELPERS ====================
-const ERKUL_CAT_MAP = {
-  "shield": ["shields", "Shields"],
-  "power plant": ["powerplants", "Power Plants"],
-  "cooler": ["coolers", "Coolers"],
-  "quantum drive": ["quantumdrives", "Quantum Drives"],
-  "jump drive": ["jumpdrives", "Jump Drives"],
-  "radar": ["radars", "Radars"],
-  "weapon gun": ["weapons", "Weapons"],
-  "vehicle weapons": ["weapons", "Weapons"],
-  "missile": ["missiles", "Missiles"],
-  "bomb": ["bombs", "Bombs"],
-  "missile rack": ["missileracks", "Missile Racks"],
-  "flight controller": ["blades", "Flight Blades"],
-  "flight blade": ["blades", "Flight Blades"],
-  "e m p": ["emps", "EMPs"],
-  "emp": ["emps", "EMPs"],
-  "quantum interdiction generator": ["qeds", "QEDs"],
-  "qed": ["qeds", "QEDs"],
-  "weapon mining": ["mininglasers", "Mining Lasers"],
-  "mining laser": ["mininglasers", "Mining Lasers"],
-  "mining modifier": ["miningmodules", "Mining Modules"],
-  "mining module": ["miningmodules", "Mining Modules"],
-  "tractor beam": ["tractorbeams", "Tractor Beams"],
-  "salvage head": ["salvageheads", "Salvage Heads"],
-  "salvage modifier": ["salvagemodules", "Salvage Modules"],
-  "salvage module": ["salvagemodules", "Salvage Modules"],
-  "ships": ["ships", "Ships"],
-  "ground vehicles": ["groundvehicles", "Ground Vehicles"]
-};
-
-function validateErkulUrl(raw) {
-  if (!raw || typeof raw !== "string") return null;
-  let s = raw.trim();
-  if (!s) return null;
-  if (!/^https?:\/\//i.test(s)) s = "https://" + s;
-  try {
-    const u = new URL(s);
-    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
-    const h = u.hostname.toLowerCase();
-    if (h !== "erkul.games" && h !== "www.erkul.games") return null;
-    return "https://" + h + u.pathname + u.search + u.hash;
-  } catch {
-    return null;
-  }
-}
-
-function getErkulCatEntry(cat) {
-  if (!cat) return null;
-  const low = String(cat).toLowerCase().trim();
-  if (ERKUL_CAT_MAP[low]) return ERKUL_CAT_MAP[low];
-  for (const [k, v] of Object.entries(ERKUL_CAT_MAP)) {
-    if (low.includes(k)) return v;
-  }
-  return null;
-}
-
-function getErkulComponentLink(name, cat, bpId) {
-  const cn = (bpId && EDATA.bp && EDATA.bp[bpId]) || (name && EDATA.items && EDATA.items[String(name).toLowerCase().trim()]) || null;
-  if (cn) {
-    return {
-      url: "https://erkul.games/finder?item=" + encodeURIComponent(cn),
-      tooltip: "Open " + name + " in Erkul Component Finder (exact item stats & shops)",
-      exact: true
-    };
-  }
-  const catInfo = /tractor beam/i.test(String(name || "")) ? ERKUL_CAT_MAP["tractor beam"] : getErkulCatEntry(cat);
-  if (catInfo) {
-    return {
-      url: "https://erkul.games/data?cat=" + encodeURIComponent(catInfo[0]),
-      tooltip: "Open " + catInfo[1] + " comparison table in Erkul",
-      exact: false
-    };
-  }
-  return {
-    url: "https://erkul.games/finder",
-    tooltip: "Open Erkul Component Finder",
-    exact: false
-  };
-}
-
-function getErkulShipLink(tradeId, shipName, category) {
-  const cn = tradeId && EDATA.ships && EDATA.ships[tradeId];
-  if (cn) {
-    return {
-      url: "https://erkul.games/ship/" + encodeURIComponent(cn),
-      tooltip: "Load " + shipName + " in Erkul DPS Calculator",
-      exact: true
-    };
-  }
-  const isGround = String(category || "").toLowerCase().includes("ground");
-  return {
-    url: "https://erkul.games/data?cat=" + (isGround ? "groundvehicles" : "ships"),
-    tooltip: "Open " + (isGround ? "Ground Vehicles" : "Ships") + " table in Erkul (exo-suit not in Erkul calculator)",
-    exact: false
-  };
-}
-
-function isErkulCraftingBp(bp) {
-  if (!bp) return false;
-  if (bp.cat === "Other" && ["Salvage Module", "Salvage Head", "Tractor Beam"].includes(bp.sub)) return true;
-  if (!["Ship Components", "Vehicle Weapons", "Mining Gear"].includes(bp.cat)) return false;
-  if (bp.sub === "Mining Gadget") return false;
-  return true;
-}
-
-function getErkulCompareLink(bp) {
-  let catInfo = getErkulCatEntry(bp.sub || bp.cat);
-  if (bp.cat === "Vehicle Weapons") catInfo = ERKUL_CAT_MAP["vehicle weapons"];
-  else if (/tractor beam/i.test(String(bp.n || ""))) catInfo = ERKUL_CAT_MAP["tractor beam"];
-  if (catInfo) {
-    return {
-      url: "https://erkul.games/data?cat=" + encodeURIComponent(catInfo[0]),
-      tooltip: "Compare " + catInfo[1] + " in Erkul",
-      exact: false
-    };
-  }
-  return getErkulComponentLink(bp.n, bp.sub || bp.cat, bp.id);
-}
-
-function renderErkulBtn(linkObj, label, small) {
-  if (!linkObj) return "";
-  return '<a class="btn erkul-btn' + (small ? " erkul-btn-sm" : "") + '" href="' + esc(linkObj.url) + '" target="_blank" rel="noopener" title="' + esc(linkObj.tooltip) + '" onclick="event.stopPropagation()">' + esc(label || "Open in Erkul ↗") + "</a>";
-}
-
-// ==================== SHARED RENDER HELPERS ====================
-function renderSysTags(sys) {
-  return (sys || []).map(s => `<span class="sys ${esc(s)}">${esc(s)}</span>`).join("");
-}
-function renderCraftIcons(cr) {
-  if (!cr || !cr.length) return '<span class="muted">—</span>';
-  return cr.map(([kind, tier]) => `<span class="icon r-${esc(tier)}" title="${esc(kind)} (${esc(tier)})">${CRAFT_ICONS[kind] || ""}</span>`).join(" ");
-}
-function renderSaveBtn(key, small) {
-  const saved = ML.items.includes(key);
-  return `<button type="button" class="starbtn${saved ? " on" : ""}" data-save-item="${esc(key)}" title="${saved ? "Remove from My List" : "Add to My List"}" aria-label="${saved ? "Remove from My List" : "Add to My List"}">${saved ? "★" : "☆"}${small ? "" : (saved ? " Saved" : " Save")}</button>`;
-}
-function renderNeedBadge(key, hlNeeds) {
-  const rec = hlNeeds.get(key);
-  if (!rec) return "";
-  return ` <span class="need-badge" title="Total needed across highlighted Wikelo trades & crafting recipes">Need ${fmtQty(rec.total)}${rec.unit === "SCU" ? " SCU" : ""}</span>`;
-}
-function renderUsedInCraftingHtml(key) {
-  const list = CRAFT_USED_IN.get(key) || [];
-  if (!list.length) return "";
-  const sorted = [...list].sort((a, b) => {
-    if ((b.bp.prom || 0) !== (a.bp.prom || 0)) return (b.bp.prom || 0) - (a.bp.prom || 0);
-    if ((b.bp.gr === "A" ? 1 : 0) !== (a.bp.gr === "A" ? 1 : 0)) return (b.bp.gr === "A" ? 1 : 0) - (a.bp.gr === "A" ? 1 : 0);
-    return a.bp.n.localeCompare(b.bp.n);
-  });
-  const entry = BY_KEY.get(key);
-  const ingName = entry ? entry.r.n : "";
-  let html = `<div style="margin-top:8px"><b>Used in crafting (${list.length} blueprint${list.length === 1 ? "" : "s"}):</b><ul style="margin:4px 0 0 18px;padding:0;font-size:12.5px">`;
-  for (const u of sorted.slice(0, 12)) {
-    const qLbl = u.mq ? ` <span class="q-pill">Q${u.mq}+</span>` : "";
-    html += `<li><button type="button" class="item-link-btn" data-jump-bp="${esc(u.bp.id)}">${esc(u.bp.n)}</button> <span class="muted">(${fmtQty(u.q)} ${esc(u.u)}${u.g ? " · " + esc(u.g) : ""})</span>${qLbl}</li>`;
-  }
-  if (list.length > 12) {
-    html += `<li><button type="button" class="item-link-btn" data-filter-craft-ing="${esc(ingName)}">Show all ${list.length} recipes using ${esc(ingName)} →</button></li>`;
-  }
-  html += "</ul></div>";
-  return html;
-}
-function renderUsedInWikeloHtml(key) {
-  const list = USED_IN.get(key) || [];
-  const metas = META_USED_IN.get(key) || [];
-  if (!list.length && !metas.length) return "";
-  let html = '<div style="margin-top:8px"><b>Used in Wikelo:</b><ul style="margin:4px 0 0 18px;padding:0;font-size:12.5px">';
-  for (const m of metas) {
-    const mBp = BP_BY_NAME.get(m.metaName.toLowerCase());
-    const mLbl = mBp ? `<button type="button" class="item-link-btn" data-jump-bp="${esc(mBp.id)}"><b>${esc(m.metaName)}</b></button>` : `<b>${esc(m.metaName)}</b>`;
-    html += `<li>${mLbl} — ${m.qty} ${esc(m.unit)}${m.minQuality ? ` <span class="q-pill">Q${m.minQuality}+</span>` : ""}</li>`;
-  }
-  const activeUses = list.filter(x => !x.trade.disabledInLive);
-  const disUses = list.filter(x => x.trade.disabledInLive);
-  for (const u of activeUses.slice(0, 12)) {
-    html += `<li><button type="button" class="item-link-btn" data-jump-trade="${esc(u.trade.id)}">${esc(u.trade.name)}</button> <span class="muted">(${u.qty}${esc(u.unit)} ${esc(u.rawName)})</span></li>`;
-  }
-  if (activeUses.length > 12) html += `<li class="muted">+ ${activeUses.length - 12} more active trades</li>`;
-  if (disUses.length) html += `<li class="muted">+ ${disUses.length} disabled-in-5.0-LIVE trade(s)</li>`;
-  html += "</ul></div>";
-  return html;
-}
-
-// ==================== UEX PRICE HELPERS (Where to Get & Where to Sell) ====================
-function fmtAuec(n) {
-  if (n == null || !isFinite(n)) return "—";
-  return Math.round(n).toLocaleString() + " aUEC";
-}
-function fmtUexAge(unixSec) {
-  if (!unixSec || unixSec <= 0) return "—";
-  const d = new Date(unixSec * 1000);
-  const diffSec = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
-  if (diffSec < 3600) return Math.max(1, Math.floor(diffSec / 60)) + "m ago";
-  if (diffSec < 86400) return Math.floor(diffSec / 3600) + "h ago";
-  if (diffSec < 86400 * 30) return Math.floor(diffSec / 86400) + "d ago";
-  return d.toISOString().slice(0, 10);
-}
-function fmtSnapshotTimestamp(isoStr) {
-  if (!isoStr) return "Timestamp unavailable";
-  try {
-    const d = new Date(isoStr);
-    return d.toLocaleString("en-US", {
-      timeZone: "America/Anchorage",
-      month: "short", day: "numeric", year: "numeric",
-      hour: "numeric", minute: "2-digit", hour12: true
-    }) + " AKST";
-  } catch (e) {
-    return isoStr;
-  }
-}
-function getPriceRecord(itemName) {
-  if (!PDATA || !PDATA.items) return null;
-  const k = normName(itemName);
-  if (PDATA.items[k]) return PDATA.items[k];
-  const noOre = k.replace(/ ore$/, "").trim();
-  if (PDATA.items[noOre]) return PDATA.items[noOre];
-  const noPar = k.replace(/\s*\([^)]*\)/g, "").trim();
-  if (PDATA.items[noPar]) return PDATA.items[noPar];
-  return null;
-}
-function getTerminalInfo(tid, srcObj) {
-  const map = (srcObj && srcObj.terminals) || PDATA.terminals || TDATA.terminals || {};
-  return map[tid] || ["Terminal #" + tid, "", "Unknown"];
-}
-function renderTerminalTableRows(rows, mode, unit, showAll, expandKey) {
-  const limit = showAll ? rows.length : 5;
-  const shown = rows.slice(0, limit);
-  const qtyColLabel = mode === "buy" ? "Stock" : "Demand";
-  const trHtml = shown.map(row => {
-    const [tid, price, qty, dm] = row;
-    const [tName, tLoc, tSys] = getTerminalInfo(tid);
-    const locSub = tLoc && tLoc.toLowerCase() !== tName.toLowerCase() ? ' <span class="muted">· ' + esc(tLoc) + '</span>' : "";
-    const qtyStr = qty != null && qty > 0 ? (qty.toLocaleString() + (unit === "SCU" ? " SCU" : "")) : '<span class="muted">—</span>';
-    const sysHtml = tSys && tSys !== "Unknown" ? '<span class="sys ' + esc(tSys) + '">' + esc(tSys) + '</span>' : '<span class="muted">—</span>';
-    return "<tr><td><b>" + esc(tName) + "</b>" + locSub + "</td><td>" + sysHtml + "</td><td style=\"white-space:nowrap\"><b>" + price.toLocaleString() + "</b> <span class=\"muted\">aUEC" + (unit === "SCU" ? "/SCU" : "") + "</span></td><td style=\"white-space:nowrap\">" + qtyStr + "</td><td class=\"muted\" style=\"white-space:nowrap\">" + fmtUexAge(dm) + "</td></tr>";
-  }).join("");
-  const moreBtn = rows.length > 5 ? '<div style="margin-top:5px"><button type="button" class="btn" data-uex-expand="' + esc(expandKey) + '" style="padding:2px 8px;font-size:11.5px">' + (showAll ? "Show top 5" : "Show all (" + rows.length + ")") + '</button></div>' : "";
-  return '<div class="table-scroll"><table class="uex-tbl"><thead><tr><th>Terminal / Location</th><th>System</th><th>' + (mode === "buy" ? "Buy Price" : "Sell Price") + '</th><th>' + qtyColLabel + '</th><th>Updated</th></tr></thead><tbody>' + trHtml + '</tbody></table></div>' + moreBtn;
-}
-function renderWhereToGetHtml(itemName, opts) {
-  opts = opts || {};
-  const rec = getPriceRecord(itemName);
-  const buys = (rec && rec.b) ? rec.b : [];
-  const expKey = "buy:" + (opts.scope || "item") + ":" + normName(itemName);
-  const showAll = expandedUexKeys.has(expKey);
-  const linked = opts.showLink ? resolveItemByCraftingName(itemName) : null;
-  const mineLinkHtml = linked ? '<span class="muted" style="font-size:12px">Mine/Loot: <button type="button" class="item-link-btn" data-jump-item="' + esc(linked.key) + '">' + esc(linked.source === "mining" ? "Mining — " + linked.r.n : "Loot (" + linked.tab + ") — " + linked.r.n) + '</button></span>' : "";
-  if (!buys.length) {
-    return '<div class="uex-box"><div class="uex-head"><span><b>Where to get (Buy):</b> <span class="uex-none">Not sold — mine/loot only</span></span>' + mineLinkHtml + '</div></div>';
-  }
-  const caveat = (rec.u === "SCU" || opts.minQ) ? '<div class="uex-caveat">⚠ UEX does not track ore quality — Q600+/Q700+ cannot be guaranteed when buying from terminals.</div>' : "";
-  return '<div class="uex-box"><div class="uex-head"><span><b>Where to get (Buy — cheapest first, ' + buys.length + ' terminal' + (buys.length === 1 ? "" : "s") + '):</b></span>' + mineLinkHtml + '</div>' + renderTerminalTableRows(buys, "buy", rec.u, showAll, expKey) + caveat + '</div>';
-}
-function renderWhereToSellHtml(itemName, opts) {
-  opts = opts || {};
-  const rec = opts && opts.itemOnly ? (PDATA.items?.[normName(itemName)]?.src === "item" ? PDATA.items[normName(itemName)] : null) : getPriceRecord(itemName);
-  const sells = (rec && rec.s) ? rec.s : [];
-  const rawSells = (rec && rec.rs) ? rec.rs : [];
-  if (!sells.length && !rawSells.length) return "";
-  let out = "";
-  if (sells.length) {
-    const expKey = "sell:" + (opts.scope || "item") + ":" + normName(itemName);
-    const showAll = expandedUexKeys.has(expKey);
-    const lbl = rawSells.length ? "Where to sell (Refined — highest first" : "Where to sell (UEX live — highest first";
-    out += '<div class="uex-box"><div class="uex-head"><span><b>' + lbl + ', ' + sells.length + ' terminal' + (sells.length === 1 ? "" : "s") + '):</b></span><span class="muted" style="font-size:11px">UEX · ' + fmtSnapshotTimestamp(PDATA.fetchedAt) + '</span></div>' + renderTerminalTableRows(sells, "sell", rec.u, showAll, expKey) + '</div>';
-  }
-  if (rawSells.length) {
-    const expKeyRaw = "rawsell:" + (opts.scope || "item") + ":" + normName(itemName);
-    const showAllRaw = expandedUexKeys.has(expKeyRaw);
-    out += '<div class="uex-box"><div class="uex-head"><span><b>Where to sell (Raw Ore — highest first, ' + rawSells.length + ' terminal' + (rawSells.length === 1 ? "" : "s") + '):</b></span></div>' + renderTerminalTableRows(rawSells, "sell", "SCU", showAllRaw, expKeyRaw) + '</div>';
-  }
-  return out;
-}
-
-// ==================== LOOT TAB ====================
-function renderVerdictBadge(r) {
-  const vc = r.vc || "Trash";
-  const fmt = v => v === "Keep-Wikelo" ? "Keep – Wikelo" : v === "Keep-Crafting" ? "Keep – Crafting" : v;
-  const b1 = `<span class="vbadge v-${esc(vc)}">${esc(fmt(vc))}</span>`;
-  if (r.vc2) {
-    const b2 = `<span class="vbadge v-${esc(r.vc2)}">${esc(fmt(r.vc2))}</span>`;
-    return `<span class="vbadge-pair">${b1}${b2}</span>`;
-  }
-  return b1;
-}
-
-function renderLootTabs() {
-  const el = $("loot-tabs");
-  if (!el) return;
-  el.innerHTML = LOOT_TABS.map(t => {
-    const cnt = t === "Loot Spots" ? Object.keys(LDATA.spots).length : (LDATA.tabs[t]?.rows?.length || 0);
-    return `<button type="button" class="tab${t === curLootTab ? " active" : ""}" data-ltab="${esc(t)}">${esc(t)} <span class="muted">(${cnt.toLocaleString()})</span></button>`;
-  }).join("");
-  const sel = $("loot-tab-select");
-  if (sel) {
-    sel.innerHTML = LOOT_TABS.map(t => {
-      const cnt = t === "Loot Spots" ? Object.keys(LDATA.spots).length : (LDATA.tabs[t]?.rows?.length || 0);
-      return `<option value="${esc(t)}"${t === curLootTab ? " selected" : ""}>${esc(t)} (${cnt.toLocaleString()})</option>`;
-    }).join("");
-  }
-}
-
-function renderLocBar() {
-  const bar = $("loc-bar-loot");
-  if (!bar) return;
-  if (!curLocFilter) { bar.hidden = true; bar.innerHTML = ""; return; }
-  bar.hidden = false;
-  bar.innerHTML = `<span>📍 Filtered to location: <b>${esc(curLocFilter)}</b></span> <button type="button" class="btn" data-clear-loc="1" style="margin-left:auto;padding:2px 8px;font-size:12px">Show all locations</button>`;
-}
-
-function lootMatches(entry, hlNeeds) {
-  const r = entry.r;
-  if (curLocFilter && r.spot !== curLocFilter) return false;
-  if (LF.hideTrash && r.vc === "Trash") return false;
-  if (GS_SCOPE.loot) {
-    if (!GS_SCOPE.loot.keys.has(entry.key)) return false;
-  } else if (LF.q && !entry._hay.includes(LF.q)) return false;
-  if (LF.sys.size && !(r.sys || []).some(s => LF.sys.has(s))) return false;
-  if (LF.only && (r.sys || []).length !== 1) return false;
-  if (LF.w && !r.w) return false;
-  if (LF.hl && !hlNeeds.has(entry.key)) return false;
-  if (LF.rar.size && !LF.rar.has(r.r)) return false;
-  if (LF.ver.size && !LF.ver.has(r.vc) && !(r.vc2 && LF.ver.has(r.vc2))) return false;
-  return true;
-}
-
-function renderLootDetailRow(entry, colSpan) {
-  const r = entry.r;
-  const spotObj = r.spot ? LDATA.spots[r.spot] : null;
-  const thumb = r.img ? `<img class="detail-thumb" src="${esc(r.img)}" alt="${esc(r.n)}" loading="lazy">` : "";
-  const spotHtml = spotObj ? `
-    <div style="margin-top:6px;font-size:12.5px">
-      <b>Location:</b> <button type="button" class="item-link-btn" data-filter-loc="${esc(r.spot)}">${esc(r.spot)}</button><br>
-      <b>Hazards:</b> <span class="muted">${esc(spotObj.hazards)}</span><br>
-      <b>Also found here:</b> <span class="muted">${esc(spotObj.also)}</span>
-    </div>` : "";
-  const vrHtml = r.vr ? `<div style="margin-bottom:5px">${renderVerdictBadge(r)} <span style="margin-left:4px">${esc(r.vr)}</span></div>` : "";
-  const forHtml = r.for ? `<div style="margin-bottom:4px"><b>What it's for:</b> ${esc(r.for)}</div>` : "";
-  const extraParts = [];
-  if (r.craftOnly && r.cat) extraParts.push('<b>Type:</b> ' + esc(r.cat));
-  if (r.scu) extraParts.push(`<b>Size:</b> ${esc(r.scu)}`);
-  if (r.sz) extraParts.push(`<b>Size:</b> ${esc(r.sz)}`);
-  if (r.grade) extraParts.push(`<b>Grade/Class:</b> ${esc(r.grade)}`);
-  if (r.slot) extraParts.push(`<b>Slot:</b> ${esc(r.slot)}`);
-  const extraHtml = extraParts.length ? `<div style="margin-top:4px;font-size:12.5px">${extraParts.join(" · ")}</div>` : "";
-  const body = `<div class="detail-body">
-    ${vrHtml}
-    ${forHtml}
-    <div><b>Where to find:</b> ${esc(r.where || (r.sys?.length ? "World loot / shops in " + r.sys.join(", ") : "World loot containers / NPCs / salvage (exact spawn table unverified)"))}</div>
-    ${extraHtml}
-    ${spotHtml}
-    ${r.craftOnly ? renderCraftOnlyDetail(r) : ""}
-    ${!r.craftOnly && CRAFT_USED_IN.has(entry.key) ? renderWhereToGetHtml(r.n, { scope: "loot" }) : ""}
-    ${r.craftOnly ? (renderWhereToSellHtml(r.n, { scope: "loot", itemOnly: true }) || '<div style="margin-top:6px"><b>Sell at:</b> —</div>') : renderWhereToSellHtml(r.n, { scope: "loot" })}
-    ${renderUsedInWikeloHtml(entry.key)}
-    ${renderUsedInCraftingHtml(entry.key)}
-    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-      ${renderSaveBtn(entry.key, false)}
-      ${entry.tab === "Ship Components" ? renderErkulBtn(getErkulComponentLink(r.n, r.cat, r.craftOnly ? r.craftBp : null), "Open in Erkul ↗", false) : ""}
-    </div>
-  </div>`;
-  return `<tr class="detail-row" data-detail-for="${esc(entry.key)}"><td colspan="${colSpan}"><div class="detail-box"><div class="detail-flex">${thumb}${body}</div></div></td></tr>`;
-}
-
-function renderLootSpots() {
-  const view = $("loot-view");
-  const filterBar = $("loot-filter-bar");
-  const vBar = $("loot-verdict-bar");
-  if (filterBar) filterBar.hidden = true;
-  if (vBar) vBar.hidden = true;
-  const cards = Object.entries(LDATA.spots).map(([name, info], spotIndex) => {
-    if (GS_SCOPE.spots && !GS_SCOPE.spots.keys.has(String(spotIndex))) return "";
-    const count = ALL_ITEMS.filter(x => x.source === "loot" && x.r.spot === name).length;
-    return `<div class="spot-card" data-spot-index="${spotIndex}">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
-        <h3>${esc(name)}</h3>
-        <div>${renderSysTags(info.sys)}</div>
-      </div>
-      <p><b>Notable loot:</b> ${esc(info.also)}</p>
-      <p class="muted"><b>Hazards:</b> ${esc(info.hazards)}</p>
-      <div class="spot-act">
-        <button type="button" class="btn primary" data-filter-loc="${esc(name)}">Filter Loot (${count} items) →</button>
-      </div>
-    </div>`;
-  }).join("");
-  view.innerHTML = `<div class="spots-grid">${cards}</div>`;
-}
-
-const TAB_COLS = {
-  "Materials": ["Item", "Systems", "Crafts", "Approx. Value", "Sell At", "Size", "Verdict"],
-  "Valuables & Collectibles": ["Item", "Type", "Systems", "Approx. Value", "Sell At", "Size", "Verdict"],
-  "Weapons": ["Weapon", "Damage", "Systems", "Approx. Value", "Sell At", "Verdict"],
-  "Armor": ["Armor Piece", "Level", "Systems", "Approx. Value", "Sell At", "Verdict"],
-  "Clothing": ["Clothing Item", "Slot", "Systems", "Approx. Value", "Sell At", "Verdict"],
-  "Attachments & Gear": ["Item", "Type", "Systems", "Approx. Value", "Sell At", "Verdict"],
-  "Consumables & Contraband": ["Item", "Type", "Systems", "Approx. Value", "Sell At", "Size", "Verdict"],
-  "Ship Components": ["Component / Weapon", "Type & Size", "Systems", "Approx. Value", "Sell At", "Verdict"],
-  "Wikelo & Mission": ["Item", "Type", "Systems", "Approx. Value", "Sell At", "Verdict"],
-};
-
-function renderLootRowHtml(entry, isCrossTab, hlNeeds, colSpan, opts = {}) {
-  const r = entry.r;
-  const isOpen = openDropKeys.has(entry.key);
-  const isHl = hlNeeds.has(entry.key);
-  const firstTrade = (USED_IN.get(entry.key) || []).find(u => !u.trade.disabledInLive) || (USED_IN.get(entry.key) || [])[0];
-  const wHtml = r.w ? (firstTrade ? ` <button type="button" class="w-jump" data-jump-trade="${esc(firstTrade.trade.id)}" title="Jump to Wikelo trade">${WBADGE}</button>` : " " + WBADGE) : "";
-  const varBtnHtml = opts.varCount ? `<button type="button" class="var-btn${opts.varOpen ? " open" : ""}" data-toggle-group="${esc(opts.groupId)}">Variants (${opts.varCount}) ${opts.varOpen ? "▴" : "▾"}</button>` : "";
-  const varPill = opts.isVariant ? '<span class="var-pill">Variant</span>' : "";
-  const nameHtml = `<span class="chev">${isOpen ? "▾" : "▸"}</span><span class="r-${esc(r.r)}"><b>${esc(r.n)}</b></span>${r.craftOnly ? ' <span class="craft-only-badge">Craft only</span>' : ''}${varPill}${wHtml}${renderNeedBadge(entry.key, hlNeeds)}${varBtnHtml}`;
-  const vBadge = renderVerdictBadge(r);
-
-  let cells = "";
-  if (isCrossTab) {
-    const catBadge = `<span class="tab-pill">${esc(entry.tab)}</span>`;
-    cells = `<td>${nameHtml}</td><td>${catBadge}</td><td>${renderSysTags(r.sys)}</td><td>${renderLootValueCell(r, true)}</td><td>${renderLootSellCell(r)}</td><td>${vBadge}</td>`;
-  } else if (curLootTab === "Materials") {
-    cells = `<td>${nameHtml}</td><td>${renderSysTags(r.sys)}</td><td>${renderCraftIcons(r.cr)}</td><td>${esc(r.val)}</td><td>${renderLootSellCell(r)}</td><td class="muted">${esc(r.scu || "—")}</td><td>${vBadge}</td>`;
-  } else if (curLootTab === "Valuables & Collectibles") {
-    cells = `<td>${nameHtml}</td><td class="muted">${esc(r.cat || "—")}</td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${renderLootSellCell(r)}</td><td class="muted">${esc(r.scu || "—")}</td><td>${vBadge}</td>`;
-  } else if (curLootTab === "Weapons") {
-    cells = `<td>${nameHtml}</td><td><b>${esc(r.dmg || "—")}</b></td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${renderLootSellCell(r)}</td><td>${vBadge}</td>`;
-  } else if (curLootTab === "Armor") {
-    cells = `<td>${nameHtml}</td><td><b>${esc(r.lvl || "—")}</b></td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${renderLootSellCell(r)}</td><td>${vBadge}</td>`;
-  } else if (curLootTab === "Clothing") {
-    cells = `<td>${nameHtml}</td><td class="muted">${esc(r.slot || "—")}</td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${renderLootSellCell(r)}</td><td>${vBadge}</td>`;
-  } else if (curLootTab === "Attachments & Gear") {
-    cells = `<td>${nameHtml}</td><td class="muted">${esc(r.cat || r.kind || "—")}${r.sz ? " · " + esc(r.sz) : ""}</td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${renderLootSellCell(r)}</td><td>${vBadge}</td>`;
-  } else if (curLootTab === "Consumables & Contraband") {
-    cells = `<td>${nameHtml}</td><td class="muted">${esc(r.cat || "—")}</td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${renderLootSellCell(r)}</td><td class="muted">${esc(r.scu || "—")}</td><td>${vBadge}</td>`;
-  } else if (curLootTab === "Ship Components") {
-    const typeSz = [r.cat || "", r.sz || "", r.grade || ""].filter(Boolean).join(" · ");
-    cells = `<td>${nameHtml}</td><td class="muted">${esc(typeSz || "—")}</td><td>${renderSysTags(r.sys)}</td><td>${renderLootValueCell(r, false)}</td><td>${renderLootSellCell(r)}</td><td>${vBadge}</td>`;
-  } else {
-    cells = `<td>${nameHtml}</td><td class="muted">${esc(r.kind || r.cat || "Mission")}</td><td>${renderSysTags(r.sys)}</td><td>${esc(r.val)}</td><td>${renderLootSellCell(r)}</td><td>${vBadge}</td>`;
-  }
-
-  let html = `<tr class="item-row${opts.isVariant ? " var-row" : ""}${isOpen ? " open" : ""}${isHl ? " hl-row" : ""}" data-item-key="${esc(entry.key)}">${cells}<td style="text-align:center">${renderSaveBtn(entry.key, true)}</td></tr>`;
-  if (isOpen) html += renderLootDetailRow(entry, colSpan);
-  return html;
-}
-
-// ==================== SHIP COMPONENT TYPES & FILTERS ====================
-const SHIP_TYPES = [
-  "Shields", "Power Plants", "Coolers", "Quantum Drives", "Jump Drives", "Radars",
-  "Ship Weapons", "Missiles", "Missile Racks", "Bombs", "Mining Lasers/Modules",
-  "Salvage Heads/Modules", "Tractor Beams", "EMP/QED", "Flight Blades", "Docking Collars", "Other"
-];
-const SHIP_CAT_TYPES = {
-  "shield": "Shields", "power plant": "Power Plants", "cooler": "Coolers",
-  "quantum drive": "Quantum Drives", "jump drive": "Jump Drives", "radar": "Radars",
-  "weapon gun": "Ship Weapons", "missile": "Missiles", "missile rack": "Missile Racks",
-  "bomb": "Bombs", "weapon mining": "Mining Lasers/Modules", "mining modifier": "Mining Lasers/Modules",
-  "salvage head": "Salvage Heads/Modules", "salvage modifier": "Salvage Heads/Modules",
-  "tractor beam": "Tractor Beams", "e m p": "EMP/QED", "emp": "EMP/QED",
-  "quantum interdiction generator": "EMP/QED", "flight controller": "Flight Blades", "docking collar": "Docking Collars"
-};
-const SHIP_PREFIX_TYPES = {
-  shld: "Shields", powr: "Power Plants", cool: "Coolers", qdrv: "Quantum Drives",
-  jdrv: "Jump Drives", radr: "Radars", misl: "Missiles", gmisl: "Missiles",
-  mrck: "Missile Racks", bomb: "Bombs", mining: "Mining Lasers/Modules",
-  salvage: "Salvage Heads/Modules", qdmp: "EMP/QED", qed: "EMP/QED",
-  emp: "EMP/QED", controller: "Flight Blades"
-};
-const SHIP_CLASSES = ["Civilian", "Industrial", "Military", "Stealth", "Competition"];
-const SHIP_GRADES = ["A", "B", "C", "D"];
-
-function classifyShipComponent(r) {
-  const cn = String(r.className || r.class_name || EDATA.items[String(r.n || "").toLowerCase().trim()] || "");
-  // The 5.0 data files the S3 SureGrip tractor beams as salvage heads; keep all SureGrip beams together.
-  if (/WEP_TractorBeam_|GRIN_TractorBeam_/i.test(cn)) return "Tractor Beams";
-  for (const value of [r.cat, r.type, r.sub_type]) {
-    if (!value) continue;
-    const k = String(value).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ").toLowerCase().trim();
-    if (SHIP_CAT_TYPES[k]) return SHIP_CAT_TYPES[k];
-  }
-  return SHIP_PREFIX_TYPES[cn.split("_")[0].toLowerCase()] || "Other";
-}
-function shipGrade(r) {
-  const m = String(r.grade || "").match(/\bGrade\s+([A-D])\b/i);
-  return m ? m[1].toUpperCase() : "";
-}
-function shipClass(r) {
-  return SHIP_CLASSES.find(c => String(r.grade || "").split(/\s+/).includes(c)) || "";
-}
-function shipSizeNum(r) {
-  const m = String(r.sz || "").match(/^S(\d+)$/);
-  return m ? Number(m[1]) : 99;
-}
-const SHIP_SORT = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
-function compareShipComponents(a, b) {
-  return (SHIP_TYPES.indexOf(a._shipType) - SHIP_TYPES.indexOf(b._shipType))
-    || (shipSizeNum(a.r) - shipSizeNum(b.r))
-    || ((shipGrade(a.r) || "Z").localeCompare(shipGrade(b.r) || "Z"))
-    || SHIP_SORT.compare(a.r.n, b.r.n);
-}
-const SHIP_ITEMS = ALL_ITEMS.filter(x => x.source === "loot" && x.tab === "Ship Components");
-for (const x of SHIP_ITEMS) x._shipType = classifyShipComponent(x.r);
-const SHIP_TOTALS = {};
-for (const x of SHIP_ITEMS) SHIP_TOTALS[x._shipType] = (SHIP_TOTALS[x._shipType] || 0) + 1;
-
-function shipFiltersActive() {
-  return curLootTab === "Ship Components" && Boolean(SF.type !== "all" || SF.sz || SF.gr || SF.cls);
-}
-function shipFilterMatch(x, ignoreType) {
-  if (x.tab !== "Ship Components") return false;
-  if (!ignoreType && SF.type !== "all" && x._shipType !== SF.type) return false;
-  if (SF.sz && x.r.sz !== SF.sz) return false;
-  if (SF.gr && shipGrade(x.r) !== SF.gr) return false;
-  if (SF.cls && shipClass(x.r) !== SF.cls) return false;
-  return true;
-}
-// Create the filter controls if an older cached index.html does not contain them.
-function ensureShipFilters() {
-  let box = $("shipcomp-filters");
-  const required = ["shipcomp-types", "shipcomp-refine", "shipcomp-size", "shipcomp-grade", "shipcomp-class", "shipcomp-reset"];
-  if (box && required.every(id => $(id) && box.contains($(id)))) return box;
-  const view = $("loot-view");
-  if (!view) return null;
-  if (box) box.remove();
-  box = document.createElement("div");
-  box.id = "shipcomp-filters";
-  box.hidden = true;
-  box.innerHTML = "    <div class=\"shipcomp-types\" id=\"shipcomp-types\" role=\"group\" aria-label=\"Ship component types\"></div>\n    <div class=\"bp-sub-bar shipcomp-refine\" id=\"shipcomp-refine\">\n      <span class=\"muted\" style=\"font-weight:700\">Refine:</span>\n      <select id=\"shipcomp-size\" aria-label=\"Filter ship components by size\"></select>\n      <select id=\"shipcomp-grade\" aria-label=\"Filter ship components by grade\"></select>\n      <select id=\"shipcomp-class\" aria-label=\"Filter ship components by class\"></select>\n      <button type=\"button\" class=\"btn\" id=\"shipcomp-reset\" style=\"padding:3px 9px;font-size:12px\" hidden>Reset component filters</button>\n    </div>";
-  view.parentNode.insertBefore(box, view);
-  if (!$("shipcomp-fallback-style")) {
-    const style = document.createElement("style");
-    style.id = "shipcomp-fallback-style";
-    style.textContent = ".shipcomp-types{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;padding:8px 10px;background:#161b22;border:1px solid #30363d;border-radius:8px}\n.shipcomp-types .chip{font-family:inherit;color:#c9d1d9;transition:none;box-shadow:none;max-width:100%}\n.shipcomp-types .chip:hover{border-color:#58a6ff;color:#f0f6fc}\n.shipcomp-types .chip.on{background:#1c2d44;border-color:#58a6ff;color:#f0f6fc;outline:none;font-weight:700}\n.shipcomp-types .chip:focus-visible{outline:2px solid #e6edf3;outline-offset:2px}\n.shipcomp-types .ship-count{color:#9da7b3;font-weight:400}\n@media(max-width:480px){\n  .shipcomp-types{gap:5px;padding:6px}\n  .shipcomp-types .chip{padding:4px 7px;font-size:12px}\n  .shipcomp-refine{gap:6px;padding:6px;align-items:stretch}\n  .shipcomp-refine > .muted{display:none}\n  .shipcomp-refine select{flex:1 1 30%;width:auto;min-width:0;padding:6px 3px;font-size:13px}\n  .shipcomp-refine #shipcomp-reset{width:100%;justify-content:center}";
-    document.head.appendChild(style);
-  }
-  if (shipFilterEventsReady) bindShipFilterEvents();
-  return box;
-}
-
-let shipFilterEventsReady = false;
-function bindShipFilterEvents() {
-  shipFilterEventsReady = true;
-  const box = $("shipcomp-filters");
-  if (!box || box.dataset.bound === "1") return;
-  box.dataset.bound = "1";
-  $("shipcomp-types")?.addEventListener("click", e => {
-    const btn = e.target.closest("[data-ship-type]");
-    if (!btn) return;
-    const nextType = btn.dataset.shipType;
-    if (nextType === SF.type) return;
-    clearTimeout(lootSearchTimer);
-    if ($("q")) LF.q = $("q").value.trim().toLowerCase();
-    lootPageLimit = 150;
-    pushView({ ...snapshotView(), main: "loot", lTab: "Ship Components", openItems: [], scrollY: 0, sf: { ...SF, type: nextType } });
-    const current = document.querySelector("#shipcomp-types [aria-pressed='true']");
-    if (current) current.focus({ preventScroll: true });
-  });
-  [["shipcomp-size","sz"],["shipcomp-grade","gr"],["shipcomp-class","cls"]].forEach(([id, key]) => {
-    $(id)?.addEventListener("change", e => {
-      SF[key] = e.target.value;
-      lootPageLimit = 150;
-      syncCurrentSnapshot();
-      renderLoot();
+  function marketTable(data,side,st) {
+    const all=data[side], sort=st.sort[side];
+    const filtered=all.filter(r=>st.sys==="All" || r.system===st.sys);
+    filtered.sort((a,b)=>{
+      const x=a[sort.col],y=b[sort.col];
+      const xn=x==null || x==="",yn=y==null || y==="";
+      if(xn || yn)return xn===yn ? a.terminal.localeCompare(b.terminal) : (xn ? 1 : -1);
+      let c=typeof x==="number" && typeof y==="number" ? x-y : String(x).localeCompare(String(y),"en",{numeric:true});
+      if(sort.col==="age")c=-c;
+      return c*sort.dir || a.terminal.localeCompare(b.terminal);
     });
-  });
-  $("shipcomp-reset")?.addEventListener("click", () => {
-    const hadType = SF.type !== "all";
-    lootPageLimit = 150;
-    const cleared = { type: "all", sz: "", gr: "", cls: "" };
-    if (hadType) {
-      pushView({ ...snapshotView(), main: "loot", lTab: "Ship Components", openItems: [], scrollY: 0, sf: cleared });
-    } else {
-      Object.assign(SF, cleared);
-      syncCurrentSnapshot();
-      renderLoot();
+    const title=side==="buy" ? "Buy" : side==="sell" ? "Sell" : "Sell — Raw Ore";
+    const cols=[
+      ["terminal","Terminal"],["location","Location"],["system","System"],
+      ["price",data.unit==="SCU" ? "Price per SCU" : "Price per item"],
+      ["qty",side==="buy" ? "Stock" : "Demand"],["age","Data age"]
+    ].filter(([c])=>(c!=="qty" || all.some(r=>r.qty!=null)) && (c!=="age" || all.some(r=>r.age!=null)));
+    const count=st.sys==="All" ? all.length : filtered.length+" of "+all.length;
+    let html='<section class="mk-section" data-market-side="'+side+'"><div class="mk-title"><strong>'+title+
+      '</strong><span class="mono muted">'+count+' terminal'+(all.length===1?'':'s')+'</span></div>';
+    if(!filtered.length)return html+'<div class="mk-empty muted">'+(all.length?"No terminals in "+esc(st.sys)+".":"No "+(side==="buy"?"buy":"sell")+" terminals listed.")+"</div></section>";
+    html+='<div class="mk-scroll" tabindex="0" role="region" aria-label="'+esc(title+" terminals")+'"><table class="mk-table"><thead><tr>'+
+      cols.map(([c,label])=>{
+        const active=sort.col===c;
+        return '<th scope="col" aria-sort="'+(active?(sort.dir===1?"ascending":"descending"):"none")+'">'+
+          '<button type="button" class="mk-sort" data-action="marketSort" data-side="'+side+'" data-val="'+c+'">'+
+          label+'<span class="mk-arrow">'+ico(active?(sort.dir===1?"sortAsc":"sortDesc"):"sort")+"</span></button></th>";
+      }).join("")+"</tr></thead><tbody>"+
+      filtered.map(r=>"<tr>"+cols.map(([c])=>{
+        let v;
+        if(c==="price")v=r.price==null?"—":fmtNum(r.price)+" aUEC";
+        else if(c==="qty")v=r.qty==null?"—":fmtNum(r.qty)+(data.unit==="SCU"?" SCU":"");
+        else if(c==="age")v=marketAge(r.age);
+        else v=r[c]||"—";
+        return '<td class="mk-'+c+'"'+(c==="age"&&r.age?' title="'+esc(marketDate(r.age))+'"':"")+">"+esc(v)+"</td>";
+      }).join("")+"</tr>").join("")+"</tbody></table></div>";
+    return html+"</section>";
+  }
+  function marketInner(st) {
+    const data=marketData(st.name);
+    const sides=st.only?[st.only]:["buy","sell"].concat(data.raw.length?["raw"]:[]);
+    const n=st.only?data[st.only].length:0;
+    let html="";
+    if(st.only){
+      html+='<button type="button" class="btn-sm mk-toggle" data-action="marketToggle" aria-expanded="'+st.open+'">'+
+        (st.open?"Hide all locations":"Show all "+n+" location"+(n===1?"":"s"))+
+        (st.only==="raw"?" (Raw Ore)":"")+"</button>";
+      if(!st.open)return html;
     }
-  });
-}
-
-function renderShipFilters(hlNeeds) {
-  if (curLootTab !== "Ship Components") {
-    const existing = $("shipcomp-filters");
-    if (existing) existing.hidden = true;
-    return;
+    const available=sides.flatMap(s=>data[s]);
+    html+='<div class="mk-filters"><span class="dg-lbl">System</span>'+
+      ["All","Stanton","Pyro","Nyx"].map(sys=>{
+        const count=available.filter(r=>sys==="All"||r.system===sys).length;
+        return '<button type="button" class="mk-chip '+(st.sys===sys?"active":"")+
+          '" data-action="marketFilter" data-val="'+sys+'" aria-pressed="'+(st.sys===sys)+'">'+
+          sys+' <span class="mono">'+count+"</span></button>";
+      }).join("")+'<span class="mk-source muted">UEX</span></div>';
+    return html+'<div class="mk-tables">'+sides.map(s=>marketTable(data,s,st)).join("")+"</div>";
   }
-  const box = ensureShipFilters();
-  if (!box) return;
-  box.hidden = false;
-  if (shipFilterEventsReady) bindShipFilterEvents();
-  const base = SHIP_ITEMS.filter(x => lootMatches(x, hlNeeds) && shipFilterMatch(x, true));
-  const counts = {};
-  for (const x of base) counts[x._shipType] = (counts[x._shipType] || 0) + 1;
-  const chip = (v, label, count) => '<button type="button" class="chip' + (SF.type === v ? " on" : "") +
-    '" data-ship-type="' + esc(v) + '" aria-pressed="' + (SF.type === v) + '">' + esc(label) +
-    ' <span class="ship-count">(' + count.toLocaleString() + ')</span></button>';
-  let chips = chip("all", "All", base.length);
-  for (const t of SHIP_TYPES) if (SHIP_TOTALS[t]) chips += chip(t, t, counts[t] || 0);
-  const chipsEl = $("shipcomp-types");
-  if (chipsEl.dataset.html !== chips || !chipsEl.querySelector("[data-ship-type]")) { chipsEl.innerHTML = chips; chipsEl.dataset.html = chips; }
-
-  const typed = SHIP_ITEMS.filter(x => SF.type === "all" || x._shipType === SF.type);
-  const sizes = [...new Set(typed.map(x => x.r.sz).filter(s => /^S\d+$/.test(s || "")))]
-    .sort((a,b) => Number(a.slice(1)) - Number(b.slice(1)));
-  const grades = SHIP_GRADES.filter(g => typed.some(x => shipGrade(x.r) === g));
-  const classes = SHIP_CLASSES.filter(c => typed.some(x => shipClass(x.r) === c));
-  const specs = [
-    ["shipcomp-size", "All sizes", sizes, SF.sz],
-    ["shipcomp-grade", "All grades", grades, SF.gr],
-    ["shipcomp-class", "All classes", classes, SF.cls]
-  ];
-  for (const [id, allLabel, values, selected] of specs) {
-    const el = $(id);
-    const opts = [...values];
-    if (selected && !opts.includes(selected)) opts.push(selected);
-    const content = '<option value="">' + esc(allLabel) + '</option>' + opts.map(v =>
-      '<option value="' + esc(v) + '"' + (v === selected ? " selected" : "") + '>' +
-      esc(id === "shipcomp-grade" ? "Grade " + v : v) + '</option>').join("");
-    if (el.dataset.html !== content) { el.innerHTML = content; el.dataset.html = content; }
-    el.value = selected;
-    el.hidden = opts.length === 0;
-  }
-  const filters = $("shipcomp-refine");
-  filters.hidden = ![...filters.querySelectorAll("select")].some(el => !el.hidden) && !shipFiltersActive();
-  $("shipcomp-reset").hidden = !shipFiltersActive();
-}
-
-function renderLoot() {
-  renderLootTabs();
-  renderShipFilters(curLootTab === "Ship Components" ? getHighlightNeeds() : null);
-  renderLocBar();
-  renderCrateGuide();
-  const filterBar = $("loot-filter-bar");
-  const vBar = $("loot-verdict-bar");
-  if (curLootTab === "Loot Spots") {
-    if ($("shipcomp-filters")) $("shipcomp-filters").hidden = true;
-    renderLootSpots(); return;
-  }
-  if (filterBar) filterBar.hidden = false;
-  if (vBar) vBar.hidden = false;
-
-  const hlNeeds = getHighlightNeeds();
-  const shipScoped = shipFiltersActive();
-  const isCrossTab = !GS_SCOPE.loot && Boolean(LF.q || curLocFilter) && !shipScoped;
-  renderShipFilters(hlNeeds);
-  const entries = ALL_ITEMS.filter(x => x.source === "loot" && (isCrossTab || x.tab === curLootTab) && lootMatches(x, hlNeeds) && (!shipScoped || shipFilterMatch(x)));
-  if (curLootTab === "Ship Components" && !isCrossTab) entries.sort(compareShipComponents);
-  const shipBanner = shipScoped ? '<div class="cross-banner">Showing <b>' + entries.length.toLocaleString() + '</b> ship component' + (entries.length === 1 ? "" : "s") + (SF.type !== "all" ? " in <b>" + esc(SF.type) + "</b>" : "") + ((LF.q || curLocFilter) ? ' · Select All and reset component filters to search all Loot categories.' : '') + '</div>' : "";
-
-  const view = $("loot-view");
-  if (!entries.length) {
-    view.innerHTML = shipBanner + '<div class="empty">No items match your current filters.</div>';
-    return;
-  }
-
-  const cols = isCrossTab
-    ? ["Item", "Category", "Systems", "Approx. Value", "Sell At", "Verdict"]
-    : (TAB_COLS[curLootTab] || ["Item", "Systems", "Approx. Value", "Sell At", "Verdict"]);
-  const colSpan = cols.length + 1;
-  const thead = "<tr>" + cols.map(c => `<th>${esc(c)}</th>`).join("") + '<th style="width:42px;text-align:center">List</th></tr>';
-
-  // Variant grouping on Weapons / Armor / Clothing when browsing the tab (not cross-tab search)
-  const useGrouping = !isCrossTab && (curLootTab === "Weapons" || curLootTab === "Armor" || curLootTab === "Clothing");
-  let tbody = "";
-  let totalUnits = 0;
-  let shownUnits = 0;
-
-  if (useGrouping) {
-    const groups = [];
-    const byBase = new Map();
-    for (const entry of entries) {
-      const gName = entry.r.base || entry.r.n;
-      let g = byBase.get(gName);
-      if (!g) { g = { id: curLootTab + "|" + gName, base: gName, items: [] }; byBase.set(gName, g); groups.push(g); }
-      g.items.push(entry);
-    }
-    totalUnits = groups.length;
-    const slice = groups.slice(0, lootPageLimit);
-    shownUnits = slice.length;
-    for (const g of slice) {
-      // Pick the shortest/exact-match item as representative base row
-      let headIdx = g.items.findIndex(x => x.r.n.toLowerCase() === g.base.toLowerCase());
-      if (headIdx === -1) headIdx = 0;
-      const head = g.items[headIdx];
-      const rest = g.items.filter((_, i) => i !== headIdx);
-      const isVarOpen = openVarGroups.has(g.id) || rest.some(v => openDropKeys.has(v.key));
-      tbody += renderLootRowHtml(head, false, hlNeeds, colSpan, {
-        varCount: rest.length,
-        varOpen: isVarOpen,
-        groupId: g.id
+  function renderMarket(name,only) {
+    const base=(only||"trade")+":"+marketNorm(name);
+    const occurrence=marketOccurrences.get(base)||0;
+    marketOccurrences.set(base,occurrence+1);
+    const key=base+":"+occurrence;
+    if(!MARKET_UI.has(key)){
+      MARKET_UI.set(key,{
+        name,only:only||null,sys:(state.settings&&state.settings.defaultSystem)||"All",open:false,
+        sort:{buy:{col:"price",dir:1},sell:{col:"price",dir:-1},raw:{col:"price",dir:-1}}
       });
-      if (isVarOpen) {
-        for (const v of rest) {
-          tbody += renderLootRowHtml(v, false, hlNeeds, colSpan, { isVariant: true });
+    }
+    return '<div class="market '+(only?"market-material":"")+'" data-market="'+esc(key)+'">'+marketInner(MARKET_UI.get(key))+"</div>";
+  }
+  function handleMarket(el,act) {
+    const panel=el.closest("[data-market]");
+    if(!panel)return;
+    const st=MARKET_UI.get(panel.getAttribute("data-market"));
+    if(!st)return;
+    const val=el.getAttribute("data-val"),side=el.getAttribute("data-side");
+    if(act==="marketToggle")st.open=!st.open;
+    if(act==="marketFilter")st.sys=val;
+    if(act==="marketSort"){
+      const s=st.sort[side];
+      if(s.col===val)s.dir*=-1;
+      else st.sort[side]={col:val,dir:val==="qty"?-1:1};
+    }
+    const scrolls={};
+    panel.querySelectorAll("[data-market-side]").forEach(sec=>{
+      const sc=sec.querySelector(".mk-scroll");
+      if(sc)scrolls[sec.getAttribute("data-market-side")]={top:sc.scrollTop,left:sc.scrollLeft};
+    });
+    panel.innerHTML=marketInner(st);
+    if(act==="marketSort"){
+      panel.querySelectorAll("[data-market-side]").forEach(sec=>{
+        const name=sec.getAttribute("data-market-side"),sc=sec.querySelector(".mk-scroll");
+        if(sc&&scrolls[name]){
+          sc.scrollTop=name===side?0:scrolls[name].top;
+          sc.scrollLeft=scrolls[name].left;
         }
+      });
+    }
+    const again=[...panel.querySelectorAll("[data-action]")].find(b=>
+      b.getAttribute("data-action")===act && (act==="marketToggle"||b.getAttribute("data-val")===val) &&
+      (b.getAttribute("data-side")||null)===(side||null));
+    if(again)again.focus({preventScroll:true});
+  }
+
+
+  function renderMaterialDropdown(matName, minQuality) {
+    const info = resolveMaterialInfo(matName);
+    const fbIco = info.ore ? "ore" : (info.loot ? catIconName(info.loot.tab) : "ore");
+
+    // Where to get blocks
+    const getLines = [];
+    if (info.ore) {
+      getLines.push(
+        '<div class="mat-src-line"><strong>Mining (' + esc(info.ore.method) + '):</strong> ' +
+        esc(info.ore.spawns || "Check Mining tab") +
+        ' <span class="mono tag">Res ' + (info.ore.apiRes ?? "—") + '% · Inst ' + (info.ore.apiInst ?? "—") + '</span></div>'
+      );
+    }
+    const market = marketData(matName);
+    const marketSummary = rows => rows.slice(0,4).map(t => esc(t.terminal) + " (" + esc(t.system) + ') <span class="mono">' + fmtNum(t.price) + " aUEC" + (market.unit === "SCU" ? "" : "/item") + "</span>").join(" · ");
+    if (market.buy.length) {
+      getLines.push('<div class="mat-src-line"><strong>Buy Terminals:</strong> ' + marketSummary(market.buy) + "</div>" + renderMarket(matName,"buy"));
+    }
+    if (info.loot && (info.loot.row.where || info.loot.row.spot)) {
+      getLines.push('<div class="mat-src-line"><strong>Loot Spot:</strong> ' + esc(info.loot.row.where || info.loot.row.spot) + "</div>");
+    }
+    if (info.wguide && info.wguide.how) {
+      getLines.push('<div class="mat-src-line"><strong>Acquisition:</strong> ' + esc(info.wguide.how.slice(0, 220)) + (info.wguide.how.length > 220 ? "…" : "") + "</div>");
+    }
+    if (!getLines.length) {
+      getLines.push('<div class="mat-src-line muted">Not sold at standard NPC terminals — gather via gameplay or check Loot/Wikelo sources.</div>');
+    }
+
+    // Where to sell
+    let sellHtml = "";
+    if (market.sell.length) {
+      sellHtml = marketSummary(market.sell);
+    } else if (info.ore) {
+      const ov = String(info.ore.val || "Refinery / TDD"), os = String(info.ore.sell || "NPC");
+      sellHtml = esc(ov) + (ov.toLowerCase().includes(os.toLowerCase()) ? "" : " (" + esc(os) + ")");
+    } else if (info.loot) {
+      const lv = String(info.loot.row.val || "unverified"), ls = String(info.loot.row.sell || "NPC/UEX");
+      sellHtml = esc(lv) + (lv.toLowerCase().includes(ls.toLowerCase()) ? "" : " · " + esc(ls));
+    } else {
+      sellHtml = "No verified sell terminal";
+    }
+
+    // Used in other recipes & Wikelo trades
+    const recHtml = info.recipes.length
+      ? '<span class="mono muted">' + info.recipes.length + ' recipes:</span> ' +
+        info.recipes.slice(0, 5).map(r => '<button class="mat-ref-btn" data-action="jumpCraft" data-val="' + esc(r.n) + '">' + esc(r.n) + "</button>").join("") +
+        (info.recipes.length > 5 ? ' <span class="muted mono">+' + (info.recipes.length - 5) + " more</span>" : "")
+      : '<span class="muted">None</span>';
+
+    const wikHtml = info.wikelo.length
+      ? '<span class="mono muted">' + info.wikelo.length + ' trades:</span> ' +
+        info.wikelo.slice(0, 4).map(w => '<button class="mat-ref-btn" data-action="jumpWikelo" data-val="' + esc(w.name) + '">' + esc(w.name) + "</button>").join("") +
+        (info.wikelo.length > 4 ? ' <span class="muted mono">+' + (info.wikelo.length - 4) + " more</span>" : "")
+      : '<span class="muted">None</span>';
+
+    // Jump buttons (all use navTo so Back returns here!)
+    const jumps = [];
+    if (info.ore) jumps.push('<button class="btn-xs active" data-action="jumpMining" data-val="' + esc(info.ore.n) + '">' + ico("mining") + "View in Mining</button>");
+    if (info.loot) jumps.push('<button class="btn-xs active" data-action="jumpLoot" data-tab="' + esc(info.loot.tab) + '" data-val="' + esc(info.loot.row.n) + '">' + ico("loot") + "View in Loot (" + esc(info.loot.tab) + ")</button>");
+    if (info.trade) jumps.push('<button class="btn-xs" data-action="jumpTrade" data-val="' + esc(info.trade.n) + '">' + ico("trade") + "View in Trade</button>");
+
+    return '<div class="mat-dropdown">' +
+      '<div class="mat-dd-top">' +
+        thumbBox(info.img, matName, "mat-dd-img", fbIco) +
+        '<div class="mat-dd-body">' +
+          '<div class="mat-dd-hdr">' +
+            '<strong>' + esc(matName) + '</strong>' +
+            '<span class="tag">' + esc(info.kinds.join(" · ")) + '</span>' +
+            (minQuality && Number(minQuality) > 1 ? '<span class="tag tag-wikelo mono">Min Quality Q' + esc(minQuality) + '+</span>' : '') +
+          '</div>' +
+          '<div class="mat-dd-sec"><span class="dg-lbl">Where to Get It</span>' + getLines.join("") + '</div>' +
+          '<div class="mat-dd-sec"><span class="dg-lbl">Where to Sell It</span><div class="mat-src-line">' + sellHtml + '</div>' + (market.sell.length ? renderMarket(matName,'sell') : '') + (market.raw.length ? renderMarket(matName,'raw') : '') + '</div>' +
+          '<div class="mat-dd-sec"><span class="dg-lbl">Used in Crafting Recipes</span><div class="mat-refs">' + recHtml + '</div></div>' +
+          '<div class="mat-dd-sec"><span class="dg-lbl">Used in Wikelo Trades</span><div class="mat-refs">' + wikHtml + '</div></div>' +
+          (jumps.length ? '<div class="mat-dd-actions">' + jumps.join("") + '</div>' : '') +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  // ── Persistence (all calls go through window.Account) ──────────────────
+  function loadList() { return { items: [], trackCounts: true }; }
+  function saveList(d) { state.myList = d; return acPersist(); }
+  function loadFleet() { return { ships: [], notes: {} }; }
+  function saveFleet(d) { state.fleet = d; return acPersist().then(acRefreshRelations).then(() => { if (state.view === "profile") renderContent(); }); }
+
+  // ── Global Search ──────────────────────────────────────────────────────────
+  function runGlobalSearch(q) {
+    const term = String(q || "").trim().toLowerCase().replace(/\s+/g, " ");
+    const compact = term.replace(/\s+/g, "");
+    if (!term) return [];
+    const out = [];
+    const match = (s) => {
+      const l = String(s || "").toLowerCase();
+      return l.includes(term) || (compact.length >= 3 && l.replace(/\s+/g, "").includes(compact));
+    };
+    for (const s of (SHIPS || [])) {
+      if (match(s.full) || match(s.name) || match(s.mfg) || match(s.role)) {
+        out.push({ kind: "Ships", title: s.full, sub: s.mfg + " · " + s.role + " · " + s.size, view: "ships", filter: s.name, rowId: "ship:" + s.id, img: s.img });
+        if (out.length >= 10) break;
       }
     }
-  } else {
-    totalUnits = entries.length;
-    const slice = entries.slice(0, lootPageLimit);
-    shownUnits = slice.length;
-    for (const entry of slice) {
-      tbody += renderLootRowHtml(entry, isCrossTab, hlNeeds, colSpan);
+    const lootPriority = ["Ship Components", "Wikelo & Mission", "Materials", "Weapons", "Valuables & Collectibles", "Attachments & Gear", "Consumables & Contraband", "Armor", "Clothing"];
+    let lootHits = 0;
+    for (const tab of lootPriority) {
+      const rows = ((window.LOOT_DATA && window.LOOT_DATA.tabs && window.LOOT_DATA.tabs[tab]) || {}).rows || [];
+      for (const r of rows) {
+        if (match(r.n) || match(r.cat)) {
+          out.push({ kind: "Loot · " + tab, title: r.n, sub: (r.ver || r.vc || "") + (r.val ? " · " + r.val : ""), view: "loot", subTab: tab, filter: r.n, rowId: "loot:" + tab + ":" + r.n, img: getItemImg(r.n) });
+          if (++lootHits >= 12) break;
+        }
+      }
+      if (lootHits >= 12) break;
     }
+    let craftHits = 0;
+    for (const r of ((window.CRAFTING_DATA && window.CRAFTING_DATA.recipes) || [])) {
+      if (match(r.n) || match(r.cat)) {
+        out.push({ kind: "Crafting", title: r.n, sub: r.cat + " · " + (r.tl || ""), view: "crafting", filter: r.n, rowId: "craft:" + r.id, img: getItemImg(r.n) });
+        if (++craftHits >= 8) break;
+      }
+    }
+    for (const t of ((window.WDATA && window.WDATA.trades) || [])) {
+      if (match(t.name) || match(t.contract)) {
+        out.push({ kind: "Wikelo", title: t.name, sub: t.category + " · " + (t.contract || ""), view: "wikelo", filter: t.name, rowId: "wikelo:" + t.id, img: getItemImg(t.name) });
+        if (out.length >= 34) break;
+      }
+    }
+    for (const o of ((window.MINING_DATA && window.MINING_DATA.ores) || [])) {
+      if (match(o.n)) out.push({ kind: "Mining", title: o.n, sub: o.method + " · " + (o.val || ""), view: "mining", filter: o.n, rowId: "ore:" + o.n, img: getItemImg(o.n) });
+    }
+    for (const c of ((window.TRADE_DATA && window.TRADE_DATA.commodities) || [])) {
+      if (match(c.n) || match(c.code)) out.push({ kind: "Trade", title: c.n, sub: c.kind + " · +" + fmtNum(c.m) + "/SCU", view: "trade", filter: c.n, rowId: "trade:" + c.id });
+    }
+    return out.slice(0, 40);
   }
 
-  const remaining = totalUnits - shownUnits;
-  const pagerHtml = remaining > 0
-    ? `<div class="pager-bar"><span>Showing <b>${shownUnits.toLocaleString()}</b> of <b>${totalUnits.toLocaleString()}</b> ${useGrouping ? "base models (" + entries.length.toLocaleString() + " total items)" : "items"}</span><button type="button" class="btn primary" data-show-more="200">Show 200 more (${remaining.toLocaleString()} left)</button><button type="button" class="btn" data-show-more="all">Show all</button></div>`
-    : (useGrouping ? `<div class="muted" style="font-size:12px;margin-top:6px">Showing all ${totalUnits.toLocaleString()} base models (${entries.length.toLocaleString()} items including variants). Use Search to jump directly to any variant.</div>` : "");
-
-  const shipNote = (!isCrossTab && curLootTab === "Ship Components")
-    ? '<div class="note" style="margin-bottom:8px;font-size:12.5px"><b>Salvage &amp; Derelict Ship Components:</b> Includes craftable components marked <b>Craft only</b>, along with physicalized, tractor-beamable Size 0–3 ship components, Size 1–5 ship weapons/missiles/bombs, mining &amp; salvage gear, and 30 lootable Flight Blades. (The 5.0 API only flags 74 ship items as FPS-crate loot and lacks derelict salvage tables, so salvageable components are included directly.)</div>'
-    : "";
-
-  const crossBanner = isCrossTab ? `<div class="cross-banner">Showing <b>${entries.length.toLocaleString()}</b> match${entries.length === 1 ? "" : "es"} across all Loot categories${LF.hideTrash ? " (Trash hidden)" : ""}</div>` : "";
-  view.innerHTML = `${shipNote}${shipBanner}${crossBanner}<div class="table-scroll"><table><thead>${thead}</thead><tbody>${tbody}</tbody></table></div>${pagerHtml}`;
-}
-
-function renderCrateGuide() {
-  const tb = $("crate-tbody");
-  if (!tb || tb.dataset.done) return;
-  tb.innerHTML = LDATA.crates.map(c => `<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.where)}</td><td>${esc(c.inside)}</td></tr>`).join("");
-  tb.dataset.done = "1";
-}
-
-// ==================== MINING TAB (Ores & Gems + Mining Gear) ====================
-function oreMatches(entry, hlNeeds) {
-  const r = entry.r;
-  if (GS_SCOPE.mining) {
-    if (!GS_SCOPE.mining.keys.has(entry.key)) return false;
-  } else if (MF.q) {
-    const hay = (r.n + " " + r.method + " " + r.spawns + " " + r.rocks + " " + r.notes + " " + (r.sys || []).join(" ")).toLowerCase();
-    if (!hay.includes(MF.q)) return false;
-  }
-  if (MF.method.size) {
-    const mParts = r.method.split("/");
-    if (!mParts.some(p => MF.method.has(p))) return false;
-  }
-  if (MF.sys.size && !(r.sys || []).some(s => MF.sys.has(s))) return false;
-  if (MF.only && (r.sys || []).length !== 1) return false;
-  if (MF.w && !r.w) return false;
-  if (MF.hl && !hlNeeds.has(entry.key)) return false;
-  if (MF.rar.size && !MF.rar.has(r.r)) return false;
-  return true;
-}
-
-function renderOreDetailRow(entry, colSpan) {
-  const r = entry.r;
-  const thumb = r.img ? `<img class="detail-thumb" src="${esc(r.img)}" alt="${esc(r.n)}" loading="lazy">` : "";
-  const pills = [];
-  if (r.apiRes !== null) {
-    const cls = r.apiRes > 30 ? "neg" : (r.apiRes < 0 ? "pos" : "");
-    pills.push(`<span class="stat-pill ${cls}"><b>Resistance mod:</b> ${r.apiRes > 0 ? "+" : ""}${r.apiRes}%</span>`);
-  }
-  if (r.apiInst !== null) {
-    const cls = r.apiInst >= 700 ? "neg" : (r.apiInst === 0 ? "pos" : "");
-    pills.push(`<span class="stat-pill ${cls}"><b>Instability:</b> ${r.apiInst}</span>`);
-  }
-  if (r.apiDens !== null) pills.push(`<span class="stat-pill"><b>Density:</b> ${r.apiDens} g/cc</span>`);
-  if (r.apiSig !== null) pills.push(`<span class="stat-pill"><b>Radar Sig (1×):</b> ${r.apiSig} RS</span>`);
-  if (r.apiVol) pills.push(`<span class="stat-pill warn"><b>Volatile:</b> ${r.apiDecay || 0.07}/s decay (~15 min community est., unverified for 5.0)</span>`);
-
-  return `<tr class="detail-row" data-detail-for="${esc(entry.key)}"><td colspan="${colSpan}"><div class="detail-box"><div class="detail-flex">
-    ${thumb}
-    <div class="detail-body">
-      <div class="stat-row">${pills.join("")}</div>
-      <div><b>Where it spawns:</b> ${esc(r.spawns)}</div>
-      <div style="margin-top:4px"><b>Deposits / Rock types:</b> ${esc(r.rocks)}</div>
-      <div style="margin-top:4px"><b>Raw vs Refined value:</b> ${esc(r.rawVal)} → ${esc(r.val)} (${esc(r.sell)})</div>
-      <div style="margin-top:4px"><b>Notes &amp; Crafting:</b> ${esc(r.notes)}</div>
-      ${renderWhereToGetHtml(r.n, { scope: "ore" })}
-      ${renderWhereToSellHtml(r.n, { scope: "ore" })}
-      ${renderUsedInWikeloHtml(entry.key)}
-      ${renderUsedInCraftingHtml(entry.key)}
-      <div style="margin-top:8px">${renderSaveBtn(entry.key, false)}</div>
-    </div>
-  </div></div></td></tr>`;
-}
-
-function fmtModMap(mm) {
-  const labels = {
-    resistance: "Resistance",
-    laser_instability: "Instability",
-    optimal_charge_window_size: "Green Zone",
-    optimal_charge_rate: "Opt. Charge Rate",
-    all_charge_rates: "All Charge Rates",
-    inert_materials: "Inert Materials",
-    overcharge_rate: "Overcharge Rate",
-    shatter_damage: "Shatter Damage",
-    cluster_factor: "Cluster Factor"
+  // ── App State ──────────────────────────────────────────────────────────────
+  const state = {
+    view: "home",
+    history: [],
+    openRows: new Set(),
+    openMats: new Set(),        // nested clickable material drop-downs (multiple open at once!)
+    collapsedPlans: new Set(),  // collapsed queued blueprint cards in Planner
+    combinedOpen: false,        // Combined totals collapsed by default!
+    activeGalImg: {},
+    lootTab: "Weapons",
+    lootQuery: "",
+    lootVerdict: "ALL",
+    lootSys: "ALL",
+    lootScCat: "ALL",
+    lootScSize: "ALL",
+    lootScGrade: "ALL",
+    lootScClass: "ALL",
+    lootSort: "default",
+    lootPage: 1,
+    // Ships filters (60 real roles + Manufacturer, Size, Crew, Cargo)
+    shipRole: "ALL",
+    shipShowAllRoles: false,
+    shipQuery: "",
+    shipMfg: "ALL",
+    shipSize: "ALL",
+    shipCrew: "ALL",
+    shipCargo: "ALL",
+    shipSort: "cargo",
+    shipViewMode: "list",
+    shipOnlyWikelo: false,
+    shipOnlyOwned: false,
+    miningTab: "ores",
+    miningQuery: "",
+    miningMethod: "ALL",
+    craftTab: "recipes",
+    craftCat: "ALL",
+    craftQuery: "",
+    craftPage: 1,
+    plannerQueue: [],
+    bpProgress: {},
+    bpChecks: {},
+    goalChecks: {},
+    wikeloCat: "ALL",
+    wikeloQuery: "",
+    wikeloOnlyStarred: false,
+    wikeloStars: [],
+    wikeloProgress: {},
+    tradeTab: "commodities",
+    tradeQuery: "",
+    tradeKind: "ALL",
+    routeShipId: "",
+    routeBudget: 500000,
+    gSearchOpen: false,
+    gSearchQ: "",
+    gSearchIdx: 0,
+    mobDrawerOpen: false,
+    acctModalOpen: false,
+    myList: loadList(),
+    fleet: loadFleet(),
+    toast: ""
   };
-  const parts = [];
-  for (const [k, v] of Object.entries(mm || {})) {
-    if (v === 0 || v == null) continue;
-    const lbl = labels[k] || k;
-    const sign = v > 0 ? "+" : "";
-    // Good vs bad coloring
-    const goodNeg = ["resistance", "laser_instability", "inert_materials", "overcharge_rate", "shatter_damage"].includes(k);
-    const isGood = goodNeg ? v < 0 : v > 0;
-    parts.push(`<span class="${isGood ? "mod-pos" : "mod-neg"}">${lbl} ${sign}${v}%</span>`);
-  }
-  return parts.length ? parts.join(" · ") : '<span class="muted">None</span>';
-}
+  const PAGE_SIZE = 60;
 
-function renderMiningGear() {
-  renderMiningGearRows();
-  document.querySelectorAll("#mining-gear-view tr[data-gs-gear]").forEach(row => {
-    const [sec, idx] = row.dataset.gsGear.split("-");
-    const detail = gsGearDetail(sec, Number(idx), row.children.length);
-    if (detail) row.insertAdjacentHTML("afterend", detail);
-  });
-}
-function renderMiningGearRows() {
-  const view = $("mining-gear-view");
-  const q = GF.q;
-  const sec = GF.sec;
-  let html = "";
-
-  if (sec === "all" || sec === "lasers") {
-    const list = MDATA.lasers.filter((x, idx) => GS_SCOPE.gear ? GS_SCOPE.gear.keys.has("lasers-" + idx) : !q || (x.name + " " + x.size + " " + x.mfr + " " + x.shops).toLowerCase().includes(q));
-    html += `<h2 style="margin:10px 0 6px">Mining Laser Heads (${list.length})</h2>
-    <div class="table-scroll"><table>
-      <thead><tr><th>Laser Head</th><th>Size</th><th>Power (W)</th><th>Extract</th><th>Range (Opt/Max)</th><th>Slots</th><th>Modifiers (5.0 LIVE)</th><th>Price &amp; Where to Buy / Craft</th></tr></thead>
-      <tbody>${list.map(l => `<tr data-gs-gear="lasers-${MDATA.lasers.indexOf(l)}">
-        <td><b>${esc(l.name)}</b>${l.craft ? ' <span class="badge b-easy">Craftable</span>' : ""} ${renderErkulBtn(getErkulComponentLink(l.name, "Mining Laser", null), "Erkul ↗", true)}</td>
-        <td><b>${esc(l.size)}</b></td>
-        <td>${l.pwrMin != null ? `${l.pwrMin}–<b>${l.pwrMax}</b>` : (l.pwrMax != null ? `<b>${l.pwrMax}</b>` : "—")}</td>
-        <td>${l.extract != null ? l.extract : "—"}</td>
-        <td>${l.optRange != null ? `${l.optRange}m / ${l.maxRange}m` : "—"}</td>
-        <td style="text-align:center">${l.slots}</td>
-        <td style="font-size:12px">${fmtModMap(l.mods)}</td>
-        <td style="font-size:12px"><b>${esc(l.price)}</b><br><span class="muted">${esc(l.shops)}</span></td>
-      </tr>`).join("")}</tbody>
-    </table></div>`;
+  function showToast(msg) {
+    state.toast = msg;
+    const el = document.getElementById("sc-toast");
+    if (el) { el.textContent = msg; el.classList.add("show"); }
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => { state.toast = ""; if (el) el.classList.remove("show"); }, 2500);
   }
 
-  if (sec === "all" || sec === "modules") {
-    const list = MDATA.modules.filter((x, idx) => GS_SCOPE.gear ? GS_SCOPE.gear.keys.has("modules-" + idx) : !q || (x.name + " " + x.kind + " " + x.mfr + " " + x.shops).toLowerCase().includes(q));
-    html += `<h2 style="margin:18px 0 6px">Mining Modules — Active &amp; Passive (${list.length})</h2>
-    <div class="table-scroll"><table>
-      <thead><tr><th>Module</th><th>Type</th><th>Uses / Dur</th><th>Power Mod</th><th>Modifiers (5.0 LIVE)</th><th>Source / Shops</th></tr></thead>
-      <tbody>${list.map(m => `<tr data-gs-gear="modules-${MDATA.modules.indexOf(m)}">
-        <td><b>${esc(m.name)}</b>${m.craft ? ' <span class="badge b-easy">Craft</span>' : ""}${m.loot ? ' <span class="badge b-med">Loot</span>' : ""} ${renderErkulBtn(getErkulComponentLink(m.name, "Mining Module", null), "Erkul ↗", true)}</td>
-        <td>${esc(m.kind)}</td>
-        <td>${m.kind === "Active" ? `${m.uses || "—"} uses / ${m.dur || "—"}s` : "Permanent"}</td>
-        <td>${m.pwrPct != null ? `<span class="${m.pwrPct > 0 ? "mod-pos" : "mod-neg"}">${m.pwrPct > 0 ? "+" : ""}${m.pwrPct}%</span>` : '<span class="muted">—</span>'}</td>
-        <td style="font-size:12px">${fmtModMap(m.mods)}</td>
-        <td style="font-size:12px" class="muted">${esc(m.shops)}</td>
-      </tr>`).join("")}</tbody>
-    </table></div>`;
-  }
-
-  if (sec === "all" || sec === "gadgets") {
-    const list = MDATA.gadgets.filter((x, idx) => GS_SCOPE.gear ? GS_SCOPE.gear.keys.has("gadgets-" + idx) : !q || (x.name + " " + x.mfr + " " + x.shops).toLowerCase().includes(q));
-    html += `<h2 style="margin:18px 0 6px">Handheld EVA Mining Gadgets (${list.length})</h2>
-    <p class="muted" style="margin:0 0 8px;font-size:12.5px">Attach 1 gadget per rock on EVA (using more than 1 gadget on a single deposit causes catastrophic explosion).</p>
-    <div class="table-scroll"><table>
-      <thead><tr><th>Gadget</th><th>Manufacturer</th><th>Modifiers (5.0 LIVE)</th><th>Shops &amp; Crafting</th></tr></thead>
-      <tbody>${list.map(g => `<tr data-gs-gear="gadgets-${MDATA.gadgets.indexOf(g)}">
-        <td><b>${esc(g.name)}</b>${g.craft ? ' <span class="badge b-easy">Craft</span>' : ""}${g.loot ? ' <span class="badge b-med">Loot</span>' : ""}</td>
-        <td>${esc(g.mfr)}</td>
-        <td style="font-size:12px">${fmtModMap(g.mods)}</td>
-        <td style="font-size:12px" class="muted">${esc(g.shops)}</td>
-      </tr>`).join("")}</tbody>
-    </table></div>`;
-  }
-
-  view.innerHTML = html || '<div class="empty">No mining gear matches your search.</div>';
-}
-
-function renderMining() {
-  document.querySelectorAll("#mining-tabs .tab").forEach(b => b.classList.toggle("active", b.dataset.mtab === curMiningTab));
-  $("mining-ores-wrap").hidden = (curMiningTab !== "ores");
-  $("mining-gear-wrap").hidden = (curMiningTab !== "gear");
-
-  if (curMiningTab === "gear") { renderMiningGear(); return; }
-
-  const hlNeeds = getHighlightNeeds();
-  const entries = ALL_ITEMS.filter(x => x.source === "mining" && oreMatches(x, hlNeeds));
-  const view = $("mining-ores-view");
-  if (!entries.length) {
-    view.innerHTML = '<div class="empty">No ores or gems match your current filters.</div>';
-    return;
-  }
-
-  const colSpan = 8;
-  const thead = '<tr><th>Ore / Gem</th><th>Systems</th><th>Crafting</th><th>Value (Refined / Unit)</th><th>Keep Q+</th><th>Rock Mods</th><th>Verdict</th><th style="width:42px;text-align:center">List</th></tr>';
-  let tbody = "";
-  for (const entry of entries) {
-    const r = entry.r;
-    const isOpen = openDropKeys.has(entry.key);
-    const isHl = hlNeeds.has(entry.key);
-    const firstTrade = (USED_IN.get(entry.key) || []).find(u => !u.trade.disabledInLive) || (USED_IN.get(entry.key) || [])[0];
-    const wHtml = r.w ? (firstTrade ? ` <button type="button" class="w-jump" data-jump-trade="${esc(firstTrade.trade.id)}" title="Jump to Wikelo trade">${WBADGE}</button>` : " " + WBADGE) : "";
-    const mCls = "method-" + r.method.replace("/", "-");
-    const modShort = (r.apiRes !== null || r.apiInst !== null)
-      ? `<span class="muted" style="font-size:11.5px">Res ${r.apiRes != null ? (r.apiRes > 0 ? "+" : "") + r.apiRes + "%" : "—"} · Inst ${r.apiInst != null ? r.apiInst : "—"}</span>`
-      : '<span class="muted">—</span>';
-
-    tbody += `<tr class="item-row${isOpen ? " open" : ""}${isHl ? " hl-row" : ""}" data-item-key="${esc(entry.key)}">
-      <td><span class="chev">${isOpen ? "▾" : "▸"}</span><span class="r-${esc(r.r)}"><b>${esc(r.n)}</b></span><span class="method-tag ${mCls}">${esc(r.method)}</span>${wHtml}${renderNeedBadge(entry.key, hlNeeds)}</td>
-      <td>${renderSysTags(r.sys)}</td>
-      <td>${renderCraftIcons(r.cr)}</td>
-      <td style="font-size:12.5px">${esc(r.val)}</td>
-      <td>${r.q && r.q !== "Any" ? `<b style="color:#f0883e">${esc(r.q)}</b>` : '<span class="muted">Any</span>'}</td>
-      <td>${modShort}</td>
-      <td style="font-size:12.5px">${renderVerdictBadge(r)}</td>
-      <td style="text-align:center">${renderSaveBtn(entry.key, true)}</td>
-    </tr>`;
-    if (isOpen) tbody += renderOreDetailRow(entry, colSpan);
-  }
-  view.innerHTML = `<div class="table-scroll"><table><thead>${thead}</thead><tbody>${tbody}</tbody></table></div>`;
-}
-
-// ==================== CRAFTING TAB (All 1,721 5.0 LIVE blueprints) ====================
-function renderMetaQuickBar() {
-  const bar = $("meta-quick-bar");
-  if (!bar || bar.dataset.built) return;
-  const prom = (CDATA.recipes || []).filter(bp => bp.prom);
-  bar.innerHTML = prom.map(bp => {
-    const ingTxt = (bp.ings || []).map(i => `${fmtQty(i.q)}${i.u === "SCU" ? " SCU" : "×"} ${esc(i.n)}${i.mq ? " Q" + i.mq + "+" : ""}`).join(" + ");
-    const subHtml = bp.n === "Metamaterial Test #188"
-      ? '<div class="mc-sub" style="color:#f0883e">⚠ Uses NON-irradiated Valakkar Fang (Apex)</div>'
-      : `<div class="mc-sub">Unlocks via ${(bp.m || []).length} Wikelo contract(s)</div>`;
-    return `<button type="button" class="meta-card" data-jump-bp="${esc(bp.id)}"><div class="mc-title"><span>${esc(bp.n)}</span><span class="muted" style="font-size:11px">${esc(bp.tl)}</span></div><div class="mc-ing">${ingTxt}</div>${subHtml}</button>`;
-  }).join("");
-  bar.dataset.built = "1";
-}
-function bpMatches(bp) {
-  if (CF.cat !== "all" && bp.cat !== CF.cat) return false;
-  if (CF.sub && bp.sub !== CF.sub) return false;
-  if (CF.sz && bp.sz !== CF.sz) return false;
-  if (CF.gr && bp.gr !== CF.gr) return false;
-  if (CF.cls && bp.cls !== CF.cls) return false;
-  if (CF.src && bp.st !== CF.src) return false;
-  if (GS_SCOPE.crafting) {
-    if (!GS_SCOPE.crafting.keys.has(bp.id)) return false;
-  } else if (CF.q && !bp._hay.includes(CF.q)) return false;
-  return true;
-}
-function renderSrcBadge(bp) {
-  if (bp.st === "default") return '<span class="src-tag src-default">Default</span>';
-  if (bp.st === "game") return `<span class="src-tag src-game">Mission (${(bp.m || []).length})</span>`;
-  if (bp.st === "community") return '<span class="src-tag src-community">Community</span>';
-  return '<span class="src-tag src-unverified">Unverified</span>';
-}
-function renderCraftingDetailRow(bp, colSpan) {
-  const isHl = ML.bpHighlights.includes(bp.id);
-  const goal = getBpGoal(bp.id);
-  const ingRows = (bp.ings || []).map(ing => {
-    const linked = resolveItemByCraftingName(ing.n);
-    const nameHtml = linked ? `<button type="button" class="item-link-btn" data-jump-item="${esc(linked.key)}">${esc(ing.n)}</button>` : esc(ing.n);
-    const qPill = ing.mq ? `<span class="q-pill">Q${ing.mq}+</span>` : "";
-    const chPill = ing.ch ? ' <span class="var-pill">Choice option</span>' : "";
-    const grpHtml = ing.g ? `<span class="muted" style="font-size:11.5px">[${esc(ing.g)}]</span> ` : "";
-    const uexGet = renderWhereToGetHtml(ing.n, { scope: "bp-" + bp.id, showLink: true, minQ: ing.mq });
-    return `<li style="margin-bottom:6px"><b>${fmtQty(ing.q)}${ing.u === "SCU" ? " SCU" : "×"}</b> ${nameHtml}${qPill}${chPill} ${grpHtml}${uexGet}</li>`;
-  }).join("");
-  let srcHtml = "";
-  if (bp.def) srcHtml += '<div><span class="src-tag src-default">Default</span> Available by default in Alpha 5.0 LIVE (no unlock required).</div>';
-  if (bp.m && bp.m.length) {
-    srcHtml += '<div style="margin-top:4px"><b>5.0 LIVE Unlocking Missions (game data):</b><ul style="margin:3px 0 0 18px;padding:0;font-size:12.5px">' +
-      bp.m.map(m => {
-        const cnt = m.c > 1 ? ` <span class="muted">(${m.c} contract variants)</span>` : "";
-        const link = m.u ? `<a href="${esc(m.u)}" target="_blank" rel="noopener">${esc(m.t)}</a>` : esc(m.t);
-        return `<li>${link}${cnt}</li>`;
-      }).join("") + "</ul></div>";
-  }
-  if (bp.comm) srcHtml += `<div style="margin-top:4px;font-size:12.5px"><span class="src-tag src-community">Community-sourced</span> ${esc(bp.comm)}</div>`;
-  if (!bp.def && !(bp.m && bp.m.length) && !bp.comm) {
-    srcHtml = '<div><span class="src-tag src-unverified">Source: unverified</span> No unlocking mission or verified community source in 5.0.0-LIVE.13486822 data.</div>';
-  }
-  const metaParts = [
-    `<b>Craft time:</b> ${esc(bp.tl)} (${bp.t}s)`,
-    "<b>Station:</b> Item Fabricator (5.0 DataCore does not list per-recipe station tiers)"
-  ];
-  if (bp.dism) metaParts.push(`<b>Dismantle returns:</b> ${esc(bp.dism)}`);
-  const noteHtml = bp.note ? `<div style="margin-top:6px;padding:5px 8px;background:rgba(240,136,62,.12);border:1px solid #f0883e55;border-radius:5px;font-size:12px;color:#f0b429">⚠ ${esc(bp.note)}</div>` : "";
-  return `<tr class="detail-row" data-detail-for="${esc(bp.id)}"><td colspan="${colSpan}"><div class="detail-box"><div class="detail-body">
-    <div><b>Ingredients (${(bp.ings || []).length}):</b><ul style="margin:4px 0 0 18px;padding:0;font-size:13px;line-height:1.55">${ingRows}</ul></div>
-    <div style="margin-top:6px;font-size:12.5px">${metaParts.join(" · ")}</div>
-    ${noteHtml}
-    <div style="margin-top:8px"><b>How to get blueprint:</b>${srcHtml}</div>
-    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-      <button type="button" class="btn${isHl ? " hl-on" : ""}" data-toggle-bp-hl="${esc(bp.id)}">${isHl ? "★ Highlighted" : "☆ Highlight ingredients"}</button>
-      <button type="button" class="btn${goal ? " primary" : ""}" data-toggle-bp-goal="${esc(bp.id)}">${goal ? "✓ In My List (×" + goal.mult + ")" : "+ Add recipe to My List"}</button>
-      ${isErkulCraftingBp(bp) ? renderErkulBtn(getErkulComponentLink(bp.n, bp.sub || bp.cat, bp.id), "Open in Erkul ↗", false) : ""}
-      ${bp.u ? `<a class="btn" href="${esc(bp.u)}" target="_blank" rel="noopener" style="text-decoration:none">Game data ↗</a>` : ""}
-    </div></div></div></td></tr>`;
-}
-function getPlannerRecipes() {
-  if (PF.custom !== null) return PF.custom;
-  return (ML.bpGoals || []).map(g => ({ id: g.id, mult: g.mult || 1, fromMyList: true }));
-}
-function ensureCustomPlanner() {
-  if (PF.custom === null) {
-    PF.custom = (ML.bpGoals || []).map(g => ({ id: g.id, mult: g.mult || 1, fromMyList: true }));
-  }
-}
-function renderCraftingPlanner() {
-  const tsEl = $("planner-price-ts");
-  if (tsEl) tsEl.textContent = "Prices as of " + fmtSnapshotTimestamp(PDATA.fetchedAt) + " (UEX live snapshot)";
-  const recipes = getPlannerRecipes();
-  const selEl = $("planner-selected");
-  if (selEl) {
-    if (!recipes.length) {
-      selEl.innerHTML = '<div class="empty" style="padding:10px">No recipes selected yet. Add any blueprint below, or add recipe goals to <b>My List</b> and click <b>Load from My List</b>.</div>';
-    } else {
-      const modeNote = PF.custom === null
-        ? '<div class="muted" style="font-size:11.5px;margin-bottom:6px">Synced with <b>My List</b> recipe goals (your tracked <i>have</i> counts are subtracted automatically).</div>'
-        : '<div class="muted" style="font-size:11.5px;margin-bottom:6px">Custom planner selection (My List <i>have</i> counts still subtracted for matching goals).</div>';
-      selEl.innerHTML = modeNote + recipes.map((item, idx) => {
-        const bp = BP_BY_ID.get(item.id);
-        if (!bp) return "";
-        const erkCompare = isErkulCraftingBp(bp) ? " " + renderErkulBtn(getErkulCompareLink(bp), "Compare in Erkul ↗", true) : "";
-        return '<div class="goal-ing"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><button type="button" class="item-link-btn r-' + esc(bp.r) + '" data-jump-bp="' + esc(bp.id) + '"><b>' + esc(bp.n) + '</b></button> <span class="muted" style="font-size:11.5px">' + esc(bp.cat) + '</span>' + erkCompare + '</div><div class="cnt-ctrl"><button type="button" class="btn" data-pl-mult="' + idx + ':-1">−</button><input type="number" class="num-inp" min="1" max="999" value="' + item.mult + '" data-pl-mult-inp="' + idx + '" aria-label="Multiplier"><button type="button" class="btn" data-pl-mult="' + idx + ':1">+</button><button type="button" class="btn" data-pl-rem="' + idx + '" title="Remove">✕</button></div></div>';
-      }).join("");
+  const VALID_VIEWS = new Set(["home", "ships", "loot", "crafting", "mining", "trade", "wikelo", "guide", "mylist", "profile", "shared"]);
+  let hashSyncSuppressed = false;
+  function buildHashFor(view, opts) {
+    if (view === "shared") return "";
+    let h = "#" + view;
+    if (opts && opts.hashId) h += "/" + encodeURIComponent(opts.hashId);
+    else if (opts && opts.openRow) {
+      const m = String(opts.openRow).match(/^(ship|craft|wikelo):(.+)$/);
+      if (m) h += "/" + encodeURIComponent(m[2]);
+    } else if (view === "loot" && state.lootTab) {
+      h += "/" + encodeURIComponent(state.lootTab);
     }
+    return h;
   }
-  const resEl = $("planner-results");
-  if (!resEl) return;
-  if (!recipes.length) { resEl.innerHTML = ""; return; }
-  const agg = new Map();
-  for (const item of recipes) {
-    const bp = BP_BY_ID.get(item.id);
-    if (!bp) continue;
-    const mult = Math.max(1, Number(item.mult) || 1);
-    const inMl = getBpGoal(bp.id);
-    (bp.ings || []).forEach((ing, idx) => {
-      const need = ing.q * mult;
-      const have = inMl ? Math.min(need, getBpHave(bp, idx)) : 0;
-      const rem = Math.max(0, Math.round((need - have) * 100) / 100);
-      const key = normName(ing.n);
-      if (!agg.has(key)) agg.set(key, { n: ing.n, u: ing.u, need: 0, have: 0, rem: 0, maxMq: 0 });
-      const row = agg.get(key);
-      row.need = Math.round((row.need + need) * 100) / 100;
-      row.have = Math.round((row.have + have) * 100) / 100;
-      row.rem = Math.round((row.rem + rem) * 100) / 100;
-      if (ing.mq && ing.mq > row.maxMq) row.maxMq = ing.mq;
-    });
-  }
-  const buyable = [], unbuyable = [];
-  for (const row of agg.values()) {
-    if (row.rem <= 0) continue;
-    const rec = getPriceRecord(row.n);
-    const allBuys = (rec && rec.b) ? rec.b : [];
-    const filtBuys = PF.sys === "all" ? allBuys : allBuys.filter(b => getTerminalInfo(b[0])[2] === PF.sys);
-    if (filtBuys.length > 0) buyable.push({ ...row, buys: filtBuys, cheapest: filtBuys[0], unit: rec.u });
-    else unbuyable.push({ ...row, soldElsewhere: allBuys.length > 0 });
-  }
-  let cheapestTotal = 0;
-  const cheapestStops = new Set();
-  for (const b of buyable) { cheapestTotal += Math.round(b.cheapest[1] * b.rem); cheapestStops.add(b.cheapest[0]); }
-  let chosenAssignments = buyable.map(b => ({ ...b, chosen: b.cheapest }));
-  let groupedStops = [];
-  let activeTotal = cheapestTotal;
-  let activeStopCount = cheapestStops.size;
-  if (PF.minStops && buyable.length > 0) {
-    const uncovered = new Set(buyable.map((_, i) => i));
-    const termCovers = new Map();
-    buyable.forEach((b, i) => {
-      for (const offer of b.buys) {
-        const tid = offer[0];
-        if (!termCovers.has(tid)) termCovers.set(tid, new Map());
-        const m = termCovers.get(tid);
-        if (!m.has(i) || offer[1] < m.get(i)[1]) m.set(i, offer);
-      }
-    });
-    const assigned = new Map();
-    while (uncovered.size > 0) {
-      let bestTid = null, bestCov = 0, bestCost = Infinity;
-      for (const [tid, itemMap] of termCovers.entries()) {
-        let cov = 0, cost = 0;
-        for (const i of uncovered) {
-          if (itemMap.has(i)) { cov++; cost += itemMap.get(i)[1] * buyable[i].rem; }
-        }
-        if (cov > bestCov || (cov === bestCov && cost < bestCost)) { bestTid = tid; bestCov = cov; bestCost = cost; }
-      }
-      if (bestTid == null) break;
-      const itemMap = termCovers.get(bestTid);
-      const stopItems = [];
-      for (const i of [...uncovered]) {
-        if (itemMap.has(i)) { const offer = itemMap.get(i); assigned.set(i, offer); stopItems.push({ ...buyable[i], chosen: offer }); uncovered.delete(i); }
-      }
-      groupedStops.push({ tid: bestTid, items: stopItems });
-    }
-    chosenAssignments = buyable.map((b, i) => ({ ...b, chosen: assigned.get(i) || b.cheapest }));
-    activeTotal = chosenAssignments.reduce((s, x) => s + Math.round(x.chosen[1] * x.rem), 0);
-    activeStopCount = groupedStops.length;
-  }
-  const diffNote = PF.minStops && activeTotal > cheapestTotal ? "+" + (activeTotal - cheapestTotal).toLocaleString() + " aUEC vs cheapest (" + cheapestStops.size + " stops)" : (PF.minStops ? "Same cost as cheapest!" : "Cheapest per ingredient");
-  let html = '<div class="planner-summary"><div class="stat-card"><div class="sc-lbl">Est. Buy Total</div><div class="sc-val" style="color:#56d364">' + fmtAuec(activeTotal) + '</div><div class="sc-sub">' + diffNote + '</div></div><div class="stat-card"><div class="sc-lbl">Terminal Stops</div><div class="sc-val">' + activeStopCount + '</div><div class="sc-sub">' + (PF.sys === "all" ? "All systems" : PF.sys + " only") + '</div></div><div class="stat-card"><div class="sc-lbl">Buyable Parts</div><div class="sc-val">' + buyable.length + '</div><div class="sc-sub">Remaining qty &gt; 0</div></div><div class="stat-card"><div class="sc-lbl">Mine / Loot Only</div><div class="sc-val" style="color:#f0b429">' + unbuyable.length + '</div><div class="sc-sub">Excluded from cost</div></div></div>';
-  if (buyable.length) {
-    if (PF.minStops) {
-      html += '<h3 style="margin:12px 0 6px;font-size:15px">Grouped Shopping Stops (' + groupedStops.length + ')</h3>';
-      html += groupedStops.map((st, idx) => {
-        const [tName, tLoc, tSys] = getTerminalInfo(st.tid);
-        const subTotal = st.items.reduce((s, x) => s + Math.round(x.chosen[1] * x.rem), 0);
-        const rowsHtml = st.items.map(it => {
-          const linked = resolveItemByCraftingName(it.n);
-          const nHtml = linked ? '<button type="button" class="item-link-btn" data-jump-item="' + esc(linked.key) + '">' + esc(it.n) + '</button>' : esc(it.n);
-          const qPill = it.maxMq ? ' <span class="q-pill">Q' + it.maxMq + '+</span>' : "";
-          const lineTot = Math.round(it.chosen[1] * it.rem);
-          const stk = it.chosen[2] ? it.chosen[2].toLocaleString() + " SCU" : "—";
-          return "<tr><td>" + nHtml + qPill + "</td><td><b>" + fmtQty(it.rem) + " " + esc(it.u) + "</b></td><td>" + it.chosen[1].toLocaleString() + " aUEC</td><td><b>" + lineTot.toLocaleString() + " aUEC</b></td><td class=\"muted\">" + stk + "</td><td class=\"muted\">" + fmtUexAge(it.chosen[3]) + "</td></tr>";
-        }).join("");
-        return '<div class="stop-card"><div class="stop-head"><div><b>Stop ' + (idx + 1) + ': ' + esc(tName) + '</b>' + (tLoc ? ' <span class="muted">· ' + esc(tLoc) + '</span>' : "") + ' <span class="sys ' + esc(tSys) + '">' + esc(tSys) + '</span></div><div style="font-weight:700;color:#56d364">' + fmtAuec(subTotal) + '</div></div><div class="table-scroll"><table class="uex-tbl"><thead><tr><th>Ingredient</th><th>Qty Needed</th><th>Unit Price</th><th>Subtotal</th><th>Stock</th><th>Updated</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div></div>';
-      }).join("");
-    } else {
-      html += '<h3 style="margin:12px 0 6px;font-size:15px">Buyable Ingredients — Cheapest Terminal</h3>';
-      const rowsHtml = chosenAssignments.map(it => {
-        const [tName, tLoc, tSys] = getTerminalInfo(it.chosen[0]);
-        const linked = resolveItemByCraftingName(it.n);
-        const nHtml = linked ? '<button type="button" class="item-link-btn" data-jump-item="' + esc(linked.key) + '">' + esc(it.n) + '</button>' : esc(it.n);
-        const qPill = it.maxMq ? ' <span class="q-pill">Q' + it.maxMq + '+</span>' : "";
-        const lineTot = Math.round(it.chosen[1] * it.rem);
-        const stk = it.chosen[2] ? it.chosen[2].toLocaleString() + " SCU · " : "";
-        return "<tr><td>" + nHtml + qPill + "</td><td style=\"white-space:nowrap\"><b>" + fmtQty(it.rem) + " " + esc(it.u) + "</b>" + (it.have > 0 ? ' <span class="muted">(have ' + fmtQty(it.have) + ')</span>' : "") + "</td><td><b>" + esc(tName) + "</b>" + (tLoc ? ' <span class="muted">· ' + esc(tLoc) + '</span>' : "") + "</td><td><span class=\"sys " + esc(tSys) + "\">" + esc(tSys) + "</span></td><td style=\"white-space:nowrap\">" + it.chosen[1].toLocaleString() + " aUEC</td><td style=\"white-space:nowrap\"><b>" + lineTot.toLocaleString() + " aUEC</b></td><td class=\"muted\" style=\"white-space:nowrap\">" + stk + fmtUexAge(it.chosen[3]) + "</td></tr>";
-      }).join("");
-      html += '<div class="table-scroll"><table><thead><tr><th>Ingredient</th><th>Need (Rem.)</th><th>Cheapest Terminal</th><th>System</th><th>Unit Price</th><th>Est. Cost</th><th>Stock · Updated</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>';
-    }
-  } else {
-    html += '<div class="empty" style="margin-top:8px">No remaining ingredients are buyable in the selected system filter.</div>';
-  }
-  if (unbuyable.length) {
-    html += '<h3 style="margin:16px 0 6px;font-size:15px;color:#f0b429">Not Sold — Mine / Loot Only (Excluded from aUEC Total)</h3>';
-    const uRows = unbuyable.map(it => {
-      const linked = resolveItemByCraftingName(it.n);
-      const nHtml = linked ? '<button type="button" class="item-link-btn" data-jump-item="' + esc(linked.key) + '">' + esc(it.n) + '</button>' : esc(it.n);
-      const qPill = it.maxMq ? ' <span class="q-pill">Q' + it.maxMq + '+</span>' : "";
-      const srcHtml = linked ? (linked.source === "mining" ? '<span class="method-tag method-' + esc(linked.r.method) + '">' + esc(linked.r.method) + '</span> ' + esc(linked.r.spawns || "Mining") : "Loot (" + esc(linked.tab) + ") — " + esc(linked.r.where || linked.r.spot || "World loot")) : "Mine / Loot";
-      const noteTxt = it.soldElsewhere ? "Not sold in " + PF.sys + " (sold in another system)" : "Not sold at terminals";
-      return "<tr><td>" + nHtml + qPill + "</td><td style=\"white-space:nowrap\"><b>" + fmtQty(it.rem) + " " + esc(it.u) + "</b></td><td style=\"font-size:12.5px\">" + srcHtml + "</td><td class=\"muted\" style=\"font-size:12px\">" + noteTxt + "</td></tr>";
-    }).join("");
-    html += '<div class="table-scroll"><table><thead><tr><th>Ingredient</th><th>Need (Rem.)</th><th>Where to Get</th><th>Note</th></tr></thead><tbody>' + uRows + '</tbody></table></div>';
-  }
-  resEl.innerHTML = html;
-}
-// ==================== TRADE TAB (Commodity Table + Route Finder) ====================
-function renderTrade() {
-  const tsEl = $("trade-price-ts");
-  if (tsEl) tsEl.textContent = "Prices as of " + fmtSnapshotTimestamp(TDATA.fetchedAt) + " (UEX live snapshot)";
-  document.querySelectorAll("#trade-tabs .tab").forEach(btn => { btn.classList.toggle("active", btn.dataset.ttab === curTradeTab); });
-  const commWrap = $("trade-commodities-wrap");
-  const routeWrap = $("trade-routes-wrap");
-  if (commWrap) commWrap.hidden = curTradeTab !== "commodities";
-  if (routeWrap) routeWrap.hidden = curTradeTab !== "routes";
-  if (curTradeTab === "commodities") renderTradeCommodities();
-  else renderTradeRoutes();
-}
-function renderTradeCommodities() {
-  const comms = TDATA.commodities || [];
-  const q = TF.q.toLowerCase();
-  const list = comms.filter(c => {
-    if (GS_SCOPE.trade) return GS_SCOPE.trade.keys.has("tcomm:" + c.id);
-    if (TF.legal === "legal" && c.ill) return false;
-    if (TF.legal === "illegal" && !c.ill) return false;
-    if (TF.sys !== "all") {
-      const hasSys = c.b.some(x => getTerminalInfo(x[0], TDATA)[2] === TF.sys) || c.s.some(x => getTerminalInfo(x[0], TDATA)[2] === TF.sys);
-      if (!hasSys) return false;
-    }
-    if (q) {
-      if (c.n.toLowerCase().includes(q) || (c.code || "").toLowerCase().includes(q) || (c.kind || "").toLowerCase().includes(q)) return true;
-      const inTerm = c.b.some(x => getTerminalInfo(x[0], TDATA)[0].toLowerCase().includes(q)) || c.s.some(x => getTerminalInfo(x[0], TDATA)[0].toLowerCase().includes(q));
-      if (!inTerm) return false;
-    }
-    return true;
-  });
-  const enriched = list.map(c => {
-    const buys = TF.sys === "all" ? c.b : c.b.filter(x => getTerminalInfo(x[0], TDATA)[2] === TF.sys);
-    const sells = TF.sys === "all" ? c.s : c.s.filter(x => getTerminalInfo(x[0], TDATA)[2] === TF.sys);
-    const bb = buys.length ? buys[0] : null;
-    const bs = sells.length ? sells[0] : null;
-    const margin = bb && bs ? bs[1] - bb[1] : null;
-    return { c, buys, sells, bb, bs, margin };
-  });
-  if (TF.sort === "name") enriched.sort((a, b) => a.c.n.localeCompare(b.c.n));
-  else if (TF.sort === "sell") enriched.sort((a, b) => (b.bs ? b.bs[1] : -1) - (a.bs ? a.bs[1] : -1));
-  else if (TF.sort === "buy") enriched.sort((a, b) => (a.bb ? a.bb[1] : 1e12) - (b.bb ? b.bb[1] : 1e12));
-  else enriched.sort((a, b) => (b.margin != null ? b.margin : -1e12) - (a.margin != null ? a.margin : -1e12));
-  const stEl = $("trade-comm-status");
-  if (stEl) stEl.textContent = "Showing " + enriched.length + " of " + comms.length + " UEX commodities · Click any row to view all buy & sell terminals";
-  const view = $("trade-comm-view");
-  if (!view) return;
-  if (!enriched.length) { view.innerHTML = '<div class="empty">No commodities match your filters.</div>'; return; }
-  let tbody = "";
-  for (const row of enriched) {
-    const { c, buys, sells, bb, bs, margin } = row;
-    const dKey = "tcomm:" + c.id;
-    const isOpen = openDropKeys.has(dKey);
-    let bbHtml = '<span class="muted">Not sold</span>';
-    if (bb) { const t = getTerminalInfo(bb[0], TDATA); bbHtml = "<b>" + bb[1].toLocaleString() + "</b> <span class=\"muted\">aUEC</span><div style=\"font-size:11.5px\">" + esc(t[0]) + ' <span class="sys ' + esc(t[2]) + '">' + esc(t[2]) + "</span></div>"; }
-    let bsHtml = '<span class="muted">No buyers</span>';
-    if (bs) { const t = getTerminalInfo(bs[0], TDATA); bsHtml = "<b>" + bs[1].toLocaleString() + "</b> <span class=\"muted\">aUEC</span><div style=\"font-size:11.5px\">" + esc(t[0]) + ' <span class="sys ' + esc(t[2]) + '">' + esc(t[2]) + "</span></div>"; }
-    const mHtml = margin != null ? '<b style="color:' + (margin > 0 ? "#56d364" : "#ff7b72") + '">' + (margin > 0 ? "+" : "") + margin.toLocaleString() + '</b> <span class="muted">/SCU</span>' : '<span class="muted">—</span>';
-    const legHtml = c.ill ? '<span class="ill-tag">Illegal</span>' : '<span class="leg-tag">Legal</span>';
-    tbody += '<tr class="item-row' + (isOpen ? " open" : "") + '" data-tcomm-key="' + esc(dKey) + '"><td><span class="chev">' + (isOpen ? "▾" : "▸") + "</span><b>" + esc(c.n) + '</b> <span class="muted" style="font-size:11.5px">' + esc(c.kind) + "</span></td><td>" + legHtml + "</td><td>" + bbHtml + "</td><td>" + bsHtml + '</td><td style="white-space:nowrap">' + mHtml + "</td></tr>";
-    if (isOpen) {
-      const allBuysHtml = buys.length ? renderTerminalTableRows(buys, "buy", "SCU", true, "tcomm-b-" + c.id) : '<div class="uex-none">No terminals sell this commodity in the current filter.</div>';
-      const allSellsHtml = sells.length ? renderTerminalTableRows(sells, "sell", "SCU", true, "tcomm-s-" + c.id) : '<div class="uex-none">No terminals buy this commodity in the current filter.</div>';
-      tbody += '<tr class="detail-row" data-detail-for="' + esc(dKey) + '"><td colspan="5"><div class="detail-box"><div class="uex-box" style="margin-top:0"><div class="uex-head"><b>Buy Terminals (' + buys.length + ', cheapest first)</b></div>' + allBuysHtml + '</div><div class="uex-box"><div class="uex-head"><b>Sell Terminals (' + sells.length + ', highest first)</b></div>' + allSellsHtml + '</div></div></td></tr>';
-    }
-  }
-  view.innerHTML = '<div class="table-scroll"><table><thead><tr><th>Commodity</th><th>Status</th><th>Best Buy (Cheapest)</th><th>Best Sell (Highest)</th><th>Margin / SCU</th></tr></thead><tbody>' + tbody + '</tbody></table></div>';
-}
-function renderTradeRoutes() {
-  const scu = Math.max(1, Number(RF.scu) || 400);
-  const budget = RF.budget !== "" && Number(RF.budget) > 0 ? Number(RF.budget) : Infinity;
-  const comms = TDATA.commodities || [];
-  const routes = [];
-  for (const c of comms) {
-    if (RF.legal === "legal" && c.ill) continue;
-    if (RF.legal === "illegal" && !c.ill) continue;
-    if (!c.b.length || !c.s.length) continue;
-    for (const b of c.b) {
-      const [bName, bLoc, bSys] = getTerminalInfo(b[0], TDATA);
-      if (RF.sys !== "all" && !RF.cross && bSys !== RF.sys) continue;
-      for (const s of c.s) {
-        if (b[0] === s[0]) continue;
-        const pps = s[1] - b[1];
-        if (pps <= 0) continue;
-        const [sName, sLoc, sSys] = getTerminalInfo(s[0], TDATA);
-        if (!RF.cross && bSys !== sSys) continue;
-        if (RF.sys !== "all") {
-          if (!RF.cross && sSys !== RF.sys) continue;
-          if (RF.cross && bSys !== RF.sys && sSys !== RF.sys) continue;
-        }
-        let load = scu;
-        const capReasons = [];
-        if (isFinite(budget)) {
-          const maxByBudget = Math.floor(budget / b[1]);
-          if (maxByBudget < load) { load = maxByBudget; capReasons.push("budget"); }
-        }
-        if (b[2] != null && b[2] > 0 && b[2] < load) { load = b[2]; capReasons.push("buy stock " + b[2] + " SCU"); }
-        if (s[2] != null && s[2] > 0 && s[2] < load) { load = s[2]; capReasons.push("sell demand " + s[2] + " SCU"); }
-        if (load <= 0) continue;
-        const invest = b[1] * load;
-        const totalProfit = pps * load;
-        const roi = invest > 0 ? (totalProfit / invest) * 100 : 0;
-        routes.push({ key: "rt:" + c.id + ":" + b[0] + ":" + s[0], c, b, s, bName, bLoc, bSys, sName, sLoc, sSys, pps, load, invest, totalProfit, roi, capReasons });
-      }
-    }
-  }
-  routes.sort((a, b) => b.totalProfit - a.totalProfit || b.pps - a.pps);
-  const top = routes.slice(0, 60);
-  const stEl = $("trade-routes-status");
-  if (stEl) {
-    const budTxt = isFinite(budget) ? ("Budget " + fmtAuec(budget)) : "No budget cap";
-    stEl.textContent = "Showing top " + top.length + " of " + routes.length.toLocaleString() + " profitable routes for " + scu.toLocaleString() + " SCU (" + budTxt + ", " + (RF.sys === "all" ? "All systems" : RF.sys) + ", " + (RF.cross ? "cross-system allowed" : "same-system only") + ")";
-  }
-  const view = $("trade-routes-view");
-  if (!view) return;
-  if (!top.length) { view.innerHTML = '<div class="empty">No profitable routes match your current cargo, budget, and system filters.</div>'; return; }
-  let tbody = "";
-  for (const rt of top) {
-    const isOpen = openDropKeys.has(rt.key);
-    const illBadge = rt.c.ill ? ' <span class="ill-tag">Illegal</span>' : "";
-    const capSub = rt.capReasons.length ? '<div class="muted" style="font-size:11px">capped: ' + esc(rt.capReasons.join(", ")) + '</div>' : "";
-    tbody += '<tr class="item-row' + (isOpen ? " open" : "") + '" data-troute-key="' + esc(rt.key) + '"><td><span class="chev">' + (isOpen ? "▾" : "▸") + "</span><b>" + esc(rt.c.n) + "</b>" + illBadge + "</td><td><b>" + esc(rt.bName) + '</b> <span class="sys ' + esc(rt.bSys) + '">' + esc(rt.bSys) + '</span><div class="muted" style="font-size:11.5px">' + rt.b[1].toLocaleString() + " aUEC/SCU</div></td><td><b>" + esc(rt.sName) + '</b> <span class="sys ' + esc(rt.sSys) + '">' + esc(rt.sSys) + '</span><div class="muted" style="font-size:11.5px">' + rt.s[1].toLocaleString() + ' aUEC/SCU</div></td><td style="white-space:nowrap"><b>' + rt.load.toLocaleString() + " SCU</b>" + capSub + '</td><td style="white-space:nowrap;color:#56d364"><b>+' + rt.pps.toLocaleString() + '</b></td><td style="white-space:nowrap;color:#56d364"><b>+' + rt.totalProfit.toLocaleString() + ' aUEC</b><div class="muted" style="font-size:11px">ROI ' + rt.roi.toFixed(1) + "%</div></td></tr>";
-    if (isOpen) {
-      tbody += '<tr class="detail-row" data-detail-for="' + esc(rt.key) + '"><td colspan="6"><div class="detail-box"><div style="font-size:12.5px;line-height:1.6"><b>Buy:</b> ' + esc(rt.bName) + (rt.bLoc ? " (" + esc(rt.bLoc) + ")" : "") + " [" + esc(rt.bSys) + "] @ " + rt.b[1].toLocaleString() + " aUEC/SCU · Stock: " + (rt.b[2] ? rt.b[2].toLocaleString() + " SCU" : "unreported") + " · Updated " + fmtUexAge(rt.b[3]) + "<br><b>Sell:</b> " + esc(rt.sName) + (rt.sLoc ? " (" + esc(rt.sLoc) + ")" : "") + " [" + esc(rt.sSys) + "] @ " + rt.s[1].toLocaleString() + " aUEC/SCU · Demand: " + (rt.s[2] ? rt.s[2].toLocaleString() + " SCU" : "unreported") + " · Updated " + fmtUexAge(rt.s[3]) + "<br><b>Upfront cost:</b> " + fmtAuec(rt.invest) + " · <b>Gross sale:</b> " + fmtAuec(rt.s[1] * rt.load) + ' · <b>Net profit:</b> <span style="color:#56d364;font-weight:700">+' + fmtAuec(rt.totalProfit) + "</span> (" + rt.roi.toFixed(1) + '% ROI)</div><div class="uex-caveat">⚠ Remember: terminal payouts drop as inventory fills. Check Total ÷ SCU at the sell kiosk before confirming.</div></div></td></tr>';
-    }
-  }
-  view.innerHTML = '<div class="table-scroll"><table><thead><tr><th>Commodity</th><th>Buy Terminal</th><th>Sell Terminal</th><th>Load</th><th>Profit / SCU</th><th>Total Profit</th></tr></thead><tbody>' + tbody + '</tbody></table></div>';
-}
-
-function renderCrafting() {
-  document.querySelectorAll("#crafting-tabs .tab").forEach(btn => { btn.classList.toggle("active", btn.dataset.ctab === curCraftingTab); });
-  const bpWrap = $("crafting-blueprints-wrap");
-  const plWrap = $("crafting-planner-wrap");
-  if (bpWrap) bpWrap.hidden = curCraftingTab !== "blueprints";
-  if (plWrap) plWrap.hidden = curCraftingTab !== "planner";
-  if (curCraftingTab === "planner") { renderCraftingPlanner(); return; }
-  renderMetaQuickBar();
-  const list = (CDATA.recipes || []).filter(bpMatches);
-  const stEl = $("crafting-status");
-  if (stEl) stEl.textContent = `Showing ${Math.min(list.length, craftPageLimit)} of ${list.length} matching blueprints (${CDATA.total || 0} total in 5.0 LIVE).`;
-  const view = $("crafting-view");
-  if (!view) return;
-  if (!list.length) {
-    view.innerHTML = '<div class="empty">No crafting blueprints match your current filters.</div>';
-    return;
-  }
-  const colSpan = 6;
-  const thead = '<tr><th>Output Item</th><th>Category / Type</th><th>Size · Grade · Class</th><th>Craft Time</th><th>Blueprint Source</th><th style="width:155px;text-align:right">Actions</th></tr>';
-  const shown = list.slice(0, craftPageLimit);
-  let tbody = "";
-  for (const bp of shown) {
-    const isOpen = openDropKeys.has(bp.id);
-    const isHl = ML.bpHighlights.includes(bp.id);
-    const goal = getBpGoal(bp.id);
-    const iconHtml = bp.ic && CRAFT_ICONS[bp.ic] ? `<span class="icon r-${esc(bp.r)}" style="margin-right:4px;vertical-align:middle">${CRAFT_ICONS[bp.ic]}</span>` : "";
-    const specParts = [bp.sz, bp.gr ? "Grade " + bp.gr : "", bp.cls].filter(Boolean);
-    const specHtml = specParts.length ? esc(specParts.join(" · ")) : '<span class="muted">—</span>';
-    const promTag = bp.prom ? ' <span class="W" title="Wikelo Metamaterial">W</span>' : "";
-    tbody += `<tr class="item-row${isOpen ? " open" : ""}${isHl ? " hl-row" : ""}" data-bp-id="${esc(bp.id)}">
-      <td><span class="chev">${isOpen ? "▾" : "▸"}</span>${iconHtml}<span class="r-${esc(bp.r)}"><b>${esc(bp.n)}</b></span>${promTag}</td>
-      <td style="font-size:12.5px">${esc(bp.cat)}${bp.sub && bp.sub !== bp.cat ? ` <span class="muted">· ${esc(bp.sub)}</span>` : ""}${isErkulCraftingBp(bp) ? '<div class="erkul-recipe-compare">' + renderErkulBtn(getErkulCompareLink(bp), "Compare in Erkul ↗", true) + '</div>' : ""}</td>
-      <td style="font-size:12.5px">${specHtml}</td>
-      <td style="font-size:12.5px;white-space:nowrap">${esc(bp.tl)}</td>
-      <td>${renderSrcBadge(bp)}</td>
-      <td style="text-align:right;white-space:nowrap">
-        <button type="button" class="btn${isHl ? " hl-on" : ""}" data-toggle-bp-hl="${esc(bp.id)}" style="padding:2px 6px;font-size:11.5px" title="Highlight ingredients in Loot & Mining">${isHl ? "★" : "☆"}</button>
-        <button type="button" class="btn${goal ? " primary" : ""}" data-toggle-bp-goal="${esc(bp.id)}" style="padding:2px 7px;font-size:11.5px">${goal ? "✓ ×" + goal.mult : "+ List"}</button>
-      </td></tr>`;
-    if (isOpen) tbody += renderCraftingDetailRow(bp, colSpan);
-  }
-  let pager = "";
-  if (list.length > craftPageLimit) {
-    const rem = list.length - craftPageLimit;
-    pager = `<div class="pager-bar"><span>Showing ${shown.length} of ${list.length} blueprints</span><button type="button" class="btn" data-craft-more="200">Show 200 more</button><button type="button" class="btn" data-craft-more="all">Show all (${rem} more)</button></div>`;
-  }
-  view.innerHTML = `<div class="table-scroll"><table><thead>${thead}</thead><tbody>${tbody}</tbody></table></div>${pager}`;
-}
-
-// ==================== WIKELO TRADES TAB (All 90 trades) ====================
-function effortBadge(tier) {
-  const cls = { Easy: "b-easy", Medium: "b-med", Hard: "b-hard", Endgame: "b-end" }[tier] || "b-med";
-  return `<span class="badge ${cls}">${esc(tier)}</span>`;
-}
-
-function populateCatFilter() {
-  const sel = $("catFilter");
-  if (!sel || sel.dataset.done) return;
-  sel.innerHTML = `<option value="">All categories (${WDATA.trades.length})</option>` +
-    (WDATA.categories || []).map(c => `<option value="${esc(c)}">${esc(c)} (${WDATA.catCounts?.[c] || 0})</option>`).join("");
-  sel.dataset.done = "1";
-}
-
-function renderStarred() {
-  const sum = $("starredSummary");
-  const tbl = $("starredTable");
-  if (!sum || !tbl) return;
-  if (!WS.stars.length) {
-    sum.textContent = "Star any reward below (☆) to add up every item you still need across all your goals.";
-    tbl.innerHTML = "";
-    return;
-  }
-  const totals = new Map();
-  for (const tid of WS.stars) {
-    const tr = W_BY_ID.get(tid);
-    if (!tr) continue;
-    tr.items.forEach((it, idx) => {
-      const have = getHave(tr, idx);
-      const rem = Math.max(0, it.qty - have);
-      const key = it.item + "|" + it.unit;
-      if (!totals.has(key)) totals.set(key, { item: it.item, unit: it.unit, need: 0, have: 0, rem: 0 });
-      const rec = totals.get(key);
-      rec.need += it.qty;
-      rec.have += have;
-      rec.rem += rem;
-    });
-  }
-  const rows = [...totals.values()].sort((a, b) => b.rem - a.rem || a.item.localeCompare(b.item));
-  sum.innerHTML = `<b>${WS.stars.length} starred goal(s)</b> — ${rows.filter(r => r.rem > 0).length} item(s) still needed:`;
-  tbl.innerHTML = `<table><thead><tr><th>Item</th><th>Still Needed</th><th>Have / Total</th></tr></thead><tbody>${
-    rows.map(r => {
-      const linked = resolveItemByWikeloName(r.item);
-      const lbl = linked
-        ? `<button type="button" class="item-link-btn" data-jump-item="${esc(linked.key)}">${esc(r.item)}</button>`
-        : esc(r.item);
-      return `<tr><td>${lbl}</td><td><b>${r.rem} ${esc(r.unit)}</b></td><td class="muted">${r.have} / ${r.need}</td></tr>`;
-    }).join("")
-  }</tbody></table>`;
-}
-
-function renderWikeloMetaBreakdown(tr) {
-  const rawTotals = new Map();
-  const metaSummary = [];
-  for (const it of tr.items || []) {
-    const bp = BP_BY_NAME.get((it.item || "").toLowerCase());
-    if (!bp || bp.cat !== "Metamaterials") continue;
-    metaSummary.push(it.qty + "× " + bp.n.replace("Metamaterial Test ", ""));
-    for (const ing of bp.ings || []) {
-      const k = ing.n + "|" + ing.u + "|" + (ing.mq || 0);
-      if (!rawTotals.has(k)) rawTotals.set(k, { n: ing.n, u: ing.u, mq: ing.mq || 0, q: 0, nonIrrad: bp.n === "Metamaterial Test #188" && ing.n === "Valakkar Fang (Apex)" });
-      const rec = rawTotals.get(k);
-      rec.q = Math.round((rec.q + ing.q * it.qty) * 100) / 100;
-    }
-  }
-  if (!rawTotals.size) return "";
-  const itemsHtml = [...rawTotals.values()].map(r => {
-    const linked = resolveItemByCraftingName(r.n);
-    const lbl = linked ? `<button type="button" class="item-link-btn" data-jump-item="${esc(linked.key)}">${esc(r.n)}</button>` : esc(r.n);
-    const qTag = r.mq ? ` <span class="q-pill">Q${r.mq}+</span>` : "";
-    const note = r.nonIrrad ? ' <span style="color:#f0883e;font-size:11px">(non-irradiated)</span>' : "";
-    return `<span><b>${fmtQty(r.q)}${r.u === "SCU" ? " SCU" : "×"}</b> ${lbl}${qTag}${note}</span>`;
-  }).join("");
-  return `<div class="meta-raw-box"><div class="mr-head">⚒ Raw-Material Breakdown (${esc(metaSummary.join(" + "))}):</div><div class="meta-raw-grid">${itemsHtml}</div></div>`;
-}
-
-function renderRewards() {
-  populateCatFilter();
-  const root = $("rewardsRoot");
-  if (!root) return;
-
-  const q = ($("wq")?.value || "").trim().toLowerCase();
-  const cat = $("catFilter")?.value || "";
-  const eff = $("effortFilter")?.value || "";
-  const status = $("statusFilter")?.value || "active";
-  const showDis = Boolean($("showDisabledChk")?.checked);
-
-  const list = WDATA.trades.filter(tr => {
-    if (GS_SCOPE.trades) return GS_SCOPE.trades.keys.has(String(tr.id));
-    if (status === "active" && tr.disabledInLive && !showDis) return false;
-    if (status === "starred" && !WS.stars.includes(tr.id)) return false;
-    if (status === "flagged" && !tr.disabledInLive && !tr.conflictNote) return false;
-    if (cat && tr.category !== cat) return false;
-    if (eff && tr.effort?.tier !== eff) return false;
-    if (q) {
-      const hay = (tr.name + " " + tr.contract + " " + tr.what + " " + tr.category + " " + tr.items.map(i => i.item).join(" ")).toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
-    return true;
-  });
-
-  const stEl = $("tradeStatus");
-  if (stEl) stEl.textContent = `Showing ${list.length} of ${WDATA.trades.length} Wikelo trades (${WDATA.trades.filter(t => !t.disabledInLive).length} active in 5.0 LIVE, ${WDATA.trades.filter(t => t.disabledInLive).length} disabled).`;
-
-  if (!list.length) {
-    root.innerHTML = '<div class="empty">No Wikelo trades match your current filters.</div>';
-    return;
-  }
-
-  root.innerHTML = list.map(tr => {
-    const isStarred = WS.stars.includes(tr.id);
-    const isHl = ML.highlights.includes(tr.id);
-    const isGoal = ML.goals.includes(tr.id);
-    const doneItems = tr.items.filter((it, idx) => getHave(tr, idx) >= it.qty).length;
-    const pct = tr.items.length ? Math.round((doneItems / tr.items.length) * 100) : 0;
-
-    const ingHtml = tr.items.map((it, idx) => {
-      const have = getHave(tr, idx);
-      const checked = have >= it.qty;
-      const metaBp = BP_BY_NAME.get((it.item || "").toLowerCase());
-      const linked = resolveItemByWikeloName(it.item);
-      const nameHtml = (metaBp && metaBp.cat === "Metamaterials")
-        ? `<button type="button" class="item-link-btn r-legendary" data-jump-bp="${esc(metaBp.id)}" title="Open Crafting recipe"><b>${esc(it.item)}</b> (recipe →)</button>`
-        : (linked
-          ? `<button type="button" class="item-link-btn" data-jump-item="${esc(linked.key)}">${esc(it.item)}</button>`
-          : `<button type="button" class="item-link-btn" data-jump-guide-item="${esc(it.item)}">${esc(it.item)}</button>`);
-      return `<div class="ing-row${checked ? " done" : ""}">
-        <input type="checkbox" data-wchk="${esc(tr.id)}:${idx}"${checked ? " checked" : ""}>
-        <span style="min-width:68px"><b>${it.qty}${esc(it.unit)}</b></span>
-        <span style="flex:1">${nameHtml}</span>
-      </div>`;
-    }).join("");
-
-    return `<article class="card${tr.disabledInLive ? " disabled-card" : ""}${isHl ? " hl-card" : ""}" id="trade-${esc(tr.id)}" data-trade-id="${esc(tr.id)}">
-      <div class="card-head">
-        <div style="flex:1;min-width:200px">
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-            <h3 style="margin:0;font-size:15.5px">${esc(tr.name)}</h3>
-            ${effortBadge(tr.effort?.tier || "Medium")}
-            <span class="badge">${esc(tr.category)}</span>
-            ${tr.disabledInLive ? '<span class="badge b-dis">Disabled in 5.0 LIVE</span>' : ""}
-          </div>
-          <div class="muted" style="font-size:12px;margin-top:2px">Contract: <b>${esc(tr.contract)}</b> · Rep req: <b>${tr.repRequired}</b> (${esc(tr.repRankName)}) · Rep gain: +${tr.repGained}</div>
-          <div style="font-size:12.5px;color:#c9d1d9;margin-top:4px">${esc(tr.what)}</div>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-          ${(tr.category === "Ships" || tr.category === "Ground vehicles") ? renderErkulBtn(getErkulShipLink(tr.id, tr.name, tr.category), "Open in Erkul ↗", false) : ""}
-          <button type="button" class="btn${isHl ? " hl-on" : ""}" data-toggle-hl="${esc(tr.id)}" title="Highlight required items in Loot & Mining">${isHl ? "★ Highlighted" : "☆ Highlight"}</button>
-          <button type="button" class="btn${isGoal ? " primary" : ""}" data-toggle-goal="${esc(tr.id)}">${isGoal ? "✓ In My List" : "+ My List"}</button>
-          <button type="button" class="starbtn${isStarred ? " on" : ""}" data-wstar="${esc(tr.id)}" title="Star in Wikelo shopping list">${isStarred ? "★" : "☆"}</button>
-        </div>
-      </div>
-      ${tr.conflictNote ? `<div class="warn-inline" style="margin-top:6px;font-size:12px;color:#e3b341">⚠ ${esc(tr.conflictNote)}</div>` : ""}
-      <div class="prog-bar" style="margin:8px 0"><div class="prog-fill" style="width:${pct}%"></div></div>
-      <div class="ing-list">${ingHtml}</div>
-      ${renderWikeloMetaBreakdown(tr)}
-    </article>`;
-  }).join("");
-}
-
-// ==================== WIKELO BEGINNER GUIDE (Item Guide + Conflicts) ====================
-function isErkulReward(tr) {
-  return Boolean(tr && (tr.category === "Ships" || tr.category === "Ground vehicles"));
-}
-
-function renderGuideShips() {
-  const root = $("guide-ship-rewards");
-  if (!root || root.dataset.done) return;
-  const ships = WDATA.trades.filter(tr => tr.category === "Ships");
-  const ground = WDATA.trades.filter(tr => tr.category === "Ground vehicles");
-  const card = tr => '<div class="guide-ship-reward" data-guide-ship="' + esc(tr.id) + '">' +
-    '<button type="button" class="item-link-btn" data-jump-trade="' + esc(tr.id) + '" style="text-align:left;overflow-wrap:anywhere"><b>' + esc(tr.name) + '</b></button>' +
-    (tr.disabledInLive ? '<span class="badge b-dis">Disabled in 5.0 LIVE</span>' : '') +
-    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto">' +
-    renderErkulBtn(getErkulShipLink(tr.id, tr.name, tr.category), "Open in Erkul ↗", true) +
-    '</div></div>';
-  root.innerHTML =
-    '<h4 id="guide-ships">Wikelo Ship Rewards (' + ships.length + ')</h4>' +
-    '<p class="muted" style="font-size:13px;margin:4px 0 10px">Click a reward name to see the items Wikelo asks for. Click <b>Open in Erkul ↗</b> to view the ship on Erkul, an external ship loadout and comparison site. For rewards not listed individually on Erkul, the button opens that category instead.</p>' +
-    '<div class="guide-ship-grid">' + ships.map(card).join("") + '</div>' +
-    '<h4>Ground Vehicle Rewards (' + ground.length + ')</h4>' +
-    '<div class="guide-ship-grid">' + ground.map(card).join("") + '</div>';
-  root.dataset.done = "1";
-}
-
-function renderItemGuide() {
-  const root = $("itemGuideRoot");
-  if (!root) return;
-  const q = ($("itemSearch")?.value || "").trim().toLowerCase();
-  const entries = Object.entries(WDATA.itemGuide || {}).sort((a, b) => a[0].localeCompare(b[0]));
-  const filtered = entries.filter(([name, info]) => {
-    if (!q) return true;
-    return (name + " " + info.category + " " + info.activity + " " + info.how + " " + info.buy).toLowerCase().includes(q);
-  });
-  root.innerHTML = filtered.map(([name, info]) => {
-    const linked = resolveItemByWikeloName(name);
-    return `<div class="box" id="${esc(info.id)}" style="margin-bottom:8px;padding:10px 12px">
-      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
-        <div><b>${esc(name)}</b> <span class="badge">${esc(info.category)}</span> <span class="muted" style="font-size:12px">${esc(info.activity)}</span></div>
-        ${linked ? `<button type="button" class="btn" data-jump-item="${esc(linked.key)}" style="padding:2px 8px;font-size:11.5px">View in ${linked.source === "mining" ? "Mining" : "Loot"} →</button>` : ""}
-      </div>
-      <div style="font-size:12.5px;margin-top:5px"><b>How to get:</b> ${esc(info.how)}</div>
-      <div style="font-size:12px;margin-top:3px" class="muted"><b>Buyable?</b> ${esc(info.buy)}</div>
-    </div>`;
-  }).join("") || '<div class="empty">No matching items in Item Guide.</div>';
-}
-
-function renderConflicts() {
-  const root = $("conflictsRoot");
-  if (!root || root.dataset.done) return;
-  root.innerHTML = (WDATA.conflicts || []).map(c => `<div style="padding:8px 0;border-bottom:1px solid #30363d;font-size:12.5px">
-    <b>${esc(c.reward)}</b> (${esc(c.contract)}) — <span class="badge b-med">${esc(c.type)}</span>${(() => { const tr = WDATA.trades.find(t => isErkulReward(t) && t.name === c.reward && t.contract === c.contract); return tr ? " " + renderErkulBtn(getErkulShipLink(tr.id, tr.name, tr.category), "Open in Erkul ↗", true) : ""; })()}<br>
-    <span class="muted">${esc(c.detail)}</span>
-  </div>`).join("");
-  root.dataset.done = "1";
-}
-
-// ==================== MY LIST TAB ====================
-function renderMyList() {
-  const toggle = $("trackCountsToggle");
-  if (toggle) toggle.checked = Boolean(ML.trackCounts);
-  const goalsRoot = $("mylist-goals");
-  const bpGoalsRoot = $("mylist-bp-goals");
-  const totalsWrap = $("mylist-totals-wrap");
-  const totalsRoot = $("mylist-totals");
-  const combined = new Map();
-
-  if (!ML.goals.length) {
-    goalsRoot.innerHTML = '<div class="empty">No Wikelo trade goals yet. Go to <b>Wikelo Trades</b> and click <b>+ My List</b> on any trade.</div>';
-  } else {
-    goalsRoot.innerHTML = ML.goals.map(tid => {
-      const tr = W_BY_ID.get(tid);
-      if (!tr) return "";
-      let totalNeed = 0, totalHave = 0, doneRows = 0;
-      const rowsHtml = tr.items.map((it, idx) => {
-        const have = getHave(tr, idx);
-        const checked = getGoalCheck(tr, idx);
-        totalNeed += it.qty;
-        totalHave += Math.min(it.qty, have);
-        if (checked) doneRows++;
-        const cKey = it.item.toLowerCase() + "|" + it.unit;
-        if (!combined.has(cKey)) combined.set(cKey, { item: it.item, unit: it.unit, need: 0, have: 0, mq: 0 });
-        const cRec = combined.get(cKey);
-        cRec.need = Math.round((cRec.need + it.qty) * 100) / 100;
-        cRec.have = Math.round((cRec.have + Math.min(it.qty, have)) * 100) / 100;
-        const metaBp = BP_BY_NAME.get((it.item || "").toLowerCase());
-        const linked = resolveItemByWikeloName(it.item);
-        const lbl = (metaBp && metaBp.cat === "Metamaterials")
-          ? `<button type="button" class="item-link-btn r-legendary" data-jump-bp="${esc(metaBp.id)}">${esc(it.item)}</button>`
-          : (linked ? `<button type="button" class="item-link-btn" data-jump-item="${esc(linked.key)}">${esc(it.item)}</button>` : esc(it.item));
-        if (ML.trackCounts) {
-          return `<div class="goal-ing${have >= it.qty ? " done" : ""}"><span style="flex:1">${lbl}</span><div class="cnt-ctrl"><button type="button" class="btn" data-step="${esc(tid)}:${idx}:-1">−</button><input type="number" class="num-inp" min="0" max="${it.qty}" value="${have}" data-num="${esc(tid)}:${idx}"><button type="button" class="btn" data-step="${esc(tid)}:${idx}:1">+</button><span class="muted" style="min-width:58px">/ ${it.qty}${it.unit === "SCU" ? " SCU" : ""}</span></div></div>`;
-        } else {
-          return `<div class="goal-ing${checked ? " done" : ""}"><input type="checkbox" data-gchk="${esc(tid)}:${idx}"${checked ? " checked" : ""}><span style="min-width:68px"><b>${it.qty}${esc(it.unit)}</b></span><span style="flex:1">${lbl}</span></div>`;
-        }
-      }).join("");
-      const pct = ML.trackCounts ? (totalNeed ? Math.round((totalHave / totalNeed) * 100) : 0) : (tr.items.length ? Math.round((doneRows / tr.items.length) * 100) : 0);
-      return `<div class="card" style="margin-bottom:10px"><div class="card-head"><div><h3 style="margin:0;font-size:15.5px"><button type="button" class="item-link-btn" data-jump-trade="${esc(tid)}">${esc(tr.name)}</button></h3><div class="muted" style="font-size:12px">${pct}% complete · ${esc(tr.contract)}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${isErkulReward(tr) ? renderErkulBtn(getErkulShipLink(tr.id, tr.name, tr.category), "Open in Erkul ↗", true) : ""}<button type="button" class="btn" data-toggle-goal="${esc(tid)}">Remove</button></div></div><div class="prog-bar" style="margin:8px 0"><div class="prog-fill" style="width:${pct}%"></div></div><div>${rowsHtml}</div></div>`;
-    }).join("");
-  }
-
-  if (bpGoalsRoot) {
-    if (!ML.bpGoals.length) {
-      bpGoalsRoot.innerHTML = '<div class="empty">No crafting recipe goals yet. Go to <b>Crafting</b> and click <b>+ List</b> on any blueprint.</div>';
-    } else {
-      bpGoalsRoot.innerHTML = ML.bpGoals.map(g => {
-        const bp = BP_BY_ID.get(g.id);
-        if (!bp) return "";
-        const mult = g.mult || 1;
-        let totalNeed = 0, totalHave = 0, doneRows = 0;
-        const rowsHtml = (bp.ings || []).map((ing, idx) => {
-          const need = Math.round(ing.q * mult * 100) / 100;
-          const have = Math.min(need, getBpHave(bp, idx));
-          const checked = getBpCheck(bp, idx, need);
-          totalNeed += need;
-          totalHave += have;
-          if (checked) doneRows++;
-          const cKey = ing.n.toLowerCase() + "|" + ing.u;
-          if (!combined.has(cKey)) combined.set(cKey, { item: ing.n, unit: ing.u, need: 0, have: 0, mq: ing.mq || 0 });
-          const cRec = combined.get(cKey);
-          cRec.need = Math.round((cRec.need + need) * 100) / 100;
-          cRec.have = Math.round((cRec.have + have) * 100) / 100;
-          if (ing.mq && (!cRec.mq || ing.mq > cRec.mq)) cRec.mq = ing.mq;
-          const linked = resolveItemByCraftingName(ing.n);
-          const qPill = ing.mq ? ` <span class="q-pill">Q${ing.mq}+</span>` : "";
-          const lbl = (linked ? `<button type="button" class="item-link-btn" data-jump-item="${esc(linked.key)}">${esc(ing.n)}</button>` : esc(ing.n)) + qPill;
-          const stepAmt = ing.u === "SCU" && need < 2 ? 0.1 : 1;
-          if (ML.trackCounts) {
-            return `<div class="goal-ing${have >= need ? " done" : ""}"><span style="flex:1">${lbl}</span><div class="cnt-ctrl"><button type="button" class="btn" data-bp-step="${esc(bp.id)}:${idx}:-${stepAmt}:${need}">−</button><input type="number" class="num-inp" min="0" max="${need}" step="${stepAmt}" value="${fmtQty(have)}" data-bp-num="${esc(bp.id)}:${idx}:${need}"><button type="button" class="btn" data-bp-step="${esc(bp.id)}:${idx}:${stepAmt}:${need}">+</button><span class="muted" style="min-width:66px">/ ${fmtQty(need)}${ing.u === "SCU" ? " SCU" : ""}</span></div></div>`;
-          } else {
-            return `<div class="goal-ing${checked ? " done" : ""}"><input type="checkbox" data-bp-chk="${esc(bp.id)}:${idx}:${need}"${checked ? " checked" : ""}><span style="min-width:74px"><b>${fmtQty(need)}${ing.u === "SCU" ? " SCU" : "×"}</b></span><span style="flex:1">${lbl}</span></div>`;
-          }
-        }).join("");
-        const pct = ML.trackCounts ? (totalNeed ? Math.round((totalHave / totalNeed) * 100) : 0) : (bp.ings.length ? Math.round((doneRows / bp.ings.length) * 100) : 0);
-        return `<div class="card" style="margin-bottom:10px"><div class="card-head"><div><h3 style="margin:0;font-size:15.5px"><button type="button" class="item-link-btn r-${esc(bp.r)}" data-jump-bp="${esc(bp.id)}">⚒ ${esc(bp.n)}</button></h3><div class="muted" style="font-size:12px">${pct}% complete · ${esc(bp.cat)} · ${esc(bp.tl)} each</div></div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><div class="mult-ctrl" title="Craft quantity multiplier"><span class="muted">Craft ×</span><button type="button" class="btn" data-bp-mult-step="${esc(bp.id)}:-1">−</button><input type="number" min="1" max="999" value="${mult}" data-bp-mult="${esc(bp.id)}" aria-label="Craft multiplier"><button type="button" class="btn" data-bp-mult-step="${esc(bp.id)}:1">+</button></div><button type="button" class="btn" data-toggle-bp-goal="${esc(bp.id)}">Remove</button></div></div><div class="prog-bar" style="margin:8px 0"><div class="prog-fill" style="width:${pct}%"></div></div><div>${rowsHtml}</div></div>`;
-      }).join("");
-    }
-  }
-
-  const cRows = [...combined.values()].sort((a, b) => (b.need - b.have) - (a.need - a.have) || a.item.localeCompare(b.item));
-  totalsWrap.hidden = cRows.length === 0;
-  if (cRows.length) {
-    totalsRoot.innerHTML = `<table><thead><tr><th>Item</th><th>Total Needed</th><th>Have</th><th>Remaining</th></tr></thead><tbody>${cRows.map(r => {
-      const linked = resolveItemByCraftingName(r.item) || resolveItemByWikeloName(r.item);
-      const qTag = r.mq ? ` <span class="q-pill">Q${r.mq}+</span>` : "";
-      const lbl = (linked ? `<button type="button" class="item-link-btn" data-jump-item="${esc(linked.key)}">${esc(r.item)}</button>` : esc(r.item)) + qTag;
-      const rem = Math.max(0, Math.round((r.need - r.have) * 100) / 100);
-      return `<tr><td>${lbl}</td><td>${fmtQty(r.need)} ${esc(r.unit)}</td><td>${fmtQty(r.have)}</td><td><b>${fmtQty(rem)} ${esc(r.unit)}</b></td></tr>`;
-    }).join("")}</tbody></table>`;
-  }
-
-  // 2. Saved Erkul Builds
-  renderErkulBuilds();
-
-  // 3. Saved Loot & Mining items grouped by tab
-  const itemsRoot = $("mylist-items");
-  if (!ML.items.length) {
-    itemsRoot.innerHTML = '<div class="empty">No saved items yet. Click ☆ on any row in <b>Loot</b> or <b>Mining</b> to save it here.</div>';
-  } else {
-    const groups = new Map();
-    for (const k of ML.items) {
-      const entry = BY_KEY.get(k);
-      if (!entry) continue;
-      const gName = entry.source === "mining" ? "Mining — Ores & Gems" : ("Loot — " + entry.tab);
-      if (!groups.has(gName)) groups.set(gName, []);
-      groups.get(gName).push(entry);
-    }
-    itemsRoot.innerHTML = [...groups.entries()].map(([gName, list]) => `
-      <h3 style="margin:12px 0 6px;font-size:14px;color:#8b949e">${esc(gName)} (${list.length})</h3>
-      <div class="table-scroll"><table><tbody>${list.map(entry => `<tr>
-        <td><button type="button" class="item-link-btn r-${esc(entry.r.r)}" data-jump-item="${esc(entry.key)}"><b>${esc(entry.r.n)}</b></button></td>
-        <td>${renderSysTags(entry.r.sys)}</td>
-        <td style="font-size:12.5px">${esc(entry.r.val || "—")}</td>
-        <td style="font-size:12.5px">${esc(entry.r.ver || "—")}</td>
-        <td style="width:80px;text-align:right"><button type="button" class="btn" data-save-item="${esc(entry.key)}" style="padding:2px 8px;font-size:12px">Remove</button></td>
-      </tr>`).join("")}</tbody></table></div>
-    `).join("");
-  }
-}
-
-function renderErkulBuilds() {
-  const root = $("mylist-erkul-builds");
-  const cntEl = $("erkul-builds-count");
-  const list = ML.erkulBuilds || [];
-  if (cntEl) cntEl.textContent = list.length ? "(" + list.length + ")" : "";
-  if (!root) return;
-  if (!list.length) {
-    root.innerHTML = '<div class="empty" style="padding:10px">No saved Erkul builds yet. Paste an <code>erkul.games</code> share link above to keep your loadouts here.</div>';
-    return;
-  }
-  root.innerHTML = list.map(b => {
-    const noteHtml = b.note ? ' <span class="muted" style="font-size:12.5px">— ' + esc(b.note) + "</span>" : "";
-    return '<div class="erkul-build-card"><div class="erkul-build-meta"><div><b>' + esc(b.name) + "</b>" + noteHtml + '</div><div class="erkul-build-url">' + esc(b.url) + '</div></div><div class="erkul-build-actions"><a class="btn erkul-btn erkul-btn-sm" href="' + esc(b.url) + '" target="_blank" rel="noopener" title="Open saved build in Erkul">Open ↗</a><button type="button" class="btn erkul-btn-sm" data-eb-copy="' + esc(b.id) + '">Copy link</button><button type="button" class="btn erkul-btn-sm" data-eb-rem="' + esc(b.id) + '">Remove</button></div></div>';
-  }).join("");
-}
-
-// ==================== ACTIONS & JUMPS ====================
-function toggleInlineItem(key) {
-  if (openDropKeys.has(key)) openDropKeys.delete(key);
-  else openDropKeys.add(key);
-  // NEVER push history for dropdown toggle — just update current snapshot in place!
-  syncCurrentSnapshot();
-  if (curMain === "loot") renderLoot();
-  else if (curMain === "mining") renderMining();
-  else if (curMain === "crafting") renderCrafting();
-}
-function jumpToBlueprint(bpId) {
-  const bp = BP_BY_ID.get(bpId);
-  if (!bp) return;
-  if (gsReady) { syncCurrentSnapshot(); gsPendingPrevious = gsCapture(); }
-  gsRelease("crafting");
-  CF.q = ""; CF.cat = "all"; CF.sub = ""; CF.sz = ""; CF.gr = ""; CF.cls = ""; CF.src = "";
-  if ($("cq")) $("cq").value = "";
-  ["c-sub-filter", "c-size-filter", "c-grade-filter", "c-class-filter", "c-src-filter"].forEach(id => { if ($(id)) $(id).value = ""; });
-  document.querySelectorAll("#crafting-filter-bar .chip").forEach(c => c.classList.toggle("active", c.dataset.v === "all"));
-  const idx = (CDATA.recipes || []).indexOf(bp);
-  if (idx >= craftPageLimit) craftPageLimit = idx + 50;
-  pushView({
-    main: "crafting", lTab: curLootTab, mTab: curMiningTab, cTab: "blueprints", tTab: curTradeTab, locFilter: curLocFilter,
-    openItems: [bpId], scrollY: 0,
-    targetSelector: `tr[data-bp-id="${bpId}"]`
-  });
-}
-function filterCraftingByIngredient(ingName) {
-  if (gsReady) { syncCurrentSnapshot(); gsPendingPrevious = gsCapture(); }
-  gsRelease("crafting");
-  CF.q = (ingName || "").toLowerCase();
-  CF.cat = "all"; CF.sub = ""; CF.sz = ""; CF.gr = ""; CF.cls = ""; CF.src = "";
-  craftPageLimit = 150;
-  if ($("cq")) $("cq").value = ingName || "";
-  ["c-sub-filter", "c-size-filter", "c-grade-filter", "c-class-filter", "c-src-filter"].forEach(id => { if ($(id)) $(id).value = ""; });
-  document.querySelectorAll("#crafting-filter-bar .chip").forEach(c => c.classList.toggle("active", c.dataset.v === "all"));
-  pushView({ main: "crafting", lTab: curLootTab, mTab: curMiningTab, cTab: "blueprints", tTab: curTradeTab, locFilter: curLocFilter, openItems: [], scrollY: 0 });
-}
-
-function jumpToItem(key) {
-  const entry = BY_KEY.get(key);
-  if (!entry) return;
-  if (gsReady) { syncCurrentSnapshot(); gsPendingPrevious = gsCapture(); }
-  gsRelease(entry.source === "mining" ? "mining" : "loot");
-  if (entry.source !== "mining") GS_SCOPE.spots = null;
-  if (entry.source === "mining") {
-    pushView({
-      main: "mining", lTab: curLootTab, mTab: "ores", locFilter: "",
-      openItems: [key], scrollY: 0,
-      targetSelector: `tr[data-item-key="${key}"]`
-    });
-  } else {
-    let jumpSf = { ...SF };
-    if (entry.tab === "Ship Components") {
-      if (!shipFilterMatch(entry)) jumpSf = { type: "all", sz: "", gr: "", cls: "" };
-      const idx = [...SHIP_ITEMS].sort(compareShipComponents).indexOf(entry);
-      if (idx >= lootPageLimit) lootPageLimit = idx + 50;
-    }
-    pushView({
-      main: "loot", lTab: entry.tab, sf: jumpSf, mTab: curMiningTab, locFilter: "",
-      openItems: [key], scrollY: 0,
-      targetSelector: `tr[data-item-key="${key}"]`
-    });
-  }
-}
-
-function jumpToTrade(tid) {
-  const tr = W_BY_ID.get(tid);
-  if (!tr) return;
-  if (gsReady) { syncCurrentSnapshot(); gsPendingPrevious = gsCapture(); }
-  gsRelease("trades");
-  // If trade is disabled in LIVE, enable Show Disabled so it is visible
-  if (tr.disabledInLive && $("showDisabledChk")) $("showDisabledChk").checked = true;
-  if ($("wq")) $("wq").value = "";
-  if ($("catFilter")) $("catFilter").value = "";
-  if ($("effortFilter")) $("effortFilter").value = "";
-  pushView({
-    main: "trades", lTab: curLootTab, mTab: curMiningTab, locFilter: curLocFilter,
-    openItems: [], scrollY: 0,
-    targetSelector: `#trade-${tid}`
-  });
-}
-
-function resetHome() {
-  if (gsReady) syncCurrentSnapshot();
-  gsPendingPrevious = gsReady ? gsCapture() : null;
-  if (gsReady) gsReleaseAll();
-  LF.q = ""; LF.sys.clear(); LF.only = false; LF.w = false; LF.hl = false; LF.rar.clear(); LF.ver.clear(); LF.hideTrash = false;
-  lootPageLimit = 150;
-  if ($("q")) $("q").value = "";
-  document.querySelectorAll("#loot-filter-bar .chip, #loot-verdict-bar .chip").forEach(c => c.classList.remove("active"));
-  if ($("hide-trash-btn")) { $("hide-trash-btn").classList.remove("active"); $("hide-trash-btn").setAttribute("aria-pressed", "false"); }
-  pushView({ main: "loot", lTab: "Materials", mTab: "ores", cTab: "blueprints", tTab: "commodities", locFilter: "", openItems: [], scrollY: 0, sf: { type: "all", sz: "", gr: "", cls: "" } });
-}
-
-// ==================== EVENT WIRING ====================
-$("nav-back")?.addEventListener("click", () => travel(-1));
-$("nav-home")?.addEventListener("click", resetHome);
-
-document.querySelectorAll(".navbar .navbtn[data-main]").forEach(btn => {
-  btn.addEventListener("click", () => {
-    const nextMain = btn.dataset.main;
-    if (nextMain === curMain) return;
-    pushView({ main: nextMain, lTab: curLootTab, mTab: curMiningTab, cTab: curCraftingTab, tTab: curTradeTab, locFilter: curLocFilter, openItems: [], scrollY: 0 });
-  });
-});
-
-// Loot sub-tabs
-$("loot-tabs")?.addEventListener("click", e => {
-  const btn = e.target.closest("[data-ltab]");
-  if (!btn) return;
-  const nextTab = btn.dataset.ltab;
-  if (nextTab === curLootTab) return;
-  lootPageLimit = 150;
-  pushView({ main: "loot", lTab: nextTab, mTab: curMiningTab, locFilter: curLocFilter, openItems: [], scrollY: 0 });
-});
-$("loot-tab-select")?.addEventListener("change", e => {
-  const nextTab = e.target.value;
-  if (nextTab === curLootTab) return;
-  lootPageLimit = 150;
-  pushView({ main: "loot", lTab: nextTab, mTab: curMiningTab, locFilter: curLocFilter, openItems: [], scrollY: 0 });
-});
-
-// Ship component type sections follow the same view history as Loot sub-tabs.
-bindShipFilterEvents();
-
-// Mining sub-tabs
-$("mining-tabs")?.addEventListener("click", e => {
-  const btn = e.target.closest("[data-mtab]");
-  if (!btn) return;
-  const nextTab = btn.dataset.mtab;
-  if (nextTab === curMiningTab) return;
-  pushView({ main: "mining", lTab: curLootTab, mTab: nextTab, locFilter: curLocFilter, openItems: [], scrollY: 0 });
-});
-
-// Loot search (60ms debounce) & filter chips
-let lootSearchTimer = null;
-$("q")?.addEventListener("input", e => {
-  const val = e.target.value.trim().toLowerCase();
-  clearTimeout(lootSearchTimer);
-  lootSearchTimer = setTimeout(() => {
-    LF.q = val;
-    lootPageLimit = 150;
-    renderLoot();
-  }, 60);
-});
-$("loot-verdict-bar")?.addEventListener("click", e => {
-  const chip = e.target.closest("[data-vf]");
-  if (chip) {
-    const v = chip.dataset.vf;
-    if (LF.ver.has(v)) { LF.ver.delete(v); chip.classList.remove("active"); }
-    else { LF.ver.add(v); chip.classList.add("active"); }
-    lootPageLimit = 150;
-    renderLoot();
-    return;
-  }
-  const ht = e.target.closest("#hide-trash-btn");
-  if (ht) {
-    LF.hideTrash = !LF.hideTrash;
-    ht.classList.toggle("active", LF.hideTrash);
-    ht.setAttribute("aria-pressed", String(LF.hideTrash));
-    lootPageLimit = 150;
-    renderLoot();
-  }
-});
-$("loot-filter-bar")?.addEventListener("click", e => {
-  const chip = e.target.closest(".chip");
-  if (!chip) return;
-  const f = chip.dataset.f, v = chip.dataset.v;
-  if (f === "sys" || f === "rar" || f === "ver") {
-    if (LF[f].has(v)) { LF[f].delete(v); chip.classList.remove("active"); }
-    else { LF[f].add(v); chip.classList.add("active"); }
-  } else {
-    LF[f] = !LF[f];
-    chip.classList.toggle("active", LF[f]);
-  }
-  renderLoot();
-});
-
-// Mining search & filter chips
-$("mq")?.addEventListener("input", e => { MF.q = e.target.value.trim().toLowerCase(); renderMining(); });
-$("mining-filter-bar")?.addEventListener("click", e => {
-  const chip = e.target.closest(".chip");
-  if (!chip) return;
-  const f = chip.dataset.mf, v = chip.dataset.v;
-  if (f === "method" || f === "sys" || f === "rar") {
-    if (MF[f].has(v)) { MF[f].delete(v); chip.classList.remove("active"); }
-    else { MF[f].add(v); chip.classList.add("active"); }
-  } else {
-    MF[f] = !MF[f];
-    chip.classList.toggle("active", MF[f]);
-  }
-  renderMining();
-});
-
-// Mining Gear search & section chips
-$("gq")?.addEventListener("input", e => { GF.q = e.target.value.trim().toLowerCase(); renderMiningGear(); });
-$("gear-filter-bar")?.addEventListener("click", e => {
-  const chip = e.target.closest(".chip");
-  if (!chip) return;
-  GF.sec = chip.dataset.v;
-  document.querySelectorAll("#gear-filter-bar .chip").forEach(c => c.classList.toggle("active", c === chip));
-  renderMiningGear();
-});
-
-// Crafting search (60ms debounce) & filters
-let craftSearchTimer = null;
-$("cq")?.addEventListener("input", e => {
-  const val = e.target.value.trim().toLowerCase();
-  clearTimeout(craftSearchTimer);
-  craftSearchTimer = setTimeout(() => { CF.q = val; craftPageLimit = 150; renderCrafting(); }, 60);
-});
-$("crafting-filter-bar")?.addEventListener("click", e => {
-  const chip = e.target.closest(".chip[data-cf]");
-  if (!chip) return;
-  CF.cat = chip.dataset.v;
-  craftPageLimit = 150;
-  document.querySelectorAll("#crafting-filter-bar .chip").forEach(c => c.classList.toggle("active", c === chip));
-  renderCrafting();
-});
-[["c-sub-filter","sub"],["c-size-filter","sz"],["c-grade-filter","gr"],["c-class-filter","cls"],["c-src-filter","src"]].forEach(([id, key]) => {
-  $(id)?.addEventListener("change", e => { CF[key] = e.target.value; craftPageLimit = 150; renderCrafting(); });
-});
-$("c-reset-filters")?.addEventListener("click", () => {
-  GS_SCOPE.crafting = null;
-  CF.q = ""; CF.cat = "all"; CF.sub = ""; CF.sz = ""; CF.gr = ""; CF.cls = ""; CF.src = "";
-  craftPageLimit = 150;
-  if ($("cq")) $("cq").value = "";
-  ["c-sub-filter","c-size-filter","c-grade-filter","c-class-filter","c-src-filter"].forEach(id => { if ($(id)) $(id).value = ""; });
-  document.querySelectorAll("#crafting-filter-bar .chip").forEach(c => c.classList.toggle("active", c.dataset.v === "all"));
-  renderCrafting();
-});
-
-// Wikelo Trades controls
-["wq", "catFilter", "effortFilter", "statusFilter", "showDisabledChk"].forEach(id => {
-  const el = $(id);
-  if (el) el.addEventListener(el.tagName === "INPUT" && el.type === "search" ? "input" : "change", renderRewards);
-});
-$("itemSearch")?.addEventListener("input", renderItemGuide);
-
-// My List count switch
-$("trackCountsToggle")?.addEventListener("change", e => {
-  ML.trackCounts = Boolean(e.target.checked);
-  saveMyList();
-  renderMyList();
-});
-
-// Export / Import / Reset modal
-let modalMode = "export";
-$("btnExport")?.addEventListener("click", () => {
-  modalMode = "export";
-  $("modalTitle").textContent = "Export Progress (Wikelo + My List)";
-  $("modalText").value = JSON.stringify({ wikelo: WS, mylist: ML }, null, 2);
-  $("modalAction").textContent = "Copy to Clipboard";
-  $("modal").hidden = false;
-});
-$("btnImport")?.addEventListener("click", () => {
-  modalMode = "import";
-  $("modalTitle").textContent = "Import Progress JSON";
-  $("modalText").value = "";
-  $("modalAction").textContent = "Apply Import";
-  $("modal").hidden = false;
-});
-$("btnReset")?.addEventListener("click", () => {
-  if (!confirm("Reset all Wikelo checkboxes and starred goals?")) return;
-  WS = emptyWikelo();
-  saveWikelo();
-  renderStarred();
-  renderRewards();
-});
-$("modalClose")?.addEventListener("click", () => { $("modal").hidden = true; });
-$("modalAction")?.addEventListener("click", () => {
-  if (modalMode === "export") {
-    navigator.clipboard?.writeText($("modalText").value).catch(() => {});
-    $("modal").hidden = true;
-  } else {
+  function updateLocationHash(view, opts) {
+    if (hashSyncSuppressed || view === "shared") return;
+    const h = buildHashFor(view, opts);
+    if (!h || window.location.hash === h) return;
     try {
-      const parsed = JSON.parse($("modalText").value);
-      if (parsed.wikelo) { WS = normalizeWikelo(parsed.wikelo); saveWikelo(); }
-      else if (parsed.progress || parsed.stars) { WS = normalizeWikelo(parsed); saveWikelo(); }
-      if (parsed.mylist) { ML = normalizeMyList(parsed.mylist); saveMyList(); }
-      $("modal").hidden = true;
-      applyView(navStack[navIdx], false);
-    } catch (e) {
-      alert("Invalid JSON: " + e.message);
+      hashSyncSuppressed = true;
+      window.history.pushState({ scView: view }, "", h);
+    } catch {
+      try { window.location.hash = h; } catch {}
+    } finally {
+      setTimeout(() => { hashSyncSuppressed = false; }, 0);
     }
   }
-});
-
-// Erkul Builds form submit
-$("erkul-build-form")?.addEventListener("submit", e => {
-  e.preventDefault();
-  const urlInp = $("eb-url");
-  const nameInp = $("eb-name");
-  const noteInp = $("eb-note");
-  const errEl = $("eb-err");
-  const cleanUrl = validateErkulUrl(urlInp?.value || "");
-  if (!cleanUrl) {
-    if (errEl) {
-      errEl.textContent = "Please enter a valid erkul.games URL (for example: https://erkul.games/s/abc123 or https://erkul.games/ship/anvl_liberator).";
-      errEl.hidden = false;
-    }
-    urlInp?.focus();
-    return;
-  }
-  if (errEl) { errEl.hidden = true; errEl.textContent = ""; }
-  const rawName = (nameInp?.value || "").trim();
-  const defaultName = cleanUrl.replace(/^https?:\/\/(www\.)?erkul\.games\/?/i, "") || "Erkul Build";
-  if (!Array.isArray(ML.erkulBuilds)) ML.erkulBuilds = [];
-  ML.erkulBuilds.unshift({
-    id: "eb-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6),
-    name: (rawName || defaultName).slice(0, 80),
-    url: cleanUrl,
-    note: (noteInp?.value || "").trim().slice(0, 160),
-    addedAt: new Date().toISOString()
-  });
-  saveMyList();
-  updateCounts();
-  renderErkulBuilds();
-  if (urlInp) urlInp.value = "";
-  if (nameInp) nameInp.value = "";
-  if (noteInp) noteInp.value = "";
-});
-
-// Global delegated click & change handler
-document.addEventListener("click", e => {
-  const t = e.target;
-
-  // Erkul Builds copy / remove
-  const ebCopy = t.closest("[data-eb-copy]");
-  if (ebCopy) {
-    const b = (ML.erkulBuilds || []).find(x => x.id === ebCopy.dataset.ebCopy);
-    if (b) {
-      navigator.clipboard?.writeText(b.url).catch(() => {});
-      const prev = ebCopy.textContent;
-      ebCopy.textContent = "Copied!";
-      setTimeout(() => { ebCopy.textContent = prev; }, 1400);
-    }
-    return;
-  }
-  const ebRem = t.closest("[data-eb-rem]");
-  if (ebRem) {
-    const id = ebRem.dataset.ebRem;
-    ML.erkulBuilds = (ML.erkulBuilds || []).filter(x => x.id !== id);
-    saveMyList();
-    updateCounts();
-    renderErkulBuilds();
-    return;
+  function applyHashRoute(hashStr, fromEvent) {
+    const raw = String(hashStr || "").replace(/^#/, "").trim();
+    if (!raw) return false;
+    const parts = raw.split("/").map(p => { try { return decodeURIComponent(p); } catch { return p; } });
+    let view = parts[0].toLowerCase();
+    if (view === "fleet") view = "profile";
+    if (view === "trades") view = "wikelo";
+    if (!VALID_VIEWS.has(view) || view === "shared") return false;
+    const sub = parts.slice(1).join("/");
+    const opts = { skipHash: true };
+    if (view === "ships" && sub) opts.openRow = "ship:" + sub;
+    else if (view === "crafting" && sub) { opts.craftTab = "recipes"; opts.openRow = "craft:" + sub; }
+    else if (view === "wikelo" && sub) opts.openRow = "wikelo:" + sub;
+    else if (view === "loot" && sub && ALL_LOOT_TAB_NAMES.includes(sub)) opts.lootTab = sub;
+    if (fromEvent) opts.fromHash = true;
+    navTo(view, opts);
+    return true;
   }
 
-  // Clear all highlights
-  if (t.closest("[data-clear-hl]")) {
-    ML.highlights = [];
-    ML.bpHighlights = [];
-    saveMyList();
-    renderHighlightBars();
-    if (curMain === "loot") renderLoot();
-    else if (curMain === "mining") renderMining();
-    else if (curMain === "crafting") renderCrafting();
-    else if (curMain === "trades") renderRewards();
-    return;
-  }
-  const unhl = t.closest("[data-unhl]");
-  if (unhl) {
-    ML.highlights = ML.highlights.filter(id => id !== unhl.dataset.unhl);
-    saveMyList();
-    renderHighlightBars();
-    if (curMain === "loot") renderLoot();
-    else if (curMain === "mining") renderMining();
-    else if (curMain === "crafting") renderCrafting();
-    else if (curMain === "trades") renderRewards();
-    return;
-  }
-  const unhlBp = t.closest("[data-unhl-bp]");
-  if (unhlBp) {
-    ML.bpHighlights = ML.bpHighlights.filter(id => id !== unhlBp.dataset.unhlBp);
-    saveMyList();
-    renderHighlightBars();
-    if (curMain === "loot") renderLoot();
-    else if (curMain === "mining") renderMining();
-    else if (curMain === "crafting") renderCrafting();
-    else if (curMain === "trades") renderRewards();
-    return;
-  }
-  const jBp = t.closest("[data-jump-bp]");
-  if (jBp) { e.stopPropagation(); jumpToBlueprint(jBp.dataset.jumpBp); return; }
-  const fCI = t.closest("[data-filter-craft-ing]");
-  if (fCI) { e.stopPropagation(); filterCraftingByIngredient(fCI.dataset.filterCraftIng); return; }
-  const bpHlBtn = t.closest("[data-toggle-bp-hl]");
-  if (bpHlBtn) {
-    e.stopPropagation();
-    const bpId = bpHlBtn.dataset.toggleBpHl;
-    if (ML.bpHighlights.includes(bpId)) ML.bpHighlights = ML.bpHighlights.filter(x => x !== bpId);
-    else ML.bpHighlights.push(bpId);
-    saveMyList();
-    renderHighlightBars();
-    if (curMain === "crafting") renderCrafting();
-    return;
-  }
-  const bpGoalBtn = t.closest("[data-toggle-bp-goal]");
-  if (bpGoalBtn) {
-    e.stopPropagation();
-    const bpId = bpGoalBtn.dataset.toggleBpGoal;
-    if (getBpGoal(bpId)) ML.bpGoals = ML.bpGoals.filter(g => g.id !== bpId);
-    else ML.bpGoals.push({ id: bpId, mult: 1 });
-    saveMyList();
-    updateCounts();
-    renderHighlightBars();
-    if (curMain === "crafting") renderCrafting();
-    else if (curMain === "mylist") renderMyList();
-    return;
-  }
-  const bpMultStep = t.closest("[data-bp-mult-step]");
-  if (bpMultStep) {
-    const [bpId, dStr] = bpMultStep.dataset.bpMultStep.split(":");
-    const g = getBpGoal(bpId);
-    if (g) { setBpMult(bpId, g.mult + Number(dStr)); renderHighlightBars(); renderMyList(); }
-    return;
-  }
-  const bpStep = t.closest("[data-bp-step]");
-  if (bpStep) {
-    const [bpId, idxStr, dStr, maxStr] = bpStep.dataset.bpStep.split(":");
-    const bp = BP_BY_ID.get(bpId);
-    if (bp) { const idx = Number(idxStr); setBpHave(bp, idx, getBpHave(bp, idx) + Number(dStr), Number(maxStr)); renderMyList(); }
-    return;
-  }
-  const cMore = t.closest("[data-craft-more]");
-  if (cMore) {
-    const val = cMore.dataset.craftMore;
-    craftPageLimit = val === "all" ? 100000 : craftPageLimit + Number(val);
-    renderCrafting();
-    return;
-  }
-  // Clear location filter
-  if (t.closest("[data-clear-loc]")) {
-    curLocFilter = "";
-    syncCurrentSnapshot();
-    renderLoot();
-    return;
-  }
-  // Filter loot by location
-  const fLoc = t.closest("[data-filter-loc]");
-  if (fLoc) {
-    gsRelease("loot");
-    const loc = fLoc.dataset.filterLoc;
-    const nextTab = curLootTab === "Loot Spots" ? "Materials" : curLootTab;
-    pushView({ main: "loot", lTab: nextTab, mTab: curMiningTab, locFilter: loc, openItems: [], scrollY: 0 });
-    return;
-  }
-  // Save / remove item in My List
-  const saveBtn = t.closest("[data-save-item]");
-  if (saveBtn) {
-    e.stopPropagation();
-    const key = saveBtn.dataset.saveItem;
-    if (ML.items.includes(key)) ML.items = ML.items.filter(k => k !== key);
-    else ML.items.push(key);
-    saveMyList();
-    updateCounts();
-    if (curMain === "loot") renderLoot();
-    else if (curMain === "mining") renderMining();
-    else if (curMain === "mylist") renderMyList();
-    return;
-  }
-  // Jump to Wikelo trade
-  const jTrade = t.closest("[data-jump-trade]");
-  if (jTrade) {
-    e.stopPropagation();
-    jumpToTrade(jTrade.dataset.jumpTrade);
-    return;
-  }
-  // Jump to Loot/Mining item
-  const jItem = t.closest("[data-jump-item]");
-  if (jItem) {
-    e.stopPropagation();
-    jumpToItem(jItem.dataset.jumpItem);
-    return;
-  }
-  // Jump to Wikelo Beginner Guide Item Guide entry
-  const jGuide = t.closest("[data-jump-guide-item]");
-  if (jGuide) {
-    e.stopPropagation();
-    const info = WDATA.itemGuide?.[jGuide.dataset.jumpGuideItem];
-    if (info) {
-      if ($("itemSearch")) $("itemSearch").value = "";
-      pushView({ main: "guide", lTab: curLootTab, mTab: curMiningTab, locFilter: curLocFilter, openItems: [], scrollY: 0, targetSelector: "#" + info.id });
-    }
-    return;
-  }
-  // Toggle Highlight on trade
-  const hlBtn = t.closest("[data-toggle-hl]");
-  if (hlBtn) {
-    const tid = hlBtn.dataset.toggleHl;
-    if (ML.highlights.includes(tid)) ML.highlights = ML.highlights.filter(x => x !== tid);
-    else ML.highlights.push(tid);
-    saveMyList();
-    renderHighlightBars();
-    renderRewards();
-    return;
-  }
-  // Toggle Goal in My List
-  const goalBtn = t.closest("[data-toggle-goal]");
-  if (goalBtn) {
-    const tid = goalBtn.dataset.toggleGoal;
-    if (ML.goals.includes(tid)) ML.goals = ML.goals.filter(x => x !== tid);
-    else ML.goals.push(tid);
-    saveMyList();
-    updateCounts();
-    if (curMain === "trades") renderRewards();
-    else if (curMain === "mylist") renderMyList();
-    return;
-  }
-  // Toggle Star in Wikelo Trades
-  const wStar = t.closest("[data-wstar]");
-  if (wStar) {
-    const tid = wStar.dataset.wstar;
-    if (WS.stars.includes(tid)) WS.stars = WS.stars.filter(x => x !== tid);
-    else WS.stars.push(tid);
-    saveWikelo();
-    renderStarred();
-    renderRewards();
-    return;
-  }
-  // Stepper -/+ in My List
-  const stepBtn = t.closest("[data-step]");
-  if (stepBtn) {
-    const [tid, idxStr, dStr] = stepBtn.dataset.step.split(":");
-    const tr = W_BY_ID.get(tid);
-    if (tr) {
-      const idx = Number(idxStr);
-      setHave(tr, idx, getHave(tr, idx) + Number(dStr));
-      renderMyList();
-    }
-    return;
-  }
-  // Toggle variant group expander (NEVER pushes history)
-  const varBtn = t.closest("[data-toggle-group]");
-  if (varBtn) {
-    e.stopPropagation();
-    const gid = varBtn.dataset.toggleGroup;
-    if (openVarGroups.has(gid)) openVarGroups.delete(gid);
-    else openVarGroups.add(gid);
-    renderLoot();
-    return;
-  }
-  // Pagination: Show 200 more / Show all
-  const moreBtn = t.closest("[data-show-more]");
-  if (moreBtn) {
-    const val = moreBtn.dataset.showMore;
-    lootPageLimit = val === "all" ? 100000 : lootPageLimit + Number(val);
-    renderLoot();
-    return;
-  }
-  // Click on Crafting blueprint row -> toggle inline drop-down (NEVER pushes history)
-  const bpRow = t.closest("tr.item-row[data-bp-id]");
-  if (bpRow && !t.closest("button,a,input")) {
-    toggleInlineItem(bpRow.dataset.bpId);
-    return;
-  }
-  // Click on Loot or Mining item row -> toggle inline drop-down (NEVER pushes history)
-  const itemRow = t.closest("tr.item-row[data-item-key]");
-  if (itemRow && !t.closest("button,a,input")) {
-    toggleInlineItem(itemRow.dataset.itemKey);
-    return;
-  }
-});
-
-document.addEventListener("change", e => {
-  const t = e.target;
-  if (t.dataset.wchk) {
-    const [tid, idxStr] = t.dataset.wchk.split(":");
-    const tr = W_BY_ID.get(tid);
-    if (tr) {
-      setHave(tr, Number(idxStr), t.checked ? tr.items[Number(idxStr)].qty : 0);
-      renderStarred();
-      renderRewards();
-    }
-  } else if (t.dataset.gchk) {
-    const [tid, idxStr] = t.dataset.gchk.split(":");
-    const tr = W_BY_ID.get(tid);
-    if (tr) {
-      setGoalCheck(tr, Number(idxStr), t.checked);
-      renderMyList();
-    }
-  } else if (t.dataset.num) {
-    const [tid, idxStr] = t.dataset.num.split(":");
-    const tr = W_BY_ID.get(tid);
-    if (tr) { setHave(tr, Number(idxStr), t.value); setTimeout(renderMyList, 0); }
-  } else if (t.dataset.bpMult) {
-    setBpMult(t.dataset.bpMult, t.value);
-    renderHighlightBars();
-    setTimeout(renderMyList, 0);
-  } else if (t.dataset.bpNum) {
-    const [bpId, idxStr, maxStr] = t.dataset.bpNum.split(":");
-    const bp = BP_BY_ID.get(bpId);
-    if (bp) { setBpHave(bp, Number(idxStr), t.value, Number(maxStr)); setTimeout(renderMyList, 0); }
-  } else if (t.dataset.bpChk) {
-    const [bpId, idxStr, maxStr] = t.dataset.bpChk.split(":");
-    const bp = BP_BY_ID.get(bpId);
-    if (bp) { setBpCheck(bp, Number(idxStr), t.checked, Number(maxStr)); renderMyList(); }
-  }
-});
-
-// Browser/phone back & forward button sync
-window.addEventListener("popstate", e => {
-  if (e.state && typeof e.state.idx === "number" && navStack[e.state.idx]) {
-    if (gsReady && navStack[navIdx]?.gsTrack) {
-      navStack[navIdx].filters = gsCapture();
-      navStack[navIdx].openItems = [...openDropKeys];
-      navStack[navIdx].sf = { ...SF };
-      navStack[navIdx].scrollY = window.scrollY || 0;
-    }
-    navIdx = e.state.idx;
-    applyView(navStack[navIdx], true);
-  }
-});
-
-(function populateVerdictCounts() {
-  const counts = {};
-  for (const entry of ALL_ITEMS) {
-    if (entry.source !== "loot") continue;
-    const r = entry.r;
-    if (r.vc) counts[r.vc] = (counts[r.vc] || 0) + 1;
-    if (r.vc2) counts[r.vc2] = (counts[r.vc2] || 0) + 1;
-  }
-  document.querySelectorAll("#loot-verdict-bar [data-vf]").forEach(chip => {
-    const k = chip.dataset.vf;
-    const badge = chip.querySelector(".vbadge");
-    if (badge && counts[k] != null) {
-      const base = badge.textContent.replace(/\s*\([\d,]+\)$/, "");
-      badge.textContent = base + " (" + counts[k].toLocaleString() + ")";
-    }
-  });
-})();
-
-// ==================== CRAFTING PLANNER & TRADE EVENT WIRING ====================
-const draftTsEl = $("draft-banner-ts");
-if (draftTsEl && PDATA.fetchedAt) draftTsEl.textContent = "UEX snapshot: " + fmtSnapshotTimestamp(PDATA.fetchedAt);
-$("crafting-tabs")?.addEventListener("click", e => {
-  const btn = e.target.closest("[data-ctab]");
-  if (!btn) return;
-  const next = btn.dataset.ctab;
-  if (next === curCraftingTab) return;
-  pushView({ main: "crafting", lTab: curLootTab, mTab: curMiningTab, cTab: next, tTab: curTradeTab, locFilter: curLocFilter, openItems: [], scrollY: 0 });
-});
-$("btn-open-planner")?.addEventListener("click", () => {
-  PF.custom = null;
-  pushView({ main: "crafting", lTab: curLootTab, mTab: curMiningTab, cTab: "planner", tTab: curTradeTab, locFilter: curLocFilter, openItems: [], scrollY: 0 });
-});
-let plSearchTimer = null;
-$("planner-add-q")?.addEventListener("input", e => {
-  const q = e.target.value.trim().toLowerCase();
-  clearTimeout(plSearchTimer);
-  plSearchTimer = setTimeout(() => {
-    const box = $("planner-picker-results");
-    if (!box) return;
-    if (!q) { box.hidden = true; box.innerHTML = ""; return; }
-    const hits = (CDATA.recipes || []).filter(bp => bp._hay.includes(q)).slice(0, 20);
-    if (!hits.length) { box.hidden = false; box.innerHTML = '<div class="picker-item muted">No matching blueprints.</div>'; return; }
-    box.hidden = false;
-    box.innerHTML = hits.map(bp => '<div class="picker-item"><span><b class="r-' + esc(bp.r) + '">' + esc(bp.n) + '</b> <span class="muted">' + esc(bp.cat) + '</span></span><button type="button" class="btn primary" data-pl-add="' + esc(bp.id) + '" style="padding:2px 8px;font-size:11.5px">+ Add</button></div>').join("");
-  }, 60);
-});
-$("planner-sync-ml")?.addEventListener("click", () => { PF.custom = null; renderCraftingPlanner(); });
-$("planner-clear")?.addEventListener("click", () => { PF.custom = []; renderCraftingPlanner(); });
-$("planner-min-stops")?.addEventListener("change", e => { PF.minStops = e.target.checked; renderCraftingPlanner(); });
-$("planner-filter-bar")?.addEventListener("click", e => {
-  const chip = e.target.closest("[data-pf-sys]");
-  if (!chip) return;
-  PF.sys = chip.dataset.pfSys;
-  document.querySelectorAll("#planner-filter-bar [data-pf-sys]").forEach(c => c.classList.toggle("active", c === chip));
-  renderCraftingPlanner();
-});
-$("trade-tabs")?.addEventListener("click", e => {
-  const btn = e.target.closest("[data-ttab]");
-  if (!btn) return;
-  const next = btn.dataset.ttab;
-  if (next === curTradeTab) return;
-  pushView({ main: "trade", lTab: curLootTab, mTab: curMiningTab, cTab: curCraftingTab, tTab: next, locFilter: curLocFilter, openItems: [], scrollY: 0 });
-});
-let tradeSearchTimer = null;
-$("tq")?.addEventListener("input", e => {
-  const val = e.target.value.trim();
-  clearTimeout(tradeSearchTimer);
-  tradeSearchTimer = setTimeout(() => { TF.q = val; renderTradeCommodities(); }, 60);
-});
-$("trade-filter-bar")?.addEventListener("click", e => {
-  const chip = e.target.closest("[data-tf-sys]");
-  if (!chip) return;
-  TF.sys = chip.dataset.tfSys;
-  document.querySelectorAll("#trade-filter-bar [data-tf-sys]").forEach(c => c.classList.toggle("active", c === chip));
-  renderTradeCommodities();
-});
-$("t-legal-filter")?.addEventListener("change", e => { TF.legal = e.target.value; renderTradeCommodities(); });
-$("t-sort")?.addEventListener("change", e => { TF.sort = e.target.value; renderTradeCommodities(); });
-$("rf-scu")?.addEventListener("input", e => {
-  RF.scu = Math.max(1, Number(e.target.value) || 1);
-  document.querySelectorAll("[data-rf-preset]").forEach(b => b.classList.toggle("active", Number(b.dataset.rfPreset) === RF.scu));
-  renderTradeRoutes();
-});
-$("rf-budget")?.addEventListener("input", e => { RF.budget = e.target.value.trim(); renderTradeRoutes(); });
-$("rf-cross")?.addEventListener("change", e => { RF.cross = e.target.checked; renderTradeRoutes(); });
-$("rf-legal")?.addEventListener("change", e => { RF.legal = e.target.value; renderTradeRoutes(); });
-document.addEventListener("click", e => {
-  const t = e.target;
-  const uexExp = t.closest("[data-uex-expand]");
-  if (uexExp) {
-    e.stopPropagation();
-    const k = uexExp.dataset.uexExpand;
-    if (expandedUexKeys.has(k)) expandedUexKeys.delete(k); else expandedUexKeys.add(k);
-    if (curMain === "loot") renderLoot();
-    else if (curMain === "mining") renderMining();
-    else if (curMain === "crafting") renderCrafting();
-    else if (curMain === "trade") renderTrade();
-    return;
-  }
-  const plAdd = t.closest("[data-pl-add]");
-  if (plAdd) {
-    ensureCustomPlanner();
-    const bpId = plAdd.dataset.plAdd;
-    const mult = Math.max(1, Number($("planner-add-mult")?.value) || 1);
-    const existing = PF.custom.find(x => x.id === bpId);
-    if (existing) existing.mult += mult; else PF.custom.push({ id: bpId, mult });
-    if ($("planner-add-q")) $("planner-add-q").value = "";
-    if ($("planner-picker-results")) { $("planner-picker-results").hidden = true; $("planner-picker-results").innerHTML = ""; }
-    renderCraftingPlanner();
-    return;
-  }
-  const plMult = t.closest("[data-pl-mult]");
-  if (plMult) {
-    ensureCustomPlanner();
-    const [idxStr, dStr] = plMult.dataset.plMult.split(":");
-    const idx = Number(idxStr);
-    if (PF.custom[idx]) { PF.custom[idx].mult = Math.max(1, (Number(PF.custom[idx].mult) || 1) + Number(dStr)); renderCraftingPlanner(); }
-    return;
-  }
-  const plRem = t.closest("[data-pl-rem]");
-  if (plRem) { ensureCustomPlanner(); PF.custom.splice(Number(plRem.dataset.plRem), 1); renderCraftingPlanner(); return; }
-  const rfPre = t.closest("[data-rf-preset]");
-  if (rfPre) {
-    RF.scu = Number(rfPre.dataset.rfPreset);
-    if ($("rf-scu")) $("rf-scu").value = String(RF.scu);
-    document.querySelectorAll("[data-rf-preset]").forEach(b => b.classList.toggle("active", b === rfPre));
-    renderTradeRoutes();
-    return;
-  }
-  const rfSys = t.closest("[data-rf-sys]");
-  if (rfSys) {
-    RF.sys = rfSys.dataset.rfSys;
-    document.querySelectorAll("[data-rf-sys]").forEach(c => c.classList.toggle("active", c === rfSys));
-    renderTradeRoutes();
-    return;
-  }
-  const tcRow = t.closest("tr[data-tcomm-key]");
-  if (tcRow && !t.closest("button, a, input")) {
-    const k = tcRow.dataset.tcommKey;
-    if (openDropKeys.has(k)) openDropKeys.delete(k); else openDropKeys.add(k);
-    renderTradeCommodities();
-    return;
-  }
-  const trRow = t.closest("tr[data-troute-key]");
-  if (trRow && !t.closest("button, a, input")) {
-    const k = trRow.dataset.trouteKey;
-    if (openDropKeys.has(k)) openDropKeys.delete(k); else openDropKeys.add(k);
-    renderTradeRoutes();
-    return;
-  }
-});
-document.addEventListener("change", e => {
-  const t = e.target;
-  if (t.dataset.plMultInp !== undefined) {
-    ensureCustomPlanner();
-    const idx = Number(t.dataset.plMultInp);
-    if (PF.custom[idx]) { PF.custom[idx].mult = Math.max(1, Number(t.value) || 1); renderCraftingPlanner(); }
-  }
-});
-
-window.addEventListener("pageshow", e => {
-  if (e.persisted && curMain === "loot") {
-    renderShipFilters(curLootTab === "Ship Components" ? getHighlightNeeds() : null);
-  }
-});
-
-
-// ==================== GLOBAL SEARCH ====================
-const gsNorm = s => String(s == null ? "" : s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, "");
-const GS_SCOPE = { loot: null, spots: null, mining: null, gear: null, crafting: null, trades: null, trade: null };
-function gsCraftPrice(r) {
-  const p = PDATA.items?.[normName(r.n)];
-  return p && p.src === "item" ? p : null;
-}
-function gsBest(rows) {
-  return rows && rows.length ? rows.reduce((a, b) => Number(b[1]) > Number(a[1]) ? b : a) : null;
-}
-function renderLootSellCell(r) {
-  if (!r.craftOnly) return esc(r.sell || "—");
-  const best = gsBest(gsCraftPrice(r)?.s);
-  if (!best) return "—";
-  return esc(getTerminalInfo(best[0])[0] + " · " + Number(best[1]).toLocaleString() + " aUEC");
-}
-function renderLootValueCell(r, cross) {
-  if (!r.craftOnly) return esc(cross ? (r.val || "unverified") : r.val);
-  const buys = gsCraftPrice(r)?.b || [];
-  if (buys.length) {
-    const low = buys.reduce((a, b) => Number(b[1]) < Number(a[1]) ? b : a);
-    return esc("Shop " + Number(low[1]).toLocaleString() + " aUEC");
-  }
-  return "—";
-}
-function renderCraftOnlyDetail(r) {
-  return (r.craftBps || [r.craftBp]).map(id => BP_BY_ID.get(id)).filter(Boolean).map((bp, i, all) => {
-    const ings = (bp.ings || []).map(ing => {
-      const linked = resolveItemByCraftingName(ing.n);
-      const name = linked ? '<button type="button" class="item-link-btn" data-jump-item="' + esc(linked.key) + '">' + esc(ing.n) + '</button>' : esc(ing.n);
-      return '<b>' + esc(fmtQty(ing.q)) + (ing.u === "SCU" ? " SCU" : "×") + '</b> ' + name + (ing.mq ? ' <span class="q-pill">Q' + esc(ing.mq) + '+</span>' : "");
-    }).join(" + ");
-    let source = "";
-    if (bp.def) source = 'Available by default in Alpha 5.0 LIVE.';
-    if (bp.m?.length) source += (source ? " " : "") + bp.m.map(m => m.u ? '<a href="' + esc(m.u) + '" target="_blank" rel="noopener">' + esc(m.t) + '</a>' : esc(m.t)).join(", ");
-    if (bp.comm) source += (source ? "<br>" : "") + '<span class="src-tag src-community">Community-sourced</span> ' + esc(bp.comm);
-    if (!source) source = '<span class="src-tag src-unverified">Source: unverified</span> No unlocking mission or verified community source in 5.0 data.';
-    const variant = all.length > 1 ? ' <span class="muted">(recipe ' + (i + 1) + ' of ' + all.length + ')</span>' : "";
-    return '<div class="craft-only-detail"><div><b>Crafted from:</b> <button type="button" class="item-link-btn" data-jump-bp="' + esc(bp.id) + '">' + esc(bp.n) + ' recipe →</button>' + variant + ' <span class="muted">· ' + esc(bp.tl || "") + '</span></div><div style="margin-top:4px">' + (ings || "—") + '</div><div style="margin-top:4px"><b>Blueprint source:</b> ' + source + '</div></div>';
-  }).join("");
-}
-
-const GS_GROUPS = [
-  { id: "loot:Ship Components", label: "Loot · Ship Components", tab: "Ship Components", kind: "loot", main: "loot" },
-  ...LOOT_TABS.filter(t => t !== "Ship Components" && LDATA.tabs[t]).map(t => ({ id: "loot:" + t, label: "Loot · " + t, tab: t, kind: "loot", main: "loot" })),
-  { id: "mining", label: "Mining · Ores & Gems", tab: "Mining", kind: "mining", main: "mining" },
-  { id: "gear", label: "Mining · Gear", tab: "Mining Gear", kind: "gear", main: "mining" },
-  { id: "crafting", label: "Crafting · Blueprints", tab: "Crafting", kind: "crafting", main: "crafting" },
-  { id: "trades", label: "Wikelo Trades", tab: "Wikelo Trades", kind: "trades", main: "trades" },
-  { id: "trade", label: "Trade · Commodities", tab: "Trade", kind: "trade", main: "trade" },
-  { id: "spots", label: "Loot · Loot Spots", tab: "Loot Spots", kind: "spots", main: "loot" }
-];
-const GS_GROUP_BY_ID = new Map(GS_GROUPS.map(g => [g.id, g]));
-const GS_INDEX = [];
-function gsAdd(group, key, name, rarity, meta, extra) {
-  GS_INDEX.push({ i: GS_INDEX.length, group, key: String(key), name: String(name || ""), rarity: rarity || "", meta: meta || "", nameKey: gsNorm(name), extraKey: gsNorm((extra || []).filter(v => v != null).join(" | ")) });
-}
-{
-  const group = g => GS_GROUP_BY_ID.get(g);
-  // Build one immutable search index from the loaded site data.
-  for (const e of ALL_ITEMS) {
-    const r = e.r;
-    if (e.source === "mining") gsAdd("mining", e.key, r.n, r.r, r.method || "", [r.method]);
-    else gsAdd("loot:" + e.tab, e.key, r.n, r.r,
-      [r.craftOnly ? "Craft only" : "", e.tab === "Ship Components" ? r.cat : (r.lvl || r.dmg || ""), r.sz].filter(Boolean).join(" · "),
-      [r.cat, r.kind, r.lvl, r.slot, r.dmg, r.grade, r.craftOnly ? "Craft only" : "", e._shipType]);
-  }
-  for (const sec of ["lasers", "modules", "gadgets"]) {
-    (MDATA[sec] || []).forEach((g, idx) => {
-      const linked = BY_NAME.get(String(g.name).toLowerCase());
-      gsAdd("gear", sec + "-" + idx, g.name, linked?.r.r || BP_BY_NAME.get(String(g.name).toLowerCase())?.r || "",
-        [sec === "lasers" ? "Laser" : sec === "modules" ? "Module" : "Gadget", g.size].filter(Boolean).join(" · "), [g.mfr, g.kind, g.size]);
-    });
-  }
-  for (const bp of CDATA.recipes || []) {
-    gsAdd("crafting", bp.id, bp.n, bp.r, [bp.sub || bp.cat, bp.sz].filter(Boolean).join(" · "),
-      [bp.cat, bp.sub, ...(bp.ings || []).map(i => i.n)]);
-  }
-  for (const tr of WDATA.trades || []) {
-    const linked = BY_NAME.get(String(tr.name || "").toLowerCase());
-    const bp = BP_BY_NAME.get(String(tr.name || "").toLowerCase());
-    const rarity = linked?.r.r || bp?.r || (tr.category === "Ships" || tr.category === "Ground vehicles" ? "legendary" : "");
-    gsAdd("trades", tr.id, tr.name, rarity, [tr.category, tr.disabledInLive ? "Disabled" : ""].filter(Boolean).join(" · "),
-      [tr.contract, tr.category, ...(tr.items || []).map(i => i.item)]);
-  }
-  for (const c of TDATA.commodities || []) {
-    const linked = resolveItemByCraftingName(c.n);
-    gsAdd("trade", "tcomm:" + c.id, c.n, linked?.r.r || "", c.kind || "", [c.code, c.kind]);
-  }
-  Object.entries(LDATA.spots || {}).forEach(([name, info], idx) => gsAdd("spots", String(idx), name, "", (info.sys || []).join(", "), [info.also]));
-  void group;
-}
-
-function gsQuery(query) {
-  const q = gsNorm(query);
-  if (!q) return [];
-  const tokens = String(query).trim().split(/\s+/).map(gsNorm).filter(Boolean);
-  const buckets = new Map();
-  for (const e of GS_INDEX) {
-    let score = -1;
-    if (e.nameKey === q) score = 0;
-    else if (e.nameKey.startsWith(q)) score = 1;
-    else if (e.nameKey.includes(q)) score = 2;
-    else if (e.extraKey.includes(q)) score = 4;
-    else if (tokens.length > 1 && tokens.every(t => e.nameKey.includes(t) || e.extraKey.includes(t))) score = 5;
-    if (score < 0) continue;
-    if (!buckets.has(e.group)) buckets.set(e.group, []);
-    buckets.get(e.group).push({ e, score });
-  }
-  const out = [];
-  GS_GROUPS.forEach((g, order) => {
-    const hits = buckets.get(g.id);
-    if (!hits) return;
-    hits.sort((a, b) => a.score - b.score || a.e.name.length - b.e.name.length || a.e.i - b.e.i);
-    out.push({ group: g, hits: hits.map(h => h.e), best: hits[0].score, order });
-  });
-  // Show exact-name groups first, while keeping nearby item and recipe groups together.
-  out.sort((a, b) => Math.min(a.best, 3) - Math.min(b.best, 3) || a.order - b.order);
-  return out;
-}
-
-function gsCloneFilters(obj) {
-  const out = {};
-  for (const [k, v] of Object.entries(obj)) out[k] = v instanceof Set ? new Set(v) : v;
-  return out;
-}
-const GS_CONTROL_IDS = ["q", "mq", "gq", "cq", "tq", "wq", "c-sub-filter", "c-size-filter", "c-grade-filter", "c-class-filter", "c-src-filter", "catFilter", "effortFilter", "statusFilter", "t-legal-filter", "t-sort"];
-const GS_CHIP_SELECTOR = "#loot-filter-bar .chip, #loot-verdict-bar .chip, #mining-filter-bar .chip, #gear-filter-bar .chip, #crafting-filter-bar .chip, #trade-filter-bar .chip, #hide-trash-btn";
-function gsCapture() {
-  return {
-    LF: gsCloneFilters(LF), MF: gsCloneFilters(MF), GF: { ...GF }, CF: { ...CF }, TF: { ...TF },
-    scopes: { ...GS_SCOPE },
-    controls: Object.fromEntries(GS_CONTROL_IDS.filter(id => $(id)).map(id => [id, $(id).value])),
-    disabled: Boolean($("showDisabledChk")?.checked),
-    chips: [...document.querySelectorAll(GS_CHIP_SELECTOR)].map(el => [el.classList.contains("active"), el.getAttribute("aria-pressed")]),
-    lootPageLimit, craftPageLimit
-  };
-}
-function gsRestore(s) {
-  if (!s) return;
-  gsClearTimers();
-  Object.assign(LF, gsCloneFilters(s.LF));
-  Object.assign(MF, gsCloneFilters(s.MF));
-  Object.assign(GF, s.GF);
-  Object.assign(CF, s.CF);
-  Object.assign(TF, s.TF);
-  Object.assign(GS_SCOPE, { loot: null, spots: null, mining: null, gear: null, crafting: null, trades: null, trade: null }, s.scopes);
-  for (const [id, value] of Object.entries(s.controls)) if ($(id)) $(id).value = value;
-  if ($("showDisabledChk")) $("showDisabledChk").checked = s.disabled;
-  [...document.querySelectorAll(GS_CHIP_SELECTOR)].forEach((el, i) => {
-    const c = s.chips[i];
-    if (!c) return;
-    el.classList.toggle("active", c[0]);
-    if (c[1] !== null) el.setAttribute("aria-pressed", c[1]);
-  });
-  lootPageLimit = s.lootPageLimit;
-  craftPageLimit = s.craftPageLimit;
-}
-function gsClearTimers() {
-  clearTimeout(lootSearchTimer);
-  clearTimeout(craftSearchTimer);
-  clearTimeout(tradeSearchTimer);
-}
-function gsSet(id, value) { if ($(id)) $(id).value = value; }
-function gsClearChips(selector) {
-  document.querySelectorAll(selector).forEach(c => c.classList.remove("active"));
-}
-function gsAttr(s) { return String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"'); }
-
-function gsNavigate(group, entries, query, single) {
-  gsClearTimers();
-  syncCurrentSnapshot();
-  const previousFilters = gsCapture();
-  const text = single ? GS_INDEX.find(e => e.group === group.id && e.key === entries[0])?.name || query : query;
-  const scope = { keys: new Set(entries), tab: group.kind === "loot" ? group.tab : "", single: Boolean(single) };
-  const first = single ? GS_INDEX.find(e => e.group === group.id && e.key === entries[0]) : null;
-  const next = {
-    main: group.main, lTab: curLootTab, mTab: curMiningTab, cTab: curCraftingTab, tTab: curTradeTab,
-    locFilter: "", openItems: [], scrollY: 0, sf: { ...SF }
-  };
-  if (group.kind === "loot" || group.kind === "spots") {
-    LF.q = text.toLowerCase(); LF.sys.clear(); LF.only = false; LF.w = false; LF.hl = false; LF.rar.clear(); LF.ver.clear(); LF.hideTrash = false;
-    gsSet("q", text);
-    gsClearChips("#loot-filter-bar .chip, #loot-verdict-bar .chip, #hide-trash-btn");
-    $("hide-trash-btn")?.setAttribute("aria-pressed", "false");
-    lootPageLimit = Math.max(150, entries.length);
-    if (group.kind === "loot") {
-      GS_SCOPE.loot = scope;
-      next.lTab = group.tab;
-    } else {
-      GS_SCOPE.loot = null;
-      GS_SCOPE.spots = scope;
-      next.lTab = "Loot Spots";
-      const name = Object.keys(LDATA.spots)[Number(entries[0])] || "";
-      if (single) next.targetSelector = '#loot-view [data-spot-index="' + gsAttr(entries[0]) + '"]';
-      void name;
-    }
-    if (group.kind === "loot" || group.kind === "spots") {
-      if (group.kind === "loot") GS_SCOPE.spots = null;
-      next.sf = { type: "all", sz: "", gr: "", cls: "" };
-    }
-    if (single && group.kind === "loot") {
-      next.openItems = [entries[0]];
-      next.targetSelector = '#loot-view tr[data-item-key="' + gsAttr(entries[0]) + '"]';
-    }
-  } else if (group.kind === "mining") {
-    MF.q = text.toLowerCase(); MF.method.clear(); MF.sys.clear(); MF.only = false; MF.w = false; MF.hl = false; MF.rar.clear();
-    gsSet("mq", text);
-    gsClearChips("#mining-filter-bar .chip");
-    GS_SCOPE.mining = scope;
-    next.mTab = "ores";
-    if (single) {
-      next.openItems = [entries[0]];
-      next.targetSelector = '#mining-ores-view tr[data-item-key="' + gsAttr(entries[0]) + '"]';
-    }
-  } else if (group.kind === "gear") {
-    GF.q = text.toLowerCase(); GF.sec = "all";
-    gsSet("gq", text);
-    document.querySelectorAll("#gear-filter-bar .chip").forEach(c => c.classList.toggle("active", c.dataset.v === "all"));
-    GS_SCOPE.gear = scope;
-    next.mTab = "gear";
-    if (single) {
-      next.openItems = ["gear:" + entries[0]];
-      next.targetSelector = '#mining-gear-view tr[data-gs-gear="' + gsAttr(entries[0]) + '"]';
-    }
-  } else if (group.kind === "crafting") {
-    Object.assign(CF, { q: text.toLowerCase(), cat: "all", sub: "", sz: "", gr: "", cls: "", src: "" });
-    gsSet("cq", text);
-    ["c-sub-filter", "c-size-filter", "c-grade-filter", "c-class-filter", "c-src-filter"].forEach(id => gsSet(id, ""));
-    document.querySelectorAll("#crafting-filter-bar .chip").forEach(c => c.classList.toggle("active", c.dataset.v === "all"));
-    GS_SCOPE.crafting = scope;
-    craftPageLimit = Math.max(150, entries.length);
-    next.cTab = "blueprints";
-    if (single) {
-      next.openItems = [entries[0]];
-      next.targetSelector = '#crafting-view tr[data-bp-id="' + gsAttr(entries[0]) + '"]';
-    }
-  } else if (group.kind === "trades") {
-    gsSet("wq", text); gsSet("catFilter", ""); gsSet("effortFilter", "");
-    const disabled = (WDATA.trades || []).some(t => scope.keys.has(String(t.id)) && t.disabledInLive);
-    gsSet("statusFilter", disabled ? "all" : "active");
-    if ($("showDisabledChk")) $("showDisabledChk").checked = disabled;
-    GS_SCOPE.trades = scope;
-    if (single) next.targetSelector = '#rewardsRoot [data-trade-id="' + gsAttr(entries[0]) + '"]';
-  } else if (group.kind === "trade") {
-    TF.q = text; TF.sys = "all"; TF.legal = "all";
-    gsSet("tq", text); gsSet("t-legal-filter", "all");
-    document.querySelectorAll("#trade-filter-bar [data-tf-sys]").forEach(c => c.classList.toggle("active", c.dataset.tfSys === "all"));
-    GS_SCOPE.trade = scope;
-    next.tTab = "commodities";
-    if (single) {
-      next.openItems = [entries[0]];
-      next.targetSelector = '#trade-comm-view tr[data-tcomm-key="' + gsAttr(entries[0]) + '"]';
-    }
-  }
-  void first;
-  if (navStack[navIdx]) navStack[navIdx].gsTrack = true;
-  next.gsTrack = true;
-  next.previousFilters = previousFilters;
-  pushView(next);
-  navStack[navIdx].filters = gsCapture();
-}
-
-function gsGearDetail(sec, idx, cols) {
-  const g = MDATA[sec][idx];
-  const key = "gear:" + sec + "-" + idx;
-  if (!openDropKeys.has(key)) return "";
-  const low = String(g.name).toLowerCase();
-  const item = BY_NAME.get(low);
-  const bp = BP_BY_NAME.get(low);
-  const parts = [];
-  if (g.mfr) parts.push("<b>Manufacturer:</b> " + esc(g.mfr));
-  if (g.size) parts.push("<b>Size:</b> " + esc(g.size));
-  if (g.shops) parts.push("<b>Source / Shops:</b> " + esc(g.shops));
-  const links = [];
-  if (item) links.push('<button type="button" class="btn" data-jump-item="' + esc(item.key) + '">Open item →</button>');
-  if (bp) links.push('<button type="button" class="btn" data-jump-bp="' + esc(bp.id) + '">Open crafting recipe →</button>');
-  return '<tr class="detail-row" data-detail-for="' + esc(key) + '"><td colspan="' + cols + '"><div class="detail-box"><div class="detail-body">' + parts.join(" · ") + (links.length ? '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">' + links.join("") + '</div>' : "") + '</div></div></td></tr>';
-}
-
-// Clear a global-search filter as soon as the user edits that tab's own search or filters.
-function gsReleaseEvent(e) {
-  const t = e.target;
-  if (!t || !t.closest || t.closest("#global-search")) return;
-  const map = [
-    ["loot", "#q, #loot-filter-bar, #loot-verdict-bar, #loot-tabs [data-ltab], #loot-tab-select"],
-    ["mining", "#mq, #mining-filter-bar"],
-    ["gear", "#gq, #gear-filter-bar"],
-    ["crafting", "#cq, #crafting-filter-bar, #crafting-sub-bar, #c-reset-filters"],
-    ["trades", "#wq"],
-    ["trade", "#tq"]
-  ];
-  for (const [k, sel] of map) {
-    const hit = t.closest(sel);
-    if (!hit) continue;
-    if (e.type === "click" && hit.matches("input, select")) continue;
-    if (e.type === "click" && hit.matches("[data-ltab]") && hit.dataset.ltab === curLootTab) continue;
-    if (GS_SCOPE[k]) GS_SCOPE[k] = null;
-  }
-  if (e.type === "input" && t.id === "q" && GS_SCOPE.spots) GS_SCOPE.spots = null;
-}
-document.addEventListener("input", gsReleaseEvent, true);
-document.addEventListener("change", gsReleaseEvent, true);
-document.addEventListener("click", gsReleaseEvent, true);
-
-(() => {
-  const nav = document.querySelector(".navbar");
-  if (!nav) return;
-  let root = $("global-search");
-  if (!root) {
-    root = document.createElement("div");
-    root.id = "global-search";
-    root.className = "gs";
-    nav.appendChild(root);
-  }
-  root.innerHTML = '<button type="button" class="navbtn gs-toggle" id="gs-toggle" aria-label="Search all tabs" aria-expanded="false" aria-controls="gs-panel"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg></button>' +
-    '<div class="gs-field"><input id="gs-input" type="search" placeholder="Search all tabs…" aria-label="Search all tabs" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="gs-panel" aria-keyshortcuts="Control+K /"><kbd class="gs-kbd" aria-hidden="true">/</kbd></div>' +
-    '<button type="button" class="navbtn gs-close" id="gs-close" aria-label="Close search">✕</button>' +
-    '<div class="gs-panel" id="gs-panel" role="listbox" aria-label="Search results" hidden></div>';
-  const input = $("gs-input"), panel = $("gs-panel"), toggle = $("gs-toggle"), closeBtn = $("gs-close");
-  let results = [], active = -1;
-  const mobile = window.matchMedia("(max-width: 700px)");
-
-  function position() {
-    if (panel.hidden) return;
-    const nr = nav.getBoundingClientRect();
-    const rr = root.getBoundingClientRect();
-    const vw = document.documentElement.clientWidth;
-    if (mobile.matches) {
-      panel.style.left = "8px";
-      panel.style.width = (vw - 16) + "px";
-      panel.style.top = Math.max(8, nr.bottom + 4) + "px";
-    } else {
-      const width = Math.min(460, vw - 16);
-      panel.style.width = width + "px";
-      panel.style.left = Math.max(8, Math.min(rr.right - width, vw - width - 8)) + "px";
-      panel.style.top = (rr.bottom + 6) + "px";
-    }
-    const top = parseFloat(panel.style.top) || 0;
-    panel.style.maxHeight = Math.max(120, window.innerHeight - top - 12) + "px";
-  }
-  function setActive(i) {
-    const buttons = [...panel.querySelectorAll("[data-gs-action]")];
-    active = buttons.length ? i : -1;
-    buttons.forEach((b, n) => {
-      b.classList.toggle("gs-active", n === active);
-      b.setAttribute("aria-selected", String(n === active));
-    });
-    if (active >= 0 && buttons[active]) {
-      input.setAttribute("aria-activedescendant", buttons[active].id);
-      buttons[active].scrollIntoView({ block: "nearest" });
-    } else input.removeAttribute("aria-activedescendant");
-  }
-  function close(collapse = true) {
-    panel.hidden = true;
-    input.setAttribute("aria-expanded", "false");
-    input.removeAttribute("aria-activedescendant");
-    active = -1;
-    if (collapse) {
-      root.classList.remove("gs-expanded");
-      toggle.setAttribute("aria-expanded", "false");
-    }
-  }
-  function draw() {
-    root.classList.toggle("gs-has-text", Boolean(input.value));
-    const q = input.value.trim();
-    if (!gsNorm(q)) {
-      results = [];
-      panel.innerHTML = "";
-      close(false);
+  function navTo(view, opts) {
+    ac.menu = false;
+    state.mobDrawerOpen = false;
+    if (view === "fleet") {
+      navTo("profile", opts);
+      requestAnimationFrame(() => { const e = document.getElementById("profile-fleet"); if (e) e.scrollIntoView({ block: "start", behavior: "instant" }); });
       return;
     }
-    results = gsQuery(q);
-    let html = "";
-    let n = 0;
-    for (let gi = 0; gi < results.length; gi++) {
-      const res = results[gi], g = res.group;
-      html += '<div class="gs-group" data-gs-group="' + esc(g.id) + '" role="group" aria-label="' + esc(g.label) + '"><div class="gs-group-label">' + esc(g.label) + ' <span class="muted">(' + res.hits.length.toLocaleString() + ')</span></div>';
-      for (const e of res.hits.slice(0, 8)) {
-        html += '<button type="button" tabindex="-1" class="gs-result" role="option" aria-selected="false" id="gs-option-' + (n++) + '" data-gs-action="item" data-gs-item="' + e.i + '"><span class="' + (e.rarity ? "r-" + esc(e.rarity) : "") + '"><b>' + esc(e.name) + '</b></span><span class="gs-meta">' + esc(e.meta) + '</span></button>';
-      }
-      html += '<button type="button" tabindex="-1" class="gs-all" role="option" aria-selected="false" id="gs-option-' + (n++) + '" data-gs-action="all" data-gs-all="' + gi + '">Show all in ' + esc(g.tab) + ' (' + res.hits.length.toLocaleString() + ') →</button></div>';
+    if (state.view !== view || (opts && opts.pushHistory)) {
+      state.history.push({ view: state.view, lootTab: state.lootTab, miningTab: state.miningTab, craftTab: state.craftTab, tradeTab: state.tradeTab, shipRole: state.shipRole });
+      if (state.history.length > 40) state.history.shift();
     }
-    panel.innerHTML = html || '<div class="gs-empty">No results across the site for “' + esc(q) + '”.</div>';
-    panel.hidden = false;
-    input.setAttribute("aria-expanded", "true");
-    active = -1;
-    input.removeAttribute("aria-activedescendant");
-    position();
+    state.view = view;
+    if (opts) {
+      if (opts.lootTab) { state.lootTab = opts.lootTab; state.lootPage = 1; }
+      if (opts.miningTab) state.miningTab = opts.miningTab;
+      if (opts.craftTab) state.craftTab = opts.craftTab;
+      if (opts.tradeTab) state.tradeTab = opts.tradeTab;
+      if (opts.shipRole) state.shipRole = opts.shipRole;
+      if (opts.craftCat) state.craftCat = opts.craftCat;
+      if (opts.filter != null) {
+        if (view === "loot") { state.lootQuery = opts.filter; state.lootPage = 1; }
+        if (view === "ships") { state.shipQuery = opts.filter; }
+        if (view === "crafting") { state.craftQuery = opts.filter; state.craftPage = 1; }
+        if (view === "wikelo") state.wikeloQuery = opts.filter;
+        if (view === "mining") state.miningQuery = opts.filter;
+        if (view === "trade") state.tradeQuery = opts.filter;
+      }
+      if (opts.openRow) state.openRows.add(opts.openRow);
+    }
+    state.gSearchOpen = false; state.mobDrawerOpen = false;
+    if (!opts || !opts.skipHash) updateLocationHash(view, opts);
+    const keys = viewDataKeys(view, opts);
+    const readyNow = keys.every(isDataLoaded);
+    render();
+    if (!readyNow) {
+      ensureData(keys).then(loaded => {
+        if (loaded && state.view === view) render();
+      });
+    }
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
-  function focus() {
-    root.classList.add("gs-expanded");
-    toggle.setAttribute("aria-expanded", "true");
-    input.focus();
-    input.select();
-    draw();
+
+  function goBack() {
+    if (!state.history.length) {
+      if (state.view !== "home") { state.view = "home"; updateLocationHash("home"); render(); }
+      return;
+    }
+    const prev = state.history.pop();
+    state.view = prev.view; state.lootTab = prev.lootTab; state.miningTab = prev.miningTab;
+    state.craftTab = prev.craftTab; state.tradeTab = prev.tradeTab; state.shipRole = prev.shipRole || "ALL";
+    updateLocationHash(state.view);
+    const keys = viewDataKeys(state.view);
+    render();
+    if (!keys.every(isDataLoaded)) ensureData(keys).then(loaded => { if (loaded) render(); });
   }
-  function choose(button) {
-    const q = input.value.trim();
-    if (button.dataset.gsAction === "item") {
-      const e = GS_INDEX[Number(button.dataset.gsItem)];
-      if (!e) return;
-      close(); input.blur();
-      gsNavigate(GS_GROUP_BY_ID.get(e.group), [e.key], q, true);
+
+  function goHome() { if (state.view !== "home") navTo("home"); }
+  function toggleRow(key) { if (state.openRows.has(key)) state.openRows.delete(key); else state.openRows.add(key); renderContent(); }
+  function toggleMat(key) { if (state.openMats.has(key)) state.openMats.delete(key); else state.openMats.add(key); renderContent(); }
+  function isListed(id) { return state.myList.items.some(x => x.id === id); }
+  function isOwned(id) { return state.fleet.ships.includes(id); }
+
+  function toggleListItem(id, name, category) {
+    const idx = state.myList.items.findIndex(x => x.id === id);
+    if (idx >= 0) { state.myList.items.splice(idx, 1); showToast("Removed from My List: " + name); }
+    else { state.myList.items.push({ id, name, category, have: 0, need: 1 }); showToast("Saved to My List: " + name); }
+    saveList(state.myList); renderChrome(); renderContent();
+  }
+
+  function toggleFleetShip(shipId) {
+    const idx = state.fleet.ships.indexOf(shipId);
+    const ship = SHIP_BY_ID[shipId];
+    if (idx >= 0) { state.fleet.ships.splice(idx, 1); showToast("Removed from Fleet: " + (ship ? ship.full : shipId)); }
+    else { state.fleet.ships.push(shipId); showToast("Added to Fleet: " + (ship ? ship.full : shipId)); }
+    saveFleet(state.fleet); renderChrome(); renderContent();
+  }
+
+  function getFleetStats() {
+    const list = state.fleet.ships.map(id => SHIP_BY_ID[id]).filter(Boolean);
+    let cargo = 0, crewMin = 0, crewMax = 0, msrp = 0;
+    const roles = {};
+    list.forEach(s => {
+      cargo += s.cargo || 0;
+      crewMin += Math.min(s.crewMin || 1, s.crewMax || 1);
+      crewMax += Math.max(s.crewMin || 1, s.crewMax || 1);
+      msrp += s.msrp || 0;
+      roles[s.role || "Unclassified"] = (roles[s.role || "Unclassified"] || 0) + 1;
+    });
+    return { ships: list, count: list.length, cargo, crewMin, crewMax, msrp, roles };
+  }
+
+  function getFleetShareUrl() {
+    return location.href.split("?")[0].split("#")[0] + "?fleet=" + encodeURIComponent(state.fleet.ships.join(","));
+  }
+
+  // ── Section Renderers ──────────────────────────────────────────────────────
+  function renderHome() {
+    const fs = getFleetStats();
+    const listCount = (state.myList && state.myList.items ? state.myList.items.length : 0);
+    const shipCount = SHIPS.length || STATIC_COUNTS.ships;
+    const craftCount = (window.CRAFTING_DATA && window.CRAFTING_DATA.total) || STATIC_COUNTS.craftingTotal;
+    const wikCount = (window.WDATA && window.WDATA.trades && window.WDATA.trades.length) || STATIC_COUNTS.wikeloTrades;
+    const oreCount = (window.MINING_DATA && window.MINING_DATA.ores && window.MINING_DATA.ores.length) || STATIC_COUNTS.miningOres;
+    const tradeCount = (window.TRADE_DATA && window.TRADE_DATA.commodityCount) || STATIC_COUNTS.tradeCommodities;
+    const modules = [
+      { view: "ships", icon: "ship", title: "Ships & Vehicles", count: shipCount, desc: "All 308 flyable 5.0 hulls grouped by 60 in-game roles, photos, galleries & Erkul links" },
+      { view: "loot", icon: "loot", title: "Loot Encyclopedia", count: fmtNum(TOTAL_LOOT), desc: "Every world-lootable item across Stanton, Pyro & Nyx with thumbnails & verdicts" },
+      { view: "crafting", icon: "craft", title: "Crafting & Planner", count: fmtNum(craftCount), desc: "All 5.0 blueprints, per-blueprint planner cards & clickable material dropdowns" },
+      { view: "wikelo", icon: "wikelo", title: "Wikelo Trades", count: wikCount, desc: "Active contracts, starred checklist, reward ship photos & clickable turn-in materials" },
+      { view: "mining", icon: "mining", title: "Mining Reference", count: oreCount + " ores", desc: "Ship, ROC & hand ores with mineral photos & exact resistance/instability %" },
+      { view: "trade", icon: "trade", title: "Trade & Routes", count: tradeCount + " comm.", desc: "Live UEX commodity buy/sell terminals & cargo route calculator" },
+      { view: "guide", icon: "guide", title: "Wikelo Beginner Guide", count: "Step-by-step", desc: "Day-1 walkthrough, rep tiers, Favor conversions & 39 ship rewards" },
+      { view: "mylist", icon: "list", title: "My List", count: listCount + " saved", desc: "Personal checklist, combined material totals & quick send to group projects" },
+      { view: "profile", icon: "user", title: "Profile", count: (state.fleet.ships.length) + " ships", desc: "Owned ships, group projects, combined SCU/crew telemetry & shareable fleet link" }
+    ];
+
+    const fleetSection = state.fleet.ships.length
+      ? (fs.ships.length
+        ? '<div class="sec-kicker">Active Fleet Hangar (' + fs.count + " Hulls · " + fmtNum(fs.cargo) + " SCU Total · " + fs.crewMin + "–" + fs.crewMax + " Crew)</div>" +
+          '<div class="c1-fleet-strip">' +
+            fs.ships.map(sh =>
+              '<div class="c1-ship-card" data-action="openShipFromHome" data-id="' + esc(sh.id) + '">' +
+                '<div class="c1-ship-media">' +
+                  thumbBox(sh.img, sh.full, "c1-ship-img", "ship", sh.mfgCode || "SC") +
+                  '<span class="mfg-badge mono">' + esc(sh.mfgCode || "SC") + " · " + esc(sh.size) + "</span>" +
+                "</div>" +
+                '<div class="c1-ship-info">' +
+                  '<div class="st-name">' + esc(sh.full) + "</div>" +
+                  '<div class="st-meta mono">' + fmtNum(sh.cargo) + " SCU · " + fmtCrew(sh.crewMin, sh.crewMax) + " · " + esc(sh.role) + "</div>" +
+                "</div>" +
+              "</div>"
+            ).join("") +
+          "</div>"
+        : '<div class="panel-box muted">Loading your fleet hangar...</div>')
+      : '<div class="panel-box c1-empty-hangar"><div><strong>Active Fleet Hangar</strong><div class="muted" style="margin-top:2px">No ships saved yet. Add ships from Ships &amp; Vehicles or your Profile to track cargo capacity and crew seats.</div></div><div class="sec-actions"><button class="btn-sm active" data-action="nav" data-val="ships">' + ico("ship") + 'Browse Ships</button><button class="btn-sm" data-action="nav" data-val="profile">' + ico("user") + 'Open Profile</button></div></div>';
+
+    return secBanner("home", "Alpha 5.0 Tactical Command Database",
+      "Unified visual reference for ships, loot verdicts, crafting blueprints, mining modifiers, UEX trade & Wikelo contracts",
+      '<button class="btn-sm active" data-action="nav" data-val="ships">' + ico("ship") + "Browse 308 Ships</button>" +
+      '<button class="btn-sm" data-action="nav" data-val="mylist">' + ico("list") + "My List (" + listCount + ")</button>" +
+      '<button class="btn-sm" data-action="nav" data-val="profile">' + ico("fleet") + "Profile (" + state.fleet.ships.length + (fs.cargo ? " · " + fmtNum(fs.cargo) + " SCU" : "") + ")</button>"
+    ) +
+    fleetSection +
+    '<div class="sec-kicker">Database Modules</div>' +
+    '<div class="c1-mod-grid">' +
+      modules.map(m =>
+        '<button class="c1-mod" data-action="nav" data-val="' + m.view + '">' +
+          '<div class="c1-mod-top">' + ico(m.icon) + '<span class="mono" style="font-size:11px">' + esc(m.count) + "</span></div>" +
+          '<div class="c1-mod-title">' + esc(m.title) + "</div>" +
+          '<div class="c1-mod-desc">' + esc(m.desc) + "</div>" +
+        "</button>"
+      ).join("") +
+    "</div>";
+  }
+
+  function normScCat(cat) {
+    const c = String(cat || "").trim();
+    if (!c) return "";
+    if (/^E\s*M\s*P$/i.test(c)) return "EMP";
+    return c;
+  }
+  function parseScGrade(g) {
+    const m = String(g || "").match(/Grade\s+([A-D])\b/i);
+    return m ? m[1].toUpperCase() : "";
+  }
+  function parseScClass(g) {
+    const m = String(g || "").match(/\b(Civilian|Industrial|Military|Stealth|Competition)\b/i);
+    return m ? m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() : "";
+  }
+  function parseLootValue(val) {
+    const t = String(val || "").replace(/,/g, "");
+    const m = t.match(/(\d+(?:\.\d+)?)\s*([kKmM])?\s*aUEC/i);
+    if (!m) return -1;
+    let n = Number(m[1]) || 0;
+    if (m[2] && m[2].toLowerCase() === "k") n *= 1e3;
+    if (m[2] && m[2].toLowerCase() === "m") n *= 1e6;
+    return n;
+  }
+  const RARITY_RANK = { legendary: 5, epic: 4, rare: 3, uncommon: 2, common: 1, trash: 0 };
+
+  function renderLoot() {
+    const tabFile = LOOT_TAB_FILE[state.lootTab] || "loot-core";
+    const tabData = (window.LOOT_DATA && window.LOOT_DATA.tabs && window.LOOT_DATA.tabs[state.lootTab]) || null;
+    const isSC = state.lootTab === "Ship Components";
+    const fbIco = catIconName(state.lootTab);
+
+    const subTabsHtml = '<div class="subtabs">' + LOOT_TABS.map(t => {
+      const cnt = (window.LOOT_DATA && window.LOOT_DATA.tabs && window.LOOT_DATA.tabs[t]) ? window.LOOT_DATA.tabs[t].rows.length : (STATIC_COUNTS.lootTabs[t] || 0);
+      return '<button class="subtab ' + (state.lootTab === t ? "active" : "") + '" data-action="lootTab" data-val="' + esc(t) + '">' + esc(t) + ' <span class="cnt">' + cnt + "</span></button>";
+    }).join("") + "</div>";
+
+    if (!tabData) {
+      ensureData(["loot-core", tabFile, "media"]).then(loaded => { if (loaded && state.view === "loot") renderContent(); });
+      return secBanner("loot", "Loot Encyclopedia", fmtNum(TOTAL_LOOT) + " world-lootable items across 9 categories · Thumbnails & inline multi-open details") +
+        subTabsHtml + '<div class="empty">Loading ' + esc(state.lootTab) + " catalog...</div>";
+    }
+
+    const q = state.lootQuery.trim().toLowerCase();
+    const qC = q.replace(/\s+/g, "");
+    const allRows = tabData.rows;
+    let rows = allRows.slice();
+    if (state.lootVerdict !== "ALL") rows = rows.filter(r => r.vc === state.lootVerdict);
+    if (state.lootSys !== "ALL") rows = rows.filter(r => Array.isArray(r.sys) && r.sys.includes(state.lootSys));
+    if (isSC && state.lootScCat !== "ALL") rows = rows.filter(r => normScCat(r.cat) === state.lootScCat);
+    if (isSC && state.lootScSize !== "ALL") rows = rows.filter(r => r.sz === state.lootScSize);
+    if (isSC && state.lootScGrade !== "ALL") rows = rows.filter(r => parseScGrade(r.grade) === state.lootScGrade);
+    if (isSC && state.lootScClass !== "ALL") rows = rows.filter(r => parseScClass(r.grade) === state.lootScClass);
+    if (q) {
+      rows = rows.filter(r => {
+        const hay = (r.n + " " + normScCat(r.cat) + " " + (r.slot || "") + " " + (r.grade || "") + " " + (r.spot || "") + " " + (r.for || "")).toLowerCase();
+        return hay.includes(q) || (qC.length >= 3 && hay.replace(/\s+/g, "").includes(qC));
+      });
+    }
+
+    if (state.lootSort === "val-desc") rows.sort((a, b) => parseLootValue(b.val) - parseLootValue(a.val) || a.n.localeCompare(b.n));
+    else if (state.lootSort === "val-asc") rows.sort((a, b) => {
+      const av = parseLootValue(a.val), bv = parseLootValue(b.val);
+      if (av < 0 && bv < 0) return a.n.localeCompare(b.n);
+      if (av < 0) return 1;
+      if (bv < 0) return -1;
+      return av - bv || a.n.localeCompare(b.n);
+    });
+    else if (state.lootSort === "rar-desc") rows.sort((a, b) => (RARITY_RANK[b.r] || 0) - (RARITY_RANK[a.r] || 0) || a.n.localeCompare(b.n));
+    else if (state.lootSort === "name-asc") rows.sort((a, b) => a.n.localeCompare(b.n));
+
+    const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+    if (state.lootPage > totalPages) state.lootPage = 1;
+    const slice = rows.slice((state.lootPage - 1) * PAGE_SIZE, state.lootPage * PAGE_SIZE);
+
+    let scChipsHtml = "";
+    const scSizes = isSC ? [...new Set(allRows.map(r => r.sz).filter(Boolean))].sort() : [];
+    const scGrades = ["A", "B", "C", "D"];
+    const scClasses = ["Civilian", "Industrial", "Military", "Stealth", "Competition"];
+    if (isSC) {
+      const catCounts = {};
+      allRows.forEach(r => { const c = normScCat(r.cat); if (c) catCounts[c] = (catCounts[c] || 0) + 1; });
+      const scCats = Object.keys(catCounts).sort();
+      scChipsHtml = '<div class="role-strip" id="shipcomp-types">' +
+        '<button class="chip-btn ' + (state.lootScCat === "ALL" ? "active" : "") + '" data-action="lootScCat" data-val="ALL">All Types <span class="mono muted">' + allRows.length + "</span></button>" +
+        scCats.map(c => '<button class="chip-btn ' + (state.lootScCat === c ? "active" : "") + '" data-action="lootScCat" data-val="' + esc(c) + '">' + esc(c) + ' <span class="mono muted">' + catCounts[c] + "</span></button>").join("") +
+      "</div>";
+    }
+
+    const hasActiveLootFilters = state.lootQuery || state.lootVerdict !== "ALL" || state.lootSys !== "ALL" || state.lootSort !== "default" || (isSC && (state.lootScCat !== "ALL" || state.lootScSize !== "ALL" || state.lootScGrade !== "ALL" || state.lootScClass !== "ALL"));
+
+    const filterHtml = '<div class="filter-bar">' +
+      '<div class="search-field">' + ico("search") + '<input type="text" data-bind="lootQuery" value="' + esc(state.lootQuery) + '" placeholder="Filter ' + esc(state.lootTab) + '..."></div>' +
+      '<select data-bind="lootVerdict" aria-label="Verdict filter"><option value="ALL"' + (state.lootVerdict === "ALL" ? " selected" : "") + '>All Verdicts</option><option value="Keep-Wikelo"' + (state.lootVerdict === "Keep-Wikelo" ? " selected" : "") + '>Keep - Wikelo</option><option value="Keep-Crafting"' + (state.lootVerdict === "Keep-Crafting" ? " selected" : "") + '>Keep - Crafting</option><option value="Sell"' + (state.lootVerdict === "Sell" ? " selected" : "") + '>Sell</option><option value="Use"' + (state.lootVerdict === "Use" ? " selected" : "") + '>Use</option><option value="Trash"' + (state.lootVerdict === "Trash" ? " selected" : "") + '>Trash</option></select>' +
+      '<select data-bind="lootSys" aria-label="System filter"><option value="ALL"' + (state.lootSys === "ALL" ? " selected" : "") + '>All Systems</option><option value="Stanton"' + (state.lootSys === "Stanton" ? " selected" : "") + '>Stanton</option><option value="Pyro"' + (state.lootSys === "Pyro" ? " selected" : "") + '>Pyro</option><option value="Nyx"' + (state.lootSys === "Nyx" ? " selected" : "") + '>Nyx</option></select>' +
+      (isSC ? '<select data-bind="lootScSize" aria-label="Size filter"><option value="ALL">All Sizes</option>' + scSizes.map(sz => '<option value="' + esc(sz) + '"' + (state.lootScSize === sz ? " selected" : "") + ">" + esc(sz) + "</option>").join("") + "</select>" : "") +
+      (isSC ? '<select data-bind="lootScGrade" aria-label="Grade filter"><option value="ALL">All Grades</option>' + scGrades.map(g => '<option value="' + g + '"' + (state.lootScGrade === g ? " selected" : "") + ">Grade " + g + "</option>").join("") + "</select>" : "") +
+      (isSC ? '<select data-bind="lootScClass" aria-label="Class filter"><option value="ALL">All Classes</option>' + scClasses.map(cl => '<option value="' + cl + '"' + (state.lootScClass === cl ? " selected" : "") + ">" + cl + "</option>").join("") + "</select>" : "") +
+      '<select data-bind="lootSort" aria-label="Sort loot">' +
+        '<option value="default"' + (state.lootSort === "default" ? " selected" : "") + '>Sort: Default</option>' +
+        '<option value="val-desc"' + (state.lootSort === "val-desc" ? " selected" : "") + '>Value: High -> Low</option>' +
+        '<option value="val-asc"' + (state.lootSort === "val-asc" ? " selected" : "") + '>Value: Low -> High</option>' +
+        '<option value="rar-desc"' + (state.lootSort === "rar-desc" ? " selected" : "") + '>Rarity: High -> Low</option>' +
+        '<option value="name-asc"' + (state.lootSort === "name-asc" ? " selected" : "") + '>Name: A -> Z</option>' +
+      "</select>" +
+      (isSC || hasActiveLootFilters ? '<button class="btn-sm" data-action="resetLootFilters">Reset</button>' : "") +
+      '<span class="result-meta">' + fmtNum(rows.length) + " items</span>" +
+    "</div>";
+
+    const rowsHtml = slice.map(r => {
+      const key = "loot:" + state.lootTab + ":" + r.n;
+      const open = state.openRows.has(key);
+      const listed = isListed(key);
+      const eUrl = erkulItemUrl(r.n);
+      const imgUrl = getItemImg(r.n);
+      const scCat = normScCat(r.cat);
+      const matchedBp = r.craftBp || (RECIPE_BY_NORM[norm(r.n)] && RECIPE_BY_NORM[norm(r.n)].id) || null;
+      const metaCols = isSC
+        ? '<span class="col-meta">' + esc(scCat || "—") + '</span><span class="col-size mono">' + esc(r.sz || "—") + "</span>"
+        : '<span class="col-meta">' + esc((r.sys && r.sys.length ? r.sys.join(", ") : "Any")) + '</span><span class="col-size mono">' + esc(r.val || "—") + "</span>";
+
+      const detailHtml = open ? '<div class="row-detail">' +
+        '<div class="item-detail-layout' + (imgUrl ? "" : " no-detail-img") + '">' +
+          (imgUrl ? thumbBox(imgUrl, r.n, "item-detail-img", fbIco) : "") +
+          '<div class="detail-grid">' +
+            '<div class="dg-item"><span class="dg-lbl">Verdict & Reason</span><span class="dg-val">' + esc(r.vr || r.ver || "—") + "</span></div>" +
+            '<div class="dg-item"><span class="dg-lbl">Value / Sell Channel</span><span class="dg-val mono">' + esc(r.val || "unverified") + " · " + esc(r.sell || "—") + "</span></div>" +
+            (r.grade ? '<div class="dg-item"><span class="dg-lbl">Grade / Class</span><span class="dg-val">' + esc(r.grade) + (r.sz ? " · " + esc(r.sz) : "") + "</span></div>" : "") +
+            (r.spot || r.where ? '<div class="dg-item"><span class="dg-lbl">Where to Find</span><span class="dg-val">' + esc(r.where || r.spot) + "</span></div>" : "") +
+            '<div class="dg-item full"><span class="dg-lbl">Notes</span><span class="dg-val">' + esc(r.for || "No additional notes.") + "</span></div>" +
+          "</div>" +
+        "</div>" +
+        '<div class="detail-actions">' +
+          '<button class="btn-sm ' + (listed ? "active" : "") + '" data-action="toggleList" data-id="' + esc(key) + '" data-name="' + esc(r.n) + '" data-cat="Loot: ' + esc(state.lootTab) + '">' + ico(listed ? "check" : "plus") + (listed ? "In My List" : "Add to My List") + "</button>" +
+          (matchedBp ? gpStartButton("crafting", matchedBp) : "") +
+          (eUrl ? '<a class="btn-sm" href="' + esc(eUrl) + '" target="_blank" rel="noopener">' + ico("ext") + "Open in Erkul</a>" : "") +
+          ((r.craftOnly || matchedBp) ? '<button class="btn-sm" data-action="jumpCraft" data-val="' + esc(r.n) + '">' + ico("craft") + "View Recipe</button>" : "") +
+        "</div>" +
+      "</div>" : "";
+
+      return '<div class="item-row ' + (open ? "open" : "") + '">' +
+        '<div class="row-head has-thumb loot-row-head" data-action="toggleRow" data-key="' + esc(key) + '">' +
+          '<span class="row-chev">' + ico("chev") + "</span>" +
+          thumbBox(imgUrl, r.n, "row-thumb", fbIco) +
+          '<span class="row-name"><span class="rar-dot rar-' + esc(r.r || "common") + '"></span>' + esc(r.n) + (r.craftOnly ? ' <span class="tag tag-craft">Craft Only</span>' : "") + "</span>" +
+          metaCols +
+          '<span class="verdict ' + verdictClass(r.vc) + '">' + esc(r.ver || r.vc || "Use") + "</span>" +
+        "</div>" +
+        detailHtml +
+      "</div>";
+    }).join("");
+
+    const pager = totalPages > 1 ? '<div class="pager">' +
+      '<button class="btn-sm" data-action="lootPage" data-val="' + Math.max(1, state.lootPage - 1) + '"' + (state.lootPage === 1 ? " disabled" : "") + ">Prev</button>" +
+      '<span class="mono">Page ' + state.lootPage + " / " + totalPages + "</span>" +
+      '<button class="btn-sm" data-action="lootPage" data-val="' + Math.min(totalPages, state.lootPage + 1) + '"' + (state.lootPage === totalPages ? " disabled" : "") + ">Next</button>" +
+    "</div>" : "";
+
+    return secBanner("loot", "Loot Encyclopedia", fmtNum(TOTAL_LOOT) + " world-lootable items across 9 categories · Thumbnails & inline multi-open details") +
+      subTabsHtml + scChipsHtml + filterHtml +
+      '<div class="list-wrap">' + (rowsHtml || '<div class="empty">No items match the current filters.</div>') + "</div>" + pager;
+  }
+
+  function renderShips() {
+    if (!SHIPS.length) {
+      ensureData(["ships", "media", "erkul"]).then(loaded => { if (loaded && state.view === "ships") renderContent(); });
+      return secBanner("ships", "Ships & Vehicles", "Loading 308 flyable 5.0 hulls...") + '<div class="empty">Loading ship catalog...</div>';
+    }
+    const q = state.shipQuery.trim().toLowerCase();
+    // Apply non-role filters first so role chips reflect live filtered counts!
+    let baseList = SHIPS;
+    if (state.shipMfg !== "ALL") baseList = baseList.filter(s => s.mfg === state.shipMfg);
+    if (state.shipSize !== "ALL") baseList = baseList.filter(s => s.size === state.shipSize);
+    if (state.shipCrew === "1") baseList = baseList.filter(s => Math.min(s.crewMin||1, s.crewMax||1) === 1 && Math.max(s.crewMin||1, s.crewMax||1) === 1);
+    else if (state.shipCrew === "2-4") baseList = baseList.filter(s => { const hi = Math.max(s.crewMin||1, s.crewMax||1); return hi >= 2 && hi <= 4; });
+    else if (state.shipCrew === "5+") baseList = baseList.filter(s => Math.max(s.crewMin||1, s.crewMax||1) >= 5);
+    if (state.shipCargo === "has") baseList = baseList.filter(s => (s.cargo || 0) > 0);
+    else if (state.shipCargo === "50") baseList = baseList.filter(s => (s.cargo || 0) >= 50);
+    else if (state.shipCargo === "200") baseList = baseList.filter(s => (s.cargo || 0) >= 200);
+    else if (state.shipCargo === "500") baseList = baseList.filter(s => (s.cargo || 0) >= 500);
+    if (state.shipOnlyWikelo) baseList = baseList.filter(s => s.wikelo && s.wikelo.length > 0);
+    if (state.shipOnlyOwned) baseList = baseList.filter(s => isOwned(s.id));
+    if (q) baseList = baseList.filter(s => (s.full + " " + s.mfg + " " + s.role + " " + s.career + " " + s.cls + " " + s.size).toLowerCase().includes(q));
+
+    const liveRoleCounts = {};
+    baseList.forEach(s => { const r = s.role || "Unclassified"; liveRoleCounts[r] = (liveRoleCounts[r] || 0) + 1; });
+
+    let list = state.shipRole === "ALL" ? baseList : baseList.filter(s => (s.role || "Unclassified") === state.shipRole);
+    list = list.slice().sort((a, b) => {
+      if (state.shipSort === "cargo") return (b.cargo || 0) - (a.cargo || 0) || a.full.localeCompare(b.full);
+      if (state.shipSort === "auec") return (b.auec || 0) - (a.auec || 0) || a.full.localeCompare(b.full);
+      if (state.shipSort === "msrp") return (b.msrp || 0) - (a.msrp || 0) || a.full.localeCompare(b.full);
+      if (state.shipSort === "crew") return Math.max(b.crewMin||1, b.crewMax||1) - Math.max(a.crewMin||1, a.crewMax||1);
+      return a.full.localeCompare(b.full);
+    });
+
+    const mfgs = [...new Set(SHIPS.map(s => s.mfg))].sort();
+
+    // Role chips row (exact 60 roles from data; show top 18 + expand toggle so it stays super clean on 1440px & 420px)
+    const activeRoles = ALL_ROLES.filter(r => (liveRoleCounts[r] || 0) > 0 || r === state.shipRole);
+    const visibleRoles = state.shipShowAllRoles ? activeRoles : activeRoles.slice(0, 18);
+    const roleChipsHtml = '<div class="subtabs role-chips">' +
+      '<button class="subtab ' + (state.shipRole === "ALL" ? "active" : "") + '" data-action="shipRole" data-val="ALL">All Classes <span class="cnt">' + baseList.length + "</span></button>" +
+      visibleRoles.map(r =>
+        '<button class="subtab ' + (state.shipRole === r ? "active" : "") + '" data-action="shipRole" data-val="' + esc(r) + '">' + esc(r) + ' <span class="cnt">' + (liveRoleCounts[r] || 0) + "</span></button>"
+      ).join("") +
+      (activeRoles.length > 18 ? '<button class="subtab role-more" data-action="toggleAllRoles">' + (state.shipShowAllRoles ? "Show fewer classes" : "+" + (activeRoles.length - 18) + " more classes") + "</button>" : "") +
+    "</div>";
+
+    const renderShipDetail = (s) => {
+      const owned = isOwned(s.id);
+      const gal = Array.isArray(s.gallery) && s.gallery.length > 1 ? s.gallery : [];
+      const heroUrl = state.activeGalImg[s.id] || s.img;
+      const slotEntries = Object.entries(s.slots || {});
+      const slotsHtml = slotEntries.length
+        ? '<div class="slot-chips">' + slotEntries.map(([k, arr]) =>
+            '<div class="slot-chip"><span class="slot-k">' + esc(k) + '</span><span class="slot-v mono">' + arr.map(x => x.count + "x " + x.sz).join(", ") + "</span></div>"
+          ).join("") + "</div>"
+        : '<span class="muted">No editable hardpoint slots listed</span>';
+
+      const wikeloHtml = s.wikelo && s.wikelo.length
+        ? '<div class="wikelo-links">' + s.wikelo.map(w =>
+            '<button class="btn-sm" data-action="jumpWikelo" data-val="' + esc(w.name) + '">' + ico("wikelo") + esc(w.name) + "</button>"
+          ).join("") + "</div>"
+        : '<span class="muted">No Wikelo trade rewards this hull</span>';
+
+      const galleryStrip = gal.length
+        ? '<div class="ship-gallery">' + gal.map((u, i) =>
+            '<button class="gal-thumb ' + (heroUrl === u ? "active" : "") + '" data-action="pickGal" data-ship="' + esc(s.id) + '" data-url="' + esc(u) + '">' +
+              '<img src="' + esc(u) + '" alt="' + esc(s.full) + " view " + (i + 1) + '" loading="lazy" decoding="async" onerror="this.parentElement.hidden=true">' +
+            "</button>"
+          ).join("") + "</div>"
+        : "";
+
+      return '<div class="row-detail ship-detail">' +
+        '<div class="ship-hero">' +
+          thumbBox(heroUrl, s.full, "ship-hero-img", "ship", s.mfgCode || "SC") +
+          '<div class="ship-hero-overlay">' +
+            '<span class="mfg-badge mono">' + esc(s.mfg) + " · " + esc(s.role) + " · " + esc(s.size) + "</span>" +
+            "<h2>" + esc(s.full) + "</h2>" +
+            '<p class="muted">' + esc(s.career) + (s.desc ? " — " + esc(s.desc.slice(0, 150)) + (s.desc.length > 150 ? "…" : "") : "") + "</p>" +
+          "</div>" +
+        "</div>" +
+        galleryStrip +
+        '<div class="detail-grid" style="margin-top:12px">' +
+          '<div class="dg-item"><span class="dg-lbl">Crew / Cargo / Ore</span><span class="dg-val mono">' + fmtCrew(s.crewMin, s.crewMax) + " · " + fmtNum(s.cargo) + " SCU" + (s.ore ? " · " + fmtNum(s.ore) + " Ore" : "") + "</span></div>" +
+          '<div class="dg-item"><span class="dg-lbl">Hull / Shield / Speed</span><span class="dg-val mono">' + fmtNum(s.hp) + " HP · " + fmtNum(s.shield) + " SHD · " + fmtNum(s.scm) + "/" + fmtNum(s.maxSpd) + " m/s</span></div>" +
+          '<div class="dg-item"><span class="dg-lbl">Pledge / In-Game Price</span><span class="dg-val mono">' + (s.msrp ? "$" + fmtNum(s.msrp) + " USD" : "No MSRP") + " · " + (s.auec ? fmtAuec(s.auec) + (s.buyAt ? " (" + esc(s.buyAt) + ")" : "") : "Not sold in shops") + "</span></div>" +
+          '<div class="dg-item"><span class="dg-lbl">Dimensions (L×B×H)</span><span class="dg-val mono">' + s.len + "m × " + s.beam + "m × " + s.height + "m</span></div>" +
+        "</div>" +
+        '<div class="ship-slots-sec"><span class="dg-lbl">Component & Hardpoint Slots</span>' + slotsHtml + "</div>" +
+        '<div class="ship-slots-sec"><span class="dg-lbl">Wikelo Trades Rewarding This Ship</span>' + wikeloHtml + "</div>" +
+        '<div class="detail-actions">' +
+          '<button class="btn-sm ' + (owned ? "active" : "") + '" data-action="toggleFleet" data-id="' + esc(s.id) + '">' + ico(owned ? "check" : "plus") + (owned ? "In My Fleet" : "Add to My Fleet") + "</button>" +
+          (s.erkul ? '<a class="btn-sm" href="' + esc(s.erkul) + '" target="_blank" rel="noopener">' + ico("ext") + "Open in Erkul</a>" : "") +
+          (s.wiki ? '<a class="btn-sm" href="' + esc(s.wiki) + '" target="_blank" rel="noopener">' + ico("ext") + "SC Wiki</a>" : "") +
+        "</div>" +
+      "</div>";
+    };
+
+    const renderShipItem = (s) => {
+      const key = "ship:" + s.id;
+      const open = state.openRows.has(key);
+      const owned = isOwned(s.id);
+      if (state.shipViewMode === "grid") {
+        return '<div class="ship-card ' + (open ? "open" : "") + (owned ? " owned" : "") + '">' +
+          '<div class="ship-card-head" data-action="toggleRow" data-key="' + esc(key) + '">' +
+            '<div class="ship-card-img">' +
+              thumbBox(s.img, s.full, "ship-card-photo", "ship", s.mfgCode || "SC") +
+              (owned ? '<span class="owned-pill">OWNED</span>' : "") +
+              (s.wikelo.length ? '<span class="wikelo-pill">WIKELO</span>' : "") +
+            "</div>" +
+            '<div class="ship-card-body">' +
+              '<div class="ship-card-mfg">' + esc(s.mfgCode || s.mfg) + " · " + esc(s.size) + "</div>" +
+              '<div class="ship-card-name">' + esc(s.full) + "</div>" +
+              '<div class="ship-card-role">' + esc(s.role) + "</div>" +
+              '<div class="ship-card-stats mono"><span>' + fmtNum(s.cargo) + " SCU</span><span>" + fmtCrew(s.crewMin, s.crewMax) + "</span><span>" + (s.auec ? fmtAuec(s.auec) : ("Not sold in shops" + (s.msrp ? " / $" + s.msrp : ""))) + "</span></div>" +
+            "</div>" +
+          "</div>" +
+          (open ? renderShipDetail(s) : "") +
+        "</div>";
+      }
+      return '<div class="item-row ' + (open ? "open" : "") + (owned ? " owned" : "") + '">' +
+        '<div class="row-head ship-row-head has-wide-thumb" data-action="toggleRow" data-key="' + esc(key) + '">' +
+          '<span class="row-chev">' + ico("chev") + "</span>" +
+          thumbBox(s.img, s.full, "row-thumb-wide", "ship", s.mfgCode || "SC") +
+          '<span class="row-name">' + esc(s.full) +
+            (owned ? ' <span class="tag tag-owned">Owned</span>' : "") +
+            (s.wikelo.length ? ' <span class="tag tag-wikelo">Wikelo</span>' : "") +
+          "</span>" +
+          '<span class="col-meta">' + esc(s.mfgCode || s.mfg) + " · " + esc(s.size) + "</span>" +
+          '<span class="col-size mono">' + fmtNum(s.cargo) + " SCU · " + fmtCrew(s.crewMin, s.crewMax) + "</span>" +
+          '<span class="col-price mono">' + (s.auec ? fmtAuec(s.auec) : "Not sold in shops") + (s.msrp ? " / $" + s.msrp : "") + "</span>" +
+        "</div>" +
+        (open ? renderShipDetail(s) : "") +
+      "</div>";
+    };
+
+    // When "All" is selected, group ships into per-role sections with headers!
+    let bodyHtml = "";
+    if (!list.length) {
+      bodyHtml = '<div class="empty">No ships match the current filters.</div>';
+    } else if (state.shipRole === "ALL") {
+      const grouped = new Map();
+      for (const r of ALL_ROLES) grouped.set(r, []);
+      for (const s of list) {
+        const r = s.role || "Unclassified";
+        if (!grouped.has(r)) grouped.set(r, []);
+        grouped.get(r).push(s);
+      }
+      const sections = [];
+      for (const [role, arr] of grouped.entries()) {
+        if (!arr.length) continue;
+        sections.push(
+          '<div class="role-section">' +
+            '<div class="role-sec-hd"><span>' + esc(role) + '</span><span class="mono cnt">' + arr.length + (arr.length === 1 ? " hull" : " hulls") + "</span></div>" +
+            '<div class="' + (state.shipViewMode === "grid" ? "ship-grid" : "list-wrap") + '">' + arr.map(renderShipItem).join("") + "</div>" +
+          "</div>"
+        );
+      }
+      bodyHtml = sections.join("");
     } else {
-      const res = results[Number(button.dataset.gsAll)];
-      if (!res) return;
-      close(); input.blur();
-      gsNavigate(res.group, res.hits.map(e => e.key), q, false);
+      bodyHtml = '<div class="role-section">' +
+        '<div class="role-sec-hd"><span>' + esc(state.shipRole) + '</span><span class="mono cnt">' + list.length + (list.length === 1 ? " hull" : " hulls") + "</span></div>" +
+        '<div class="' + (state.shipViewMode === "grid" ? "ship-grid" : "list-wrap") + '">' + list.map(renderShipItem).join("") + "</div>" +
+      "</div>";
+    }
+
+    return secBanner("ships", "Ships & Vehicles",
+      SHIPS.length + " flyable hulls in Alpha 5.0 · Grouped by " + ALL_ROLES.length + " in-game roles · Normalized RSI sizes (Snub–Capital + Vehicle)",
+      '<button class="btn-sm ' + (state.shipViewMode === "list" ? "active" : "") + '" data-action="shipMode" data-val="list">' + ico("rows") + "List</button>" +
+      '<button class="btn-sm ' + (state.shipViewMode === "grid" ? "active" : "") + '" data-action="shipMode" data-val="grid">' + ico("grid") + "Hangar Grid</button>" +
+      '<button class="btn-sm" data-action="nav" data-val="fleet">' + ico("fleet") + "My Fleet (" + state.fleet.ships.length + ")</button>"
+    ) +
+    roleChipsHtml +
+    '<div class="filter-bar">' +
+      '<div class="search-field">' + ico("search") + '<input type="text" data-bind="shipQuery" value="' + esc(state.shipQuery) + '" placeholder="Search ships, roles, manufacturers..."></div>' +
+      '<select data-bind="shipMfg"><option value="ALL">All Manufacturers</option>' + mfgs.map(m => '<option value="' + esc(m) + '"' + (state.shipMfg === m ? " selected" : "") + ">" + esc(m) + "</option>").join("") + "</select>" +
+      '<select data-bind="shipSize"><option value="ALL">All Sizes</option>' + SIZE_ORDER.map(sz => '<option value="' + sz + '"' + (state.shipSize === sz ? " selected" : "") + ">" + sz + "</option>").join("") + "</select>" +
+      '<select data-bind="shipCrew"><option value="ALL"' + (state.shipCrew === "ALL" ? " selected" : "") + '>Any Crew</option><option value="1"' + (state.shipCrew === "1" ? " selected" : "") + '>Solo (1)</option><option value="2-4"' + (state.shipCrew === "2-4" ? " selected" : "") + '>Small Crew (2–4)</option><option value="5+"' + (state.shipCrew === "5+" ? " selected" : "") + '>Multi-Crew (5+)</option></select>' +
+      '<select data-bind="shipCargo"><option value="ALL"' + (state.shipCargo === "ALL" ? " selected" : "") + '>Any Cargo</option><option value="has"' + (state.shipCargo === "has" ? " selected" : "") + '>Has Cargo (&gt;0 SCU)</option><option value="50"' + (state.shipCargo === "50" ? " selected" : "") + '>50+ SCU</option><option value="200"' + (state.shipCargo === "200" ? " selected" : "") + '>200+ SCU</option><option value="500"' + (state.shipCargo === "500" ? " selected" : "") + '>500+ SCU</option></select>' +
+      '<select data-bind="shipSort"><option value="cargo"' + (state.shipSort === "cargo" ? " selected" : "") + '>Sort: Cargo SCU</option><option value="name"' + (state.shipSort === "name" ? " selected" : "") + '>Sort: Name</option><option value="auec"' + (state.shipSort === "auec" ? " selected" : "") + '>Sort: aUEC Price</option><option value="msrp"' + (state.shipSort === "msrp" ? " selected" : "") + '>Sort: Pledge USD</option><option value="crew"' + (state.shipSort === "crew" ? " selected" : "") + '>Sort: Max Crew</option></select>' +
+      '<button class="chip-btn ' + (state.shipOnlyWikelo ? "active" : "") + '" data-action="toggleShipWikelo">Wikelo</button>' +
+      '<button class="chip-btn ' + (state.shipOnlyOwned ? "active" : "") + '" data-action="toggleShipOwned">Owned</button>' +
+      '<span class="result-meta">' + fmtNum(list.length) + " hulls</span>" +
+    "</div>" +
+    bodyHtml;
+  }
+
+  function renderMining() {
+    if (!window.MINING_DATA) {
+      ensureData(["mining", "media", "trade", "prices"]).then(loaded => { if (loaded && state.view === "mining") renderContent(); });
+      return secBanner("mining", "Mining Reference", "Loading mining data...") + '<div class="empty">Loading mining reference...</div>';
+    }
+    const q = state.miningQuery.trim().toLowerCase();
+    const subTabs = '<div class="subtabs">' +
+      ["ores:Ores & Gems (" + window.MINING_DATA.ores.length + ")", "lasers:Lasers (" + window.MINING_DATA.lasers.length + ")", "modules:Modules (" + window.MINING_DATA.modules.length + ")", "gadgets:Gadgets (" + window.MINING_DATA.gadgets.length + ")"].map(s => {
+        const [id, lbl] = s.split(":");
+        return '<button class="subtab ' + (state.miningTab === id ? "active" : "") + '" data-action="miningTab" data-val="' + id + '">' + lbl + "</button>";
+      }).join("") + "</div>";
+
+    let rowsHtml = "";
+    if (state.miningTab === "ores") {
+      let ores = window.MINING_DATA.ores;
+      if (state.miningMethod !== "ALL") ores = ores.filter(o => o.method === state.miningMethod);
+      if (q) ores = ores.filter(o => (o.n + " " + o.spawns + " " + o.notes).toLowerCase().includes(q));
+      rowsHtml = ores.map(o => {
+        const key = "ore:" + o.n;
+        const open = state.openRows.has(key);
+        const imgUrl = getItemImg(o.n);
+        return '<div class="item-row ' + (open ? "open" : "") + '">' +
+          '<div class="row-head has-thumb mining-row-head" data-action="toggleRow" data-key="' + esc(key) + '">' +
+            '<span class="row-chev">' + ico("chev") + "</span>" +
+            thumbBox(imgUrl, o.n, "row-thumb", "ore") +
+            '<span class="row-name"><span class="rar-dot rar-' + esc(o.r || "common") + '"></span>' + esc(o.n) + ' <span class="tag">' + esc(o.method) + "</span></span>" +
+            '<span class="col-meta mono">Res ' + (o.apiRes != null ? o.apiRes + "%" : "—") + " · Inst " + (o.apiInst != null ? o.apiInst : "—") + "</span>" +
+            '<span class="col-size mono">' + esc(o.val || "—") + "</span>" +
+            '<span class="verdict ' + verdictClass(o.vc) + '">' + esc(o.ver || o.vc || "Sell") + "</span>" +
+          "</div>" +
+          (open ? '<div class="row-detail"><div class="item-detail-layout' + (imgUrl ? "" : " no-detail-img") + '">' +
+            (imgUrl ? thumbBox(imgUrl, o.n, "item-detail-img", "ore") : "") +
+            '<div class="detail-grid">' +
+              '<div class="dg-item"><span class="dg-lbl">Spawns</span><span class="dg-val">' + esc(o.spawns || "—") + "</span></div>" +
+              '<div class="dg-item"><span class="dg-lbl">Raw vs Refined</span><span class="dg-val mono">' + esc(o.rawVal || "—") + " -> " + esc(o.val || "—") + "</span></div>" +
+              '<div class="dg-item"><span class="dg-lbl">Rock Types</span><span class="dg-val">' + esc(o.rocks || "—") + "</span></div>" +
+              '<div class="dg-item"><span class="dg-lbl">Exact Stats</span><span class="dg-val mono">Resistance ' + (o.apiRes ?? "—") + "% · Instability " + (o.apiInst ?? "—") + " · Density " + (o.apiDens ?? "—") + (o.apiDecay ? " · Decay " + o.apiDecay + "/s" : "") + "</span></div>" +
+              (o.notes ? '<div class="dg-item full"><span class="dg-lbl">Notes</span><span class="dg-val">' + esc(o.notes) + "</span></div>" : "") +
+            "</div></div></div>" : "") +
+        "</div>";
+      }).join("");
+    } else {
+      const arr = window.MINING_DATA[state.miningTab] || [];
+      const filtered = q ? arr.filter(x => (x.name + " " + (x.mfr || "") + " " + (x.shops || "")).toLowerCase().includes(q)) : arr;
+      rowsHtml = filtered.map(x => {
+        const key = "mgear:" + state.miningTab + ":" + x.name;
+        const open = state.openRows.has(key);
+        const imgUrl = getItemImg(x.name);
+        const modsStr = Object.entries(x.mods || {}).map(([k, v]) => k.replace(/_/g, " ") + " " + (v > 0 ? "+" : "") + v + "%").join(" · ");
+        const eUrl = erkulItemUrl(x.name);
+        return '<div class="item-row ' + (open ? "open" : "") + '">' +
+          '<div class="row-head has-thumb" data-action="toggleRow" data-key="' + esc(key) + '">' +
+            '<span class="row-chev">' + ico("chev") + "</span>" +
+            thumbBox(imgUrl, x.name, "row-thumb", "mining") +
+            '<span class="row-name">' + esc(x.name) + (x.size ? ' <span class="tag">' + esc(x.size) + "</span>" : "") + (x.kind ? ' <span class="tag">' + esc(x.kind) + "</span>" : "") + "</span>" +
+            '<span class="col-meta mono">' + esc(modsStr || "—") + "</span>" +
+            '<span class="col-size mono">' + esc(x.price || (x.slots != null ? x.slots + " slots" : "—")) + "</span>" +
+          "</div>" +
+          (open ? '<div class="row-detail"><div class="item-detail-layout' + (imgUrl ? "" : " no-detail-img") + '">' +
+            (imgUrl ? thumbBox(imgUrl, x.name, "item-detail-img", "mining") : "") +
+            '<div class="detail-grid">' +
+              '<div class="dg-item"><span class="dg-lbl">Manufacturer</span><span class="dg-val">' + esc(x.mfr || "—") + "</span></div>" +
+              '<div class="dg-item"><span class="dg-lbl">Where to Buy / Get</span><span class="dg-val">' + esc(x.shops || "—") + "</span></div>" +
+              '<div class="dg-item full"><span class="dg-lbl">Exact Percentage Modifiers</span><span class="dg-val mono">' + esc(modsStr || "None") + "</span></div>" +
+            '</div></div><div class="detail-actions">' +
+              (eUrl ? '<a class="btn-sm" href="' + esc(eUrl) + '" target="_blank" rel="noopener">' + ico("ext") + "Open in Erkul</a>" : "") +
+            "</div></div>" : "") +
+        "</div>";
+      }).join("");
+    }
+
+    return secBanner("mining", "Mining Reference", "Mineral photos, exact resistance/instability percentages, ship/ROC/hand ores, lasers, modules & gadgets") +
+      subTabs +
+      '<div class="filter-bar">' +
+        '<div class="search-field">' + ico("search") + '<input type="text" data-bind="miningQuery" value="' + esc(state.miningQuery) + '" placeholder="Filter mining data..."></div>' +
+        (state.miningTab === "ores" ? '<select data-bind="miningMethod"><option value="ALL">All Methods</option><option value="Ship"' + (state.miningMethod === "Ship" ? " selected" : "") + '>Ship Mining</option><option value="ROC"' + (state.miningMethod === "ROC" ? " selected" : "") + '>ROC</option><option value="Hand"' + (state.miningMethod === "Hand" ? " selected" : "") + '>Hand</option></select>' : "") +
+      "</div>" +
+      '<div class="list-wrap">' + (rowsHtml || '<div class="empty">No matching mining entries.</div>') + "</div>";
+  }
+
+  function getBpHave(bpId, idx) {
+    const p = state.bpProgress && state.bpProgress[bpId];
+    return p ? Math.max(0, Number(p[idx]) || 0) : 0;
+  }
+  function getBpChecked(bpId, idx, need) {
+    return Boolean(state.bpChecks && state.bpChecks[bpId + ":" + idx]) || getBpHave(bpId, idx) >= need;
+  }
+  function renderCrafting() {
+    if (!window.CRAFTING_DATA) {
+      ensureData(["crafting", "media", "mining", "trade", "prices", "erkul", "wikelo", "loot-core"]).then(loaded => { if (loaded && state.view === "crafting") renderContent(); });
+      return secBanner("crafting", "Crafting Blueprints", "Loading Alpha 5.0 fabricator recipes...") + '<div class="empty">Loading crafting blueprints...</div>';
+    }
+    const subTabs = '<div class="subtabs">' +
+      '<button class="subtab ' + (state.craftTab === "recipes" ? "active" : "") + '" data-action="craftTab" data-val="recipes">All Blueprints <span class="cnt">' + fmtNum(window.CRAFTING_DATA.total) + "</span></button>" +
+      '<button class="subtab ' + (state.craftTab === "planner" ? "active" : "") + '" data-action="craftTab" data-val="planner">Crafting Planner <span class="cnt">' + state.plannerQueue.length + "</span></button>" +
+    "</div>";
+
+    if (state.craftTab === "planner") {
+      // Per-blueprint collapsible cards (NOT merged!) + optional Combined Totals collapsed by default
+      const grandTotals = {};
+      let grandCost = 0;
+
+      const cardsHtml = state.plannerQueue.map((entry, idx) => {
+        const r = window.CRAFTING_DATA.recipes.find(x => x.id === entry.id);
+        if (!r) return "";
+        const qty = Math.max(1, Number(entry.qty || 1));
+        const collapsed = state.collapsedPlans.has(r.id);
+        const fbIco = catIconName(r.cat);
+
+        // Aggregate identical ingredients within this single blueprint card
+        const bpIngs = {};
+        let bpCost = 0;
+        (r.ings || []).forEach(ing => {
+          const k = ing.n + "|" + (ing.u || "×") + "|" + (ing.mq || 0);
+          const lineQty = Number(ing.q || 1) * qty;
+          if (!bpIngs[k]) bpIngs[k] = { n: ing.n, q: 0, u: ing.u || "×", mq: ing.mq || 0 };
+          bpIngs[k].q = Math.round((bpIngs[k].q + lineQty) * 100) / 100;
+
+          // Accumulate into grand totals
+          const gk = ing.n + "|" + (ing.u || "×");
+          if (!grandTotals[gk]) grandTotals[gk] = { n: ing.n, q: 0, u: ing.u || "×", mq: 0 };
+          grandTotals[gk].q = Math.round((grandTotals[gk].q + lineQty) * 100) / 100;
+          if ((ing.mq || 0) > grandTotals[gk].mq) grandTotals[gk].mq = ing.mq;
+        });
+
+        const ingArr = Object.values(bpIngs);
+        let readyCount = 0;
+        const matRows = ingArr.map((it, ingIdx) => {
+          const info = resolveMaterialInfo(it.n);
+          const estCost = (info.bestBuyPrice && it.u === "SCU") ? Math.round(info.bestBuyPrice * it.q) : null;
+          if (estCost) { bpCost += estCost; grandCost += estCost; }
+          const mKey = "plan:" + r.id + ":" + it.n;
+          const mOpen = state.openMats.has(mKey);
+          const have = getBpHave(r.id, ingIdx);
+          const checked = getBpChecked(r.id, ingIdx, it.q);
+          if (checked) readyCount++;
+          const stepDelta = it.u === "SCU" ? 0.5 : 1;
+          return '<div class="mat-item ' + (mOpen ? "open" : "") + (checked ? " mat-done" : "") + '">' +
+            '<div class="mat-row plan-mat-row" data-action="toggleMat" data-key="' + esc(mKey) + '">' +
+              '<span class="row-chev">' + ico("chev") + "</span>" +
+              thumbBox(info.img, it.n, "mat-thumb", info.ore ? "ore" : "loot") +
+              '<span class="mat-name">' + esc(it.n) + (it.mq > 1 ? ' <span class="tag tag-wikelo mono">Q' + it.mq + "+</span>" : "") + "</span>" +
+              '<span class="mat-qty mono">' + it.q + " " + esc(it.u) + "</span>" +
+              '<span class="mat-where">' + esc(shortGetSummary(it.n)) + "</span>" +
+              '<div class="plan-ing-ctrl mono">' +
+                '<button class="btn-xs ' + (checked ? "active" : "") + '" data-action="toggleBpCheck" data-bp="' + esc(r.id) + '" data-idx="' + ingIdx + '" data-need="' + it.q + '" title="Mark ready" aria-label="Mark ' + esc(it.n) + ' ready">' + ico("check") + "</button>" +
+                '<button class="btn-xs" data-action="bpStep" data-bp="' + esc(r.id) + '" data-idx="' + ingIdx + '" data-delta="' + (-stepDelta) + '" data-need="' + it.q + '">−</button>' +
+                '<span>' + have + "/" + it.q + "</span>" +
+                '<button class="btn-xs" data-action="bpStep" data-bp="' + esc(r.id) + '" data-idx="' + ingIdx + '" data-delta="' + stepDelta + '" data-need="' + it.q + '">+</button>' +
+              "</div>" +
+            "</div>" +
+            (mOpen ? renderMaterialDropdown(it.n, it.mq) : "") +
+          "</div>";
+        }).join("");
+
+        return '<div class="plan-card ' + (collapsed ? "collapsed" : "") + '">' +
+          '<div class="plan-card-hd">' +
+            '<button class="plan-toggle" data-action="togglePlanCard" data-id="' + esc(r.id) + '">' +
+              '<span class="row-chev">' + ico("chev") + "</span>" +
+              thumbBox(getItemImg(r.n), r.n, "row-thumb", fbIco) +
+              '<div class="plan-title"><strong>' + esc(r.n) + '</strong><span class="muted">' + esc(r.cat) + " · " + esc(r.tl || "—") + " · " + readyCount + "/" + ingArr.length + " ready</span></div>" +
+            "</button>" +
+            '<div class="plan-controls">' +
+              '<span class="plan-sub mono">' + (bpCost > 0 ? "Est. buy: " + fmtNum(bpCost) + " aUEC" : "Gather / Mine") + "</span>" +
+              '<div class="qty-controls mono">' +
+                '<button class="btn-xs" data-action="planQty" data-idx="' + idx + '" data-delta="-1">−</button>' +
+                '<span>' + qty + "×</span>" +
+                '<button class="btn-xs" data-action="planQty" data-idx="' + idx + '" data-delta="1">+</button>' +
+              "</div>" +
+              '<button class="btn-xs" data-action="removePlan" data-idx="' + idx + '" title="Remove">' + ico("close") + "</button>" +
+            "</div>" +
+          "</div>" +
+          (collapsed ? "" : '<div class="plan-card-body">' + matRows + ((r.ings||[]).length ? '<div class="detail-actions">' + gpStartButton("crafting", r.id) + '</div>' : "") + "</div>") +
+        "</div>";
+      }).join("");
+
+      const combinedRows = Object.values(grandTotals).map(it => {
+        const info = resolveMaterialInfo(it.n);
+        const estCost = info.bestBuyPrice ? Math.round(info.bestBuyPrice * it.q) : null;
+        const mKey = "plancomb:" + it.n;
+        const mOpen = state.openMats.has(mKey);
+        return '<div class="mat-item ' + (mOpen ? "open" : "") + '">' +
+          '<div class="mat-row" data-action="toggleMat" data-key="' + esc(mKey) + '">' +
+            '<span class="row-chev">' + ico("chev") + "</span>" +
+            thumbBox(info.img, it.n, "mat-thumb", info.ore ? "ore" : "loot") +
+            '<span class="mat-name">' + esc(it.n) + (it.mq > 1 ? ' <span class="tag tag-wikelo mono">Q' + it.mq + "+</span>" : "") + "</span>" +
+            '<span class="mat-qty mono">' + it.q + " " + esc(it.u) + "</span>" +
+            '<span class="mat-where">' + esc(shortGetSummary(it.n)) + "</span>" +
+            '<span class="mat-cost mono">' + (estCost ? fmtNum(estCost) + " aUEC" : "Gather") + "</span>" +
+          "</div>" +
+          (mOpen ? renderMaterialDropdown(it.n, it.mq) : "") +
+        "</div>";
+      }).join("");
+
+      const combinedBox = state.plannerQueue.length ? '<div class="plan-card combined-card ' + (state.combinedOpen ? "" : "collapsed") + '">' +
+        '<div class="plan-card-hd">' +
+          '<button class="plan-toggle" data-action="toggleCombined">' +
+            '<span class="row-chev">' + ico("chev") + "</span>" +
+            '<div class="plan-title"><strong>Combined Totals (Optional)</strong><span class="muted">' + Object.keys(grandTotals).length + " unique materials across " + state.plannerQueue.length + " blueprints · Click to " + (state.combinedOpen ? "collapse" : "expand") + "</span></div>" +
+          "</button>" +
+          '<span class="plan-sub mono">' + (grandCost > 0 ? "Grand est. buy: " + fmtNum(grandCost) + " aUEC" : "Gather / Mine") + "</span>" +
+        "</div>" +
+        (state.combinedOpen ? '<div class="plan-card-body">' + combinedRows + "</div>" : "") +
+      "</div>" : "";
+
+      return secBanner("crafting", "Crafting Planner",
+        "Each queued blueprint stays in its own card with quantity stepper, cost subtotal & clickable material dropdowns",
+        '<button class="btn-sm active" data-action="craftTab" data-val="recipes">' + ico("plus") + "Add More Blueprints</button>"
+      ) + subTabs +
+      (state.plannerQueue.length ? '<div class="plan-stack">' + cardsHtml + combinedBox + "</div>" : '<div class="empty">No blueprints queued yet. Click "Add to Planner" on any recipe.</div>');
+    }
+
+    const q = state.craftQuery.trim().toLowerCase();
+    let list = window.CRAFTING_DATA.recipes;
+    if (state.craftCat !== "ALL") list = list.filter(r => r.cat === state.craftCat);
+    if (q) list = list.filter(r => (r.n + " " + r.cat + " " + (r.sub || "")).toLowerCase().includes(q));
+    const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+    if (state.craftPage > totalPages) state.craftPage = 1;
+    const slice = list.slice((state.craftPage - 1) * PAGE_SIZE, state.craftPage * PAGE_SIZE);
+
+    const rowsHtml = slice.map(r => {
+      const key = "craft:" + r.id;
+      const open = state.openRows.has(key);
+      const inPlan = state.plannerQueue.some(x => x.id === r.id);
+      const imgUrl = getItemImg(r.n);
+      const fbIco = catIconName(r.cat);
+      const eUrl = ERKUL_EXCLUDED_BPS.has(r.id) ? null : (erkulBpUrl(r.id) || erkulItemUrl(r.n));
+
+      let ingListHtml = "";
+      if (open) {
+        ingListHtml = '<div class="mat-list">' + (r.ings || []).map((ing, idx) => {
+          const mKey = "craft:" + r.id + ":" + idx + ":" + ing.n;
+          const mOpen = state.openMats.has(mKey);
+          const info = resolveMaterialInfo(ing.n);
+          return '<div class="mat-item ' + (mOpen ? "open" : "") + '">' +
+            '<div class="mat-row" data-action="toggleMat" data-key="' + esc(mKey) + '">' +
+              '<span class="row-chev">' + ico("chev") + "</span>" +
+              thumbBox(info.img, ing.n, "mat-thumb", info.ore ? "ore" : "loot") +
+              '<span class="mat-name">' + esc(ing.n) + (ing.mq > 1 ? ' <span class="tag tag-wikelo mono">Q' + ing.mq + "+</span>" : "") + "</span>" +
+              '<span class="mat-qty mono">' + ing.q + " " + esc(ing.u || "×") + "</span>" +
+              '<span class="mat-where">' + esc(shortGetSummary(ing.n)) + "</span>" +
+            "</div>" +
+            (mOpen ? renderMaterialDropdown(ing.n, ing.mq) : "") +
+          "</div>";
+        }).join("") + "</div>";
+      }
+
+      return '<div class="item-row ' + (open ? "open" : "") + '">' +
+        '<div class="row-head has-thumb craft-row-head" data-action="toggleRow" data-key="' + esc(key) + '">' +
+          '<span class="row-chev">' + ico("chev") + "</span>" +
+          thumbBox(imgUrl, r.n, "row-thumb", fbIco) +
+          '<span class="row-name"><span class="rar-dot rar-' + esc(r.r || "common") + '"></span>' + esc(r.n) + "</span>" +
+          '<span class="col-meta">' + esc(r.cat) + (r.sub ? " · " + esc(r.sub) : "") + "</span>" +
+          '<span class="col-size mono">' + esc(r.tl || "—") + " · " + (r.ings ? r.ings.length : 0) + " ing.</span>" +
+        "</div>" +
+        (open ? '<div class="row-detail"><div class="item-detail-layout' + (imgUrl ? "" : " no-detail-img") + '">' +
+          (imgUrl ? thumbBox(imgUrl, r.n, "item-detail-img", fbIco) : "") +
+          '<div class="detail-grid">' +
+            (r.srcN ? '<div class="dg-item full"><span class="dg-lbl">Blueprint Source</span><span class="dg-val">' + esc(r.srcN) + "</span></div>" : "") +
+            '<div class="dg-item full"><span class="dg-lbl">Required Materials (Click Any Material for Full Sources & Stats)</span>' + ingListHtml + "</div>" +
+          '</div></div><div class="detail-actions">' +
+            '<button class="btn-sm ' + (inPlan ? "active" : "") + '" data-action="togglePlanner" data-id="' + esc(r.id) + '">' + ico(inPlan ? "check" : "plus") + (inPlan ? "In Planner" : "Add to Planner") + "</button>"  +
+            ((r.ings||[]).length ? gpStartButton("crafting", r.id) : "") +
+            (eUrl ? '<a class="btn-sm" href="' + esc(eUrl) + '" target="_blank" rel="noopener">' + ico("ext") + "Compare in Erkul</a>" : "") +
+          "</div></div>" : "") +
+      "</div>";
+    }).join("");
+
+    const pager = totalPages > 1 ? '<div class="pager">' +
+      '<button class="btn-sm" data-action="craftPage" data-val="' + Math.max(1, state.craftPage - 1) + '"' + (state.craftPage === 1 ? " disabled" : "") + ">Prev</button>" +
+      '<span class="mono">Page ' + state.craftPage + " / " + totalPages + "</span>" +
+      '<button class="btn-sm" data-action="craftPage" data-val="' + Math.min(totalPages, state.craftPage + 1) + '"' + (state.craftPage === totalPages ? " disabled" : "") + ">Next</button>" +
+    "</div>" : "";
+
+    return secBanner("crafting", "Crafting Blueprints", fmtNum(window.CRAFTING_DATA.total) + " Alpha 5.0 fabricator recipes · Click any ingredient for inline mining, loot & buy sources") +
+      subTabs +
+      '<div class="filter-bar">' +
+        '<div class="search-field">' + ico("search") + '<input type="text" data-bind="craftQuery" value="' + esc(state.craftQuery) + '" placeholder="Search blueprints (QuadraCell, FR-86, Metamaterial)..."></div>' +
+        '<select data-bind="craftCat"><option value="ALL">All Categories</option>' + window.CRAFTING_DATA.categories.map(c => '<option value="' + esc(c) + '"' + (state.craftCat === c ? " selected" : "") + ">" + esc(c) + "</option>").join("") + "</select>" +
+        '<span class="result-meta">' + fmtNum(list.length) + " recipes</span>" +
+      "</div>" +
+      '<div class="list-wrap">' + (rowsHtml || '<div class="empty">No matching blueprints.</div>') + "</div>" + pager;
+  }
+
+  function isWikeloStarred(id) {
+    return Array.isArray(state.wikeloStars) && state.wikeloStars.includes(String(id));
+  }
+  function getWikHave(tradeId, idx) {
+    const p = state.wikeloProgress && state.wikeloProgress[tradeId];
+    return p ? Math.max(0, Number(p[idx]) || 0) : 0;
+  }
+
+  function renderWikelo() {
+    if (!window.WDATA) {
+      ensureData(["wikelo", "media", "mining", "trade", "prices", "erkul", "loot-core"]).then(loaded => { if (loaded && state.view === "wikelo") renderContent(); });
+      return secBanner("wikelo", "Wikelo Trades", "Loading Wikelo contracts...") + '<div class="empty">Loading Wikelo trades...</div>';
+    }
+    const q = state.wikeloQuery.trim().toLowerCase();
+    let list = window.WDATA.trades;
+    if (state.wikeloOnlyStarred) list = list.filter(t => isWikeloStarred(t.id));
+    if (state.wikeloCat !== "ALL") list = list.filter(t => t.category === state.wikeloCat);
+    if (q) list = list.filter(t => (t.name + " " + (t.contract || "") + " " + (t.what || "")).toLowerCase().includes(q));
+
+    const starredTrades = window.WDATA.trades.filter(t => isWikeloStarred(t.id));
+    let overviewHtml = "";
+    if (starredTrades.length) {
+      const combined = new Map();
+      const tradePills = starredTrades.map(t => {
+        const items = t.items || [];
+        let doneItems = 0;
+        items.forEach((it, idx) => {
+          const have = getWikHave(t.id, idx);
+          if (have >= it.qty) doneItems++;
+          const k = norm(it.item) + "|" + (it.unit || "×");
+          if (!combined.has(k)) combined.set(k, { item: it.item, unit: it.unit || "×", need: 0, have: 0 });
+          const cur = combined.get(k);
+          cur.need += Number(it.qty) || 0;
+          cur.have += Math.min(Number(it.qty) || 0, have);
+        });
+        return '<div class="wik-star-pill">' +
+          '<button class="btn-xs" data-action="toggleRow" data-key="wikelo:' + esc(t.id) + '">' + esc(t.name) + ' <span class="mono muted">' + doneItems + "/" + items.length + "</span></button>" +
+          '<button class="btn-xs" data-action="toggleWikeloStar" data-val="' + esc(t.id) + '" title="Unstar">' + ico("close") + "</button>" +
+        "</div>";
+      }).join("");
+      const combRows = [...combined.values()].map(c => {
+        const info = resolveMaterialInfo(c.item);
+        const mKey = "wikov:" + c.item;
+        const mOpen = state.openMats.has(mKey);
+        const rem = Math.max(0, c.need - c.have);
+        return '<div class="mat-item ' + (mOpen ? "open" : "") + (rem === 0 ? " mat-done" : "") + '">' +
+          '<div class="mat-row" data-action="toggleMat" data-key="' + esc(mKey) + '">' +
+            '<span class="row-chev">' + ico("chev") + "</span>" +
+            thumbBox(info.img, c.item, "mat-thumb", info.ore ? "ore" : "wikelo") +
+            '<span class="mat-name">' + esc(c.item) + "</span>" +
+            '<span class="mat-qty mono">' + c.have + " / " + c.need + " " + esc(c.unit) + "</span>" +
+            '<span class="mat-where">' + esc(shortGetSummary(c.item)) + "</span>" +
+            '<span class="mat-cost mono">' + (rem === 0 ? "Done" : rem + " left") + "</span>" +
+          "</div>" +
+          (mOpen ? renderMaterialDropdown(c.item, 0) : "") +
+        "</div>";
+      }).join("");
+      overviewHtml = '<div class="panel-box wik-overview">' +
+        '<div class="panel-head"><span>Starred Wikelo Overview Checklist (' + starredTrades.length + ' starred)</span><span class="mono muted">' + combined.size + ' unique turn-in items</span></div>' +
+        '<div class="wik-star-list">' + tradePills + "</div>" +
+        '<div class="mat-list" style="margin-top:10px">' + combRows + "</div>" +
+      "</div>";
+    }
+
+    const metaCards = Object.entries(window.WDATA.metamaterials || {}).map(([name, m]) =>
+      '<div class="meta-card"><div class="meta-name">' + esc(name) + ' <span class="mono muted">' + esc(m.craftTime) + "</span></div>" +
+      '<div class="meta-ings-list">' + (m.ingredients || []).map((i, idx) => {
+        const mKey = "meta:" + name + ":" + idx + ":" + i.item;
+        const mOpen = state.openMats.has(mKey);
+        return '<div class="meta-ing-wrap">' +
+          '<button class="mat-ref-btn ' + (mOpen ? "active" : "") + '" data-action="toggleMat" data-key="' + esc(mKey) + '">' +
+            esc(i.qty + " " + i.unit + " " + i.item + (i.minQuality ? " Q" + i.minQuality + "+" : "")) +
+          "</button>" +
+          (mOpen ? renderMaterialDropdown(i.item, i.minQuality) : "") +
+        "</div>";
+      }).join("") + "</div></div>"
+    ).join("");
+
+    const rowsHtml = list.map(t => {
+      const key = "wikelo:" + t.id;
+      const open = state.openRows.has(key);
+      const listed = isListed(key);
+      const starred = isWikeloStarred(t.id);
+      const imgUrl = getItemImg(t.name);
+      const isShipCat = /ship|vehicle/i.test(t.category || "");
+      const shipCls = window.ERKUL_MAP && window.ERKUL_MAP.ships && window.ERKUL_MAP.ships[t.name.toLowerCase()];
+
+      let turnInHtml = "";
+      if (open) {
+        turnInHtml = '<div class="mat-list">' + (t.items || []).map((it, idx) => {
+          const mKey = "wik:" + t.id + ":" + idx + ":" + it.item;
+          const mOpen = state.openMats.has(mKey);
+          const info = resolveMaterialInfo(it.item);
+          const have = getWikHave(t.id, idx);
+          const done = have >= it.qty;
+          return '<div class="mat-item ' + (mOpen ? "open" : "") + (done ? " mat-done" : "") + '">' +
+            '<div class="mat-row plan-mat-row" data-action="toggleMat" data-key="' + esc(mKey) + '">' +
+              '<span class="row-chev">' + ico("chev") + "</span>" +
+              thumbBox(info.img, it.item, "mat-thumb", info.ore ? "ore" : "wikelo") +
+              '<span class="mat-name">' + esc(it.item) + "</span>" +
+              '<span class="mat-qty mono">' + it.qty + " " + esc(it.unit || "×") + "</span>" +
+              '<span class="mat-where">' + esc(shortGetSummary(it.item)) + "</span>" +
+              '<div class="plan-ing-ctrl mono">' +
+                '<button class="btn-xs" data-action="wikStep" data-trade="' + esc(t.id) + '" data-idx="' + idx + '" data-delta="-1" data-need="' + it.qty + '">−</button>' +
+                '<span>' + have + "/" + it.qty + "</span>" +
+                '<button class="btn-xs" data-action="wikStep" data-trade="' + esc(t.id) + '" data-idx="' + idx + '" data-delta="1" data-need="' + it.qty + '">+</button>' +
+              "</div>" +
+            "</div>" +
+            (mOpen ? renderMaterialDropdown(it.item, 0) : "") +
+          "</div>";
+        }).join("") + "</div>";
+      }
+
+      const detailLayoutCls = "item-detail-layout" + (!imgUrl ? " no-detail-img" : (isShipCat ? " has-wide" : ""));
+      return '<div class="item-row ' + (open ? "open" : "") + '">' +
+        '<div class="row-head has-wide-thumb wikelo-row-head" data-action="toggleRow" data-key="' + esc(key) + '">' +
+          '<span class="row-chev">' + ico("chev") + "</span>" +
+          thumbBox(imgUrl, t.name, "row-thumb-wide", isShipCat ? "ship" : "wikelo") +
+          '<span class="row-name">' + esc(t.name) + (t.exclusive ? ' <span class="tag tag-wikelo">Exclusive</span>' : "") + "</span>" +
+          '<span class="col-meta">' + esc(t.category) + " · " + esc(t.contract || "—") + "</span>" +
+          '<span class="col-size mono">' + (t.items ? t.items.length : 0) + " items</span>" +
+          '<button class="btn-xs wik-star-btn ' + (starred ? "active" : "") + '" data-action="toggleWikeloStar" data-val="' + esc(t.id) + '" aria-label="' + (starred ? "Unstar " : "Star ") + esc(t.name) + '" title="' + (starred ? "Remove from Starred Overview" : "Star for Overview Checklist") + '">' + ico(starred ? "starFill" : "star") + "</button>" +
+        "</div>" +
+        (open ? '<div class="row-detail"><div class="' + detailLayoutCls + '">' +
+          (imgUrl ? thumbBox(imgUrl, t.name, isShipCat ? "item-detail-wide" : "item-detail-img", isShipCat ? "ship" : "wikelo") : "") +
+          '<div class="detail-grid">' +
+            '<div class="dg-item full"><span class="dg-lbl">Reward Summary</span><span class="dg-val">' + esc(t.what || "—") + "</span></div>" +
+            '<div class="dg-item full"><span class="dg-lbl">Required Turn-In Items (Click Any Item for Sources)</span>' + turnInHtml + "</div>" +
+          '</div></div><div class="detail-actions">' +
+            '<button class="btn-sm ' + (starred ? "active" : "") + '" data-action="toggleWikeloStar" data-val="' + esc(t.id) + '">' + ico(starred ? "starFill" : "star") + (starred ? "Starred" : "Star Trade") + "</button>" +
+            '<button class="btn-sm ' + (listed ? "active" : "") + '" data-action="toggleList" data-id="' + esc(key) + '" data-name="' + esc(t.name) + '" data-cat="Wikelo Trade">' + ico(listed ? "check" : "plus") + (listed ? "In My List" : "Track in My List") + "</button>" +
+            gpStartButton("wikelo", t.id) +
+            (shipCls ? '<a class="btn-sm" href="https://www.erkul.games/ship/' + esc(shipCls.toLowerCase()) + '" target="_blank" rel="noopener">' + ico("ext") + "Open in Erkul</a>" : "") +
+          "</div></div>" : "") +
+      "</div>";
+    }).join("");
+
+    return secBanner("wikelo", "Wikelo Trades",
+      window.WDATA.trades.length + " contracts · Verified for " + window.WDATA.version + " · Click any turn-in material for inline sources",
+      '<button class="btn-sm" data-action="nav" data-val="guide">' + ico("guide") + "Beginner Guide</button>"
+    ) +
+      overviewHtml +
+      '<div class="meta-strip">' + metaCards + "</div>" +
+      '<div class="filter-bar">' +
+        '<div class="search-field">' + ico("search") + '<input type="text" data-bind="wikeloQuery" value="' + esc(state.wikeloQuery) + '" placeholder="Search Wikelo rewards & contracts..."></div>' +
+        '<select data-bind="wikeloCat"><option value="ALL">All Categories</option>' + window.WDATA.categories.map(c => '<option value="' + esc(c) + '"' + (state.wikeloCat === c ? " selected" : "") + ">" + esc(c) + "</option>").join("") + "</select>" +
+        '<button class="chip-btn ' + (state.wikeloOnlyStarred ? "active" : "") + '" data-action="toggleWikeloStarFilter">' + ico("star") + "Starred (" + starredTrades.length + ")</button>" +
+        '<span class="result-meta">' + list.length + " trades</span>" +
+      "</div>" +
+      '<div class="list-wrap">' + (rowsHtml || '<div class="empty">No matching Wikelo trades.</div>') + "</div>";
+  }
+
+  function renderGuide() {
+    if (!window.WDATA) {
+      ensureData(["wikelo", "media"]).then(loaded => { if (loaded && state.view === "guide") renderContent(); });
+      return secBanner("guide", "Wikelo Beginner Guide", "Loading guide...") + '<div class="empty">Loading Wikelo guide...</div>';
+    }
+    const shipTrades = window.WDATA.trades.filter(t => t.category === "Ships");
+    return secBanner("guide", "Wikelo Beginner Guide",
+      "Step-by-step day-1 walkthrough — rep tiers, Favor conversions, Metamaterials, and all " + shipTrades.length + " ship rewards"
+    ) +
+      '<div class="guide-grid">' +
+        '<div class="panel-box"><h3>1. Reputation Tiers</h3><p class="muted">Complete the intro contract "Wikelo Arrive to System" first. Reputation unlocks higher-tier ship & armor exchanges.</p>' +
+          '<div class="kpi-mini mono"><div><span>New Customer</span><strong>0 rep</strong></div><div><span>Very Good Customer</span><strong>340 rep</strong></div><div><span>Very Best Customer</span><strong>999 rep</strong></div></div></div>' +
+        '<div class="panel-box"><h3>2. Wikelo Favor Conversions</h3><p class="muted">1 Wikelo Favor can be traded using any of these four currencies:</p>' +
+          '<ul class="clean-list mono"><li>50 × MG Scrip = 1 Favor</li><li>50 × Council Scrip = 1 Favor</li><li>50 × Carinite = 1 Favor</li><li>12 × Irradiated Valakkar Pearl (AA) = 1 Favor</li></ul></div>' +
+        '<div class="panel-box"><h3>3. Polaris Bits & Quantainium</h3><p class="muted">1 Polaris Bit requires 24 SCU of <strong>refined</strong> Quantainium (Idris-P War Special needs 50 Bits = 1,200 SCU).</p>' +
+          '<p class="muted">Raw Quantainium decays at 0.07/s in Alpha 5.0 game files — head straight to a refinery once extracted.</p></div>' +
+        '<div class="panel-box"><h3>4. Wikelo Ship Rewards (' + shipTrades.length + ')</h3><p class="muted">Click any ship contract to inspect turn-in requirements in Wikelo Trades.</p>' +
+          '<div class="tag-row">' + shipTrades.slice(0, 18).map(t => '<button class="btn-sm" data-action="jumpWikelo" data-val="' + esc(t.name) + '">' + esc(t.name) + "</button>").join("") + "</div></div>" +
+      "</div>";
+  }
+
+  function renderTrade() {
+    if (!window.TRADE_DATA) {
+      ensureData(["trade", "prices", "media", "mining", "ships"]).then(loaded => { if (loaded && state.view === "trade") renderContent(); });
+      return secBanner("trade", "Trade & Commodities", "Loading UEX terminals...") + '<div class="empty">Loading trade data...</div>';
+    }
+    const subTabs = '<div class="subtabs">' +
+      '<button class="subtab ' + (state.tradeTab === "commodities" ? "active" : "") + '" data-action="tradeTab" data-val="commodities">Commodities <span class="cnt">' + window.TRADE_DATA.commodityCount + "</span></button>" +
+      '<button class="subtab ' + (state.tradeTab === "routes" ? "active" : "") + '" data-action="tradeTab" data-val="routes">Route Finder</button>' +
+    "</div>";
+
+    if (state.tradeTab === "routes") {
+      const ship = SHIP_BY_ID[state.routeShipId] || SHIPS.find(s => s.cargo >= 100) || SHIPS[0];
+      const scu = Math.max(1, ship ? ship.cargo : 400);
+      const budget = Math.max(10000, Number(state.routeBudget) || 500000);
+      const routes = window.TRADE_DATA.commodities
+        .filter(c => c.bb && c.bs && c.m > 0 && c.bb[1] > 0)
+        .map(c => {
+          const buyStock = (c.bb[2] != null && Number(c.bb[2]) > 0) ? Number(c.bb[2]) : null;
+          const capByStock = buyStock !== null ? Math.min(scu, buyStock) : scu;
+          const units = Math.min(capByStock, Math.floor(budget / c.bb[1]));
+          const roiPct = Math.round((c.m / c.bb[1]) * 100);
+          const singleTerm = ((c.b || []).length <= 1 || (c.s || []).length <= 1);
+          const outlier = singleTerm && (roiPct > 150 || (buyStock !== null && buyStock < 5));
+          return { c, units, buyStock, roiPct, outlier, profit: units * c.m, buyT: window.TRADE_DATA.terminals[c.bb[0]], sellT: window.TRADE_DATA.terminals[c.bs[0]] };
+        })
+        .filter(r => r.units > 0 && r.buyT && r.sellT)
+        .sort((a, b) => (a.outlier === b.outlier ? b.profit - a.profit : (a.outlier ? 1 : -1)))
+        .slice(0, 25);
+
+      const cargoShips = SHIPS.filter(s => s.cargo > 0).sort((a, b) => b.cargo - a.cargo);
+      return secBanner("trade", "Trade Route Finder", "Calculates top single-hop profit from live UEX terminal buy/sell data") +
+        subTabs +
+        '<div class="filter-bar">' +
+          '<select data-bind="routeShipId">' + cargoShips.map(s => '<option value="' + esc(s.id) + '"' + (state.routeShipId === s.id ? " selected" : "") + ">" + esc(s.full) + " (" + s.cargo + " SCU)</option>").join("") + "</select>" +
+          '<div class="search-field"><span class="mono muted" style="font-size:12px">Budget</span><input type="number" data-bind="routeBudget" value="' + esc(state.routeBudget) + '" step="50000"></div>' +
+          (ship && ship.erkul ? '<a class="btn-sm" href="' + esc(ship.erkul) + '" target="_blank" rel="noopener">' + ico("ext") + esc(ship.name) + " in Erkul</a>" : "") +
+        "</div>" +
+        '<div class="list-wrap">' + routes.map(r =>
+          '<div class="item-row"><div class="row-head trade-row-head">' +
+            "<span></span>" +
+            '<span class="row-name">' + esc(r.c.n) + ' <span class="tag">' + r.units + " SCU</span>" + (r.outlier ? ' <span class="tag tag-ill" title="Single-terminal spread: ROI ' + r.roiPct + '% / stock ' + (r.buyStock != null ? r.buyStock : "unknown") + '">Outlier · ' + (r.buyStock != null && r.buyStock < 5 ? "Stock " + r.buyStock : r.roiPct + "% ROI") + "</span>" : "") + "</span>" +
+            '<span class="col-meta">' + esc(r.buyT[0]) + " -> " + esc(r.sellT[0]) + "</span>" +
+            '<span class="col-size mono">+' + fmtNum(r.c.m) + "/SCU</span>" +
+            '<span class="verdict v-craft mono">+' + fmtNum(r.profit) + " aUEC</span>" +
+          "</div></div>"
+        ).join("") + "</div>";
+    }
+
+    const q = state.tradeQuery.trim().toLowerCase();
+    const kinds = [...new Set(window.TRADE_DATA.commodities.map(c => c.kind).filter(Boolean))].sort();
+    let list = window.TRADE_DATA.commodities;
+    if (state.tradeKind !== "ALL") list = list.filter(c => c.kind === state.tradeKind);
+    if (q) list = list.filter(c => (c.n + " " + c.code + " " + c.kind).toLowerCase().includes(q));
+
+    const rowsHtml = list.map(c => {
+      const key = "trade:" + c.id;
+      const open = state.openRows.has(key);
+      const buyT = c.bb && window.TRADE_DATA.terminals[c.bb[0]];
+      const sellT = c.bs && window.TRADE_DATA.terminals[c.bs[0]];
+      return '<div class="item-row ' + (open ? "open" : "") + '">' +
+        '<div class="row-head trade-row-head" data-action="toggleRow" data-key="' + esc(key) + '">' +
+          '<span class="row-chev">' + ico("chev") + "</span>" +
+          '<span class="row-name">' + esc(c.n) + ' <span class="tag mono">' + esc(c.code) + "</span>" + (c.ill ? ' <span class="tag tag-ill">Illegal</span>' : "") + "</span>" +
+          '<span class="col-meta">' + esc(c.kind) + "</span>" +
+          '<span class="col-size mono">Buy ' + (c.bb ? fmtNum(c.bb[1]) : "—") + " · Sell " + (c.bs ? fmtNum(c.bs[1]) : "—") + "</span>" +
+          '<span class="verdict ' + (c.m > 0 ? "v-craft" : "v-use") + ' mono">+' + fmtNum(c.m) + "/SCU</span>" +
+        "</div>" +
+        (open ? '<div class="row-detail">' +
+          (rawOreFor(c.n) ? '<div class="trade-ore-image">' + thumbBox(getItemImg(c.n), c.n, "mat-dd-img", "ore") + "<span>" + esc(c.n) + "</span></div>" : "") + '<div class="detail-grid">' +
+          '<div class="dg-item"><span class="dg-lbl">Best Buy Terminal</span><span class="dg-val">' + (buyT ? esc(buyT[1]) + " (" + esc(buyT[2]) + ") — " + fmtNum(c.bb[1]) + " aUEC" : "Not buyable") + "</span></div>" +
+          '<div class="dg-item"><span class="dg-lbl">Best Sell Terminal</span><span class="dg-val">' + (sellT ? esc(sellT[1]) + " (" + esc(sellT[2]) + ") — " + fmtNum(c.bs[1]) + " aUEC" : "—") + "</span></div>" +
+        "</div>" + renderMarket(c.n) + "</div>" : "") +
+      "</div>";
+    }).join("");
+
+    return secBanner("trade", "Trade & Commodities", window.TRADE_DATA.commodityCount + " commodities across " + Object.keys(window.TRADE_DATA.terminals).length + " terminals") +
+      subTabs +
+      '<div class="filter-bar">' +
+        '<div class="search-field">' + ico("search") + '<input type="text" data-bind="tradeQuery" value="' + esc(state.tradeQuery) + '" placeholder="Search commodity or ticker..."></div>' +
+        '<select data-bind="tradeKind"><option value="ALL">All Types</option>' + kinds.map(k => '<option value="' + esc(k) + '"' + (state.tradeKind === k ? " selected" : "") + ">" + esc(k) + "</option>").join("") + "</select>" +
+        '<span class="result-meta">' + list.length + " commodities</span>" +
+      "</div>" +
+      '<div class="list-wrap">' + (rowsHtml || '<div class="empty">No matching commodities.</div>') + "</div>";
+  }
+
+  function renderMyList() {
+    const items = state.myList.items || [];
+    const rowsHtml = items.map((it, idx) => {
+      const mKey = "mylist:" + idx + ":" + it.name;
+      const mOpen = state.openMats.has(mKey);
+      return '<div class="item-row ' + (mOpen ? "open" : "") + '">' +
+        '<div class="row-head has-thumb" data-action="toggleMat" data-key="' + esc(mKey) + '">' +
+          '<span class="row-chev">' + ico("chev") + "</span>" +
+          thumbBox(getItemImg(it.name), it.name, "row-thumb", "loot") +
+          '<span class="row-name">' + esc(it.name) + ' <span class="tag">' + esc(it.category) + "</span></span>" +
+          '<span class="col-meta">' + esc(shortGetSummary(it.name)) + "</span>" +
+          '<div class="qty-controls mono">' +
+            '<button class="btn-xs" data-action="listQty" data-idx="' + idx + '" data-delta="-1">−</button>' +
+            '<span>' + (it.have || 0) + " / " + (it.need || 1) + "</span>" +
+            '<button class="btn-xs" data-action="listQty" data-idx="' + idx + '" data-delta="1">+</button>' +
+            '<button class="btn-xs" data-action="acGpSend" data-val="' + idx + '" aria-label="Send ' + esc(it.name) + ' to group project">Send to project</button>' +
+            '<button class="btn-xs" data-action="removeList" data-idx="' + idx + '">' + ico("close") + "</button>" +
+          "</div>" +
+        "</div>" +
+        (mOpen ? '<div class="row-detail">' + renderMaterialDropdown(it.name, 0) + "</div>" : "") +
+      "</div>";
+    }).join("");
+
+    let totalsHtml = "";
+    if (items.length) {
+      const combined = new Map();
+      let estTotalBuy = 0;
+      items.forEach(it => {
+        const needMult = Math.max(1, Number(it.need) || 1);
+        const idStr = String(it.id || "");
+        if (idStr.startsWith("wikelo:") && window.WDATA && window.WDATA.trades) {
+          const tr = window.WDATA.trades.find(t => "wikelo:" + t.id === idStr);
+          if (tr && Array.isArray(tr.items)) {
+            tr.items.forEach((ti, tiIdx) => {
+              const k = norm(ti.item) + "|" + (ti.unit || "×");
+              if (!combined.has(k)) combined.set(k, { name: ti.item, unit: ti.unit || "×", need: 0, have: 0 });
+              const c = combined.get(k);
+              c.need += (Number(ti.qty) || 1) * needMult;
+              c.have += Math.min((Number(ti.qty) || 1) * needMult, getWikHave(tr.id, tiIdx));
+            });
+            return;
+          }
+        }
+        const k = norm(it.name) + "|×";
+        if (!combined.has(k)) combined.set(k, { name: it.name, unit: "×", need: 0, have: 0 });
+        const c = combined.get(k);
+        c.need += needMult;
+        c.have += Math.min(needMult, Number(it.have) || 0);
+      });
+      const combRows = [...combined.values()].map(c => {
+        const info = resolveMaterialInfo(c.name);
+        const rem = Math.max(0, c.need - c.have);
+        const buyEst = info.bestBuyPrice ? Math.round(info.bestBuyPrice * rem) : 0;
+        estTotalBuy += buyEst;
+        const mKey = "mltot:" + c.name;
+        const mOpen = state.openMats.has(mKey);
+        return '<div class="mat-item ' + (mOpen ? "open" : "") + (rem === 0 ? " mat-done" : "") + '">' +
+          '<div class="mat-row" data-action="toggleMat" data-key="' + esc(mKey) + '">' +
+            '<span class="row-chev">' + ico("chev") + "</span>" +
+            thumbBox(info.img, c.name, "mat-thumb", info.ore ? "ore" : "loot") +
+            '<span class="mat-name">' + esc(c.name) + "</span>" +
+            '<span class="mat-qty mono">' + c.have + " / " + c.need + (c.unit === "SCU" ? " SCU" : "") + "</span>" +
+            '<span class="mat-where">' + esc(shortGetSummary(c.name)) + "</span>" +
+            '<span class="mat-cost mono">' + (rem === 0 ? "Done" : (buyEst ? fmtNum(buyEst) + " aUEC" : rem + " left")) + "</span>" +
+          "</div>" +
+          (mOpen ? renderMaterialDropdown(c.name, 0) : "") +
+        "</div>";
+      }).join("");
+      totalsHtml = '<div class="panel-box" style="margin-top:14px">' +
+        '<div class="panel-head"><span>Combined Totals (' + combined.size + ' unique items)</span><span class="mono muted">' + (estTotalBuy > 0 ? "Est. remaining buy: " + fmtNum(estTotalBuy) + " aUEC" : "Gather / Loot") + "</span></div>" +
+        '<div class="mat-list">' + combRows + "</div>" +
+      "</div>";
+    }
+
+    return secBanner("mylist", "My List", "Personal checklist for loot targets, Wikelo turn-ins & crafting goals · Click any item for inline material info",
+      '<div class="ac-actions"><button class="btn-sm active" data-action="acGpSend" data-val="all"' + (items.length ? "" : " disabled") + '>Send to group project</button><button class="btn-sm" data-action="clearList">Clear List</button></div>'
+    ) + '<div class="list-wrap">' + (rowsHtml || '<div class="empty">Nothing saved yet. Click "Add to My List" inside any Loot item or Wikelo trade dropdown.</div>') + "</div>" + totalsHtml;
+  }
+
+  // ── Collaborative group projects ─────────────────────────────────────────
+  const gp={projects:[],preview:null,open:new Set(),collapsed:new Set(),actor:"",draft:null,pending:null,target:"",deleteId:null,error:""};
+  function gpNum(n){return Number(n||0).toLocaleString("en-US",{maximumFractionDigits:3});}
+  function gpQty(n,u){return gpNum(n)+(u==="SCU"?" SCU":"");}
+  function gpTime(at){
+    return new Intl.DateTimeFormat("en-US",{timeZone:"America/Anchorage",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"}).format(new Date(at));
+  }
+  async function gpRefresh(){
+    gp.projects=ac.user&&ac.group?await window.Account.getProjects():[];
+    if(!ac.group){if(!gp.preview)gp.preview=await window.Account.getExampleProject();}
+    if(!ac.group||!ac.group.members.some(m=>m.id===gp.actor))gp.actor=ac.user?ac.user.id:"";
+  }
+  function gpMember(id,p){
+    const m=ac.group&&ac.group.members.find(m=>m.id===id);
+    if(m)return m;
+    if(p&&p.groupCode==="PREVIEW"){
+      if(id==="example-member-2")return {id,name:"Member 2",avatarUrl:null};
+      if(id==="example-member-3")return {id,name:"Member 3",avatarUrl:null};
+    }
+    return {id,name:"Former member",avatarUrl:null};
+  }
+  function gpPerson(id,p,extra){
+    const m=gpMember(id,p);
+    return '<span class="gp-person">'+acAvatar(m.name,m.avatarUrl,"tiny")+"<span>"+esc(m.name)+(extra!=null?" <b>"+esc(extra)+"</b>":"")+"</span></span>";
+  }
+  function gpPrice(item){
+    const m=marketData(item.name);
+    if((m.unit==="SCU")!==(item.unit==="SCU"))return 0;
+    const prices=m.buy.map(x=>Number(x.price)).filter(x=>x>0);
+    if(prices.length)return Math.min(...prices);
+    if(item.unit!=="SCU"){
+      const loot=LOOT_BY_NORM[norm(item.name)];
+      const shop=loot&&String(loot.row.val||"").match(/^Shop ([0-9,]+(?:[.][0-9]+)?) aUEC$/i);
+      if(shop)return Number(shop[1].replace(/,/g,""))||0;
+    }
+    return 0;
+  }
+  function gpModel(p){
+    const items=new Map(p.items.map(i=>[i.id,i])),children=new Map(),cons=new Map();
+    p.items.forEach(i=>{const k=i.parentId||"";if(!children.has(k))children.set(k,[]);children.get(k).push(i);});
+    p.contributions.forEach(c=>{if(!cons.has(c.itemId))cons.set(c.itemId,[]);cons.get(c.itemId).push(c);});
+    const cache=new Map();
+    function calc(i){
+      if(cache.has(i.id))return cache.get(i.id);
+      const direct=(cons.get(i.id)||[]).reduce((s,c)=>s+Number(c.amount),0);
+      const kids=children.get(i.id)||[];
+      const child=kids.length?kids.reduce((s,k)=>s+calc(k).progress,0)/kids.length:0;
+      const progress=Math.min(1,direct/i.required+child);
+      const price=gpPrice(i);
+      let cost=0,remainingCost=0,priced=false;
+      const weightedCost=kids.reduce((s,k)=>{const c=calc(k);return {full:s.full+c.cost,remaining:s.remaining+c.remainingCost,priced:s.priced||c.priced};},{full:0,remaining:0,priced:false});
+      if(price){
+        cost=price*i.required;
+        remainingCost=price*i.required*(1-progress);
+        priced=true;
+      }else if(kids.length){
+        cost=weightedCost.full;
+        remainingCost=weightedCost.remaining*Math.max(0,1-direct/i.required);
+        priced=weightedCost.priced;
+      }
+      const out={direct,progress,kids,price,cost,remainingCost,priced};cache.set(i.id,out);return out;
+    }
+    const roots=children.get("")||[];
+    roots.forEach(calc);
+    const progress=roots.length?roots.reduce((s,i)=>s+calc(i).progress,0)/roots.length:0;
+    const done=roots.filter(i=>calc(i).progress>=1-1e-9).length;
+    // Scale child requirements when finished parent items are already held.
+    function scale(i){
+      if(!i.parentId)return 1;
+      const parent=items.get(i.parentId),pc=calc(parent);
+      return scale(parent)*Math.max(0,1-pc.direct/parent.required);
+    }
+    return {items,children,cons,calc,roots,progress,done,scale};
+  }
+  function gpBar(progress,label){
+    const n=Math.round(progress*1000)/10;
+    return '<div class="gp-bar" role="progressbar" aria-label="'+esc(label)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+n+'"><span style="width:'+n+'%"></span></div>';
+  }
+  function gpStartButton(type,id){
+    return acBtn("acGpStart",ico("plus")+"Start group project",type+":"+id,"btn-sm");
+  }
+  function gpRenderItem(p,i,m,readonly){
+    const c=m.calc(i),key=p.id+"|"+i.id,matKey="gpmat:"+key;
+    const collapsed=gp.collapsed.has(key),open=state.openMats.has(matKey);
+    const info=resolveMaterialInfo(i.name);
+    const actor=gp.actor||(ac.user&&ac.user.id);
+    const mine=(m.cons.get(i.id)||[]).find(x=>x.memberId===actor);
+    const hold=mine?mine.amount:0;
+    const parentScale=m.scale(i);
+    let remaining=Math.max(0,i.required*(parentScale-c.progress));
+    if(i.unit!=="SCU")remaining=Math.ceil(remaining-1e-8);
+    else remaining=Math.round(remaining*1000)/1000;
+    const pair=esc(key);
+    const complete=remaining<=1e-9||parentScale<=1e-9;
+    let h='<div class="gp-item '+(complete?"gp-complete":"")+'" data-gp-item="'+esc(i.id)+'" data-gp-name="'+esc(i.name)+'">'+
+      '<div class="gp-item-top"><div class="gp-item-title">'+
+      (c.kids.length?'<button type="button" class="gp-tree-toggle '+(collapsed?"collapsed":"")+'" data-action="acGpTree" data-val="'+pair+'" aria-expanded="'+(!collapsed)+'" aria-label="'+(collapsed?"Expand ":"Collapse ")+esc(i.name)+' materials">'+ico("chev")+"</button>":'<span class="gp-tree-spacer"></span>')+
+      thumbBox(info.img,i.name,"gp-thumb",info.ore?"ore":"loot")+
+      '<button type="button" class="gp-material" data-action="toggleMat" data-key="'+esc(matKey)+'" aria-expanded="'+open+'"><strong>'+esc(i.name)+"</strong>"+
+      (i.minQuality>1?'<span class="tag tag-wikelo mono">Q'+esc(i.minQuality)+"+</span>":"")+"</button></div>"+
+      '<div class="gp-numbers mono"><span>Required <b>'+gpQty(i.required,i.unit)+"</b></span><span>Group holds <b>"+gpQty(c.direct,i.unit)+'</b></span><span class="'+(complete?"gp-done":"gp-needed")+'">'+(complete?"Done":gpQty(remaining,i.unit)+" still needed")+"</span>"+
+      (!readonly&&(p.createdBy===actor||(ac.group&&ac.group.ownerId===actor)||p.example)?'<button type="button" class="btn-xs gp-rm-item" data-action="acGpRemoveItem" data-val="'+pair+'" title="Remove item from project" aria-label="Remove '+esc(i.name)+' from project">'+ico("close")+"</button>":"")+
+      "</div></div>"+
+      gpBar(parentScale<=1e-9?1:Math.min(1,c.progress/parentScale),i.name+" progress")+
+      '<div class="gp-item-bottom"><div class="gp-contributions">'+
+      ((m.cons.get(i.id)||[]).length?(m.cons.get(i.id)||[]).map(x=>gpPerson(x.memberId,p,gpQty(x.amount,i.unit))).join(""):'<span class="muted ac-small">No contributions yet</span>')+
+      (c.kids.length&&c.direct<i.required&&c.progress>c.direct/i.required?'<span class="muted ac-small">Item '+Math.round(c.progress*1000)/10+'% complete, counting finished items and materials</span>':"")+
+      '</div>';
+    if(!readonly){
+      const actorName=esc(gpMember(actor,p).name);
+      h+='<div class="gp-edit" aria-label="Contribution for '+actorName+'"><span class="muted ac-small">'+actorName+' holds</span>'+
+        '<button type="button" class="btn-xs" data-action="acGpStep" data-val="'+pair+'" data-delta="-1" aria-label="Decrease '+esc(i.name)+'"'+(hold<=0?" disabled":"")+'>−</button>'+
+        '<input type="number" min="0" max="1000000000" step="'+(i.unit==="SCU"?"any":"1")+'" value="'+hold+'" data-gp-input="'+pair+'" aria-label="'+actorName+" contribution of "+esc(i.name)+'">'+
+        '<button type="button" class="btn-xs" data-action="acGpStep" data-val="'+pair+'" data-delta="1" aria-label="Increase '+esc(i.name)+'">+</button></div>';
+    }
+    h+='</div><div class="gp-item-foot"><div class="gp-workers"><span class="muted ac-small">Working on:</span>'+
+      (i.claims.length?i.claims.map(id=>gpPerson(id,p)).join(""):'<span class="muted ac-small">Nobody yet</span>')+
+      (!readonly?acBtn("acGpClaim",i.claims.includes(actor)?"Release":"Claim",key,"btn-xs"+(i.claims.includes(actor)?" active":"")): "")+
+      '</div><button type="button" class="gp-source" data-action="toggleMat" data-key="'+esc(matKey)+'" aria-expanded="'+open+'">'+esc(shortGetSummary(i.name))+" · Where to get it</button></div>"+
+      (open?'<div class="gp-dropdown">'+renderMaterialDropdown(i.name,i.minQuality)+"</div>":"");
+    if(c.kids.length&&!collapsed)h+='<div class="gp-children">'+(i.note?'<div class="muted ac-small gp-note">'+esc(i.note)+"</div>":"")+c.kids.map(k=>gpRenderItem(p,k,m,readonly)).join("")+"</div>";
+    return h+"</div>";
+  }
+  function gpRenderProject(p,readonly){
+    const m=gpModel(p),pct=Math.round(m.progress*1000)/10;
+    const cost=m.roots.reduce((s,i)=>s+m.calc(i).cost,0);
+    const rem=m.roots.reduce((s,i)=>s+m.calc(i).remainingCost,0);
+    const members=readonly?[gpMember("example-member-2",p),gpMember("example-member-3",p)]:ac.group.members.slice();
+    Object.keys(p.formerMembers||{}).forEach(id=>members.push(gpMember(id,p)));
+    // Former members share one display summary.
+    const unique=new Map();members.forEach(x=>unique.set(x.id,x));
+    const summary=[...unique.values()].map(mem=>{
+      const cs=p.contributions.filter(c=>c.memberId===mem.id);
+      let scu=0,units=0;
+      cs.forEach(c=>{const i=m.items.get(c.itemId);if(i&&i.unit==="SCU")scu+=c.amount;else units+=c.amount;});
+      const claims=p.items.filter(i=>i.claims.includes(mem.id)).length;
+      return '<div class="gp-member-summary">'+acAvatar(mem.name,mem.avatarUrl,"small")+'<div><strong>'+esc(mem.name)+'</strong><div class="muted ac-small">'+gpNum(units)+" items · "+gpNum(scu)+" SCU · "+cs.length+" item types · "+claims+" claimed</div></div></div>";
+    }).join("");
+    const canDelete=!readonly&&ac.user&&(p.createdBy===ac.user.id||ac.group.ownerId===ac.user.id||p.example);
+    let h='<div class="gp-detail" id="gp-'+esc(p.id)+'">';
+    if(p.example)h+='<div class="gp-example" role="note"><strong>Example project</strong><span>The preloaded contributions and activity are sample data for Member 2 and Member 3.</span></div>';
+    h+='<div class="gp-header"><div class="ac-between gp-wrap"><div><h3>'+esc(p.name)+'</h3><div class="muted ac-small">'+esc({wikelo:"Wikelo trade",crafting:"Crafting blueprint",custom:"Custom list",list:"My List"}[p.type]||"Project")+" · "+(Number(p.quantity||1)===1?"1 batch":gpNum(p.quantity||1)+" batches")+"</div></div>"+
+      '<div class="ac-actions">'+acBtn("acGpTreeAll","Expand all",p.id+"|open","btn-xs")+acBtn("acGpTreeAll","Collapse all",p.id+"|close","btn-xs")+
+      (canDelete?acBtn("acGpDeleteAsk","Delete project",p.id,"btn-xs"):"")+"</div></div>"+
+      '<div class="gp-overall"><strong id="gp-percent-'+esc(p.id)+'">'+gpNum(pct)+'%</strong><div class="ac-grow">'+gpBar(m.progress,p.name+" progress")+"</div></div>"+
+      '<div class="gp-stats"><div><b>'+m.roots.length+'</b><span>Items needed</span></div><div><b>'+m.done+'</b><span>Items done</span></div><div><b>'+(m.roots.length-m.done)+'</b><span>Items remaining</span></div><div><b>'+gpNum(Math.round(cost))+' aUEC</b><span>Estimated cost of buyable parts</span></div><div><b>'+gpNum(Math.round(rem))+' aUEC</b><span>Estimated remaining purchase cost</span></div></div>'+
+      '<p class="muted ac-small gp-explain">Progress and item counts refer to the final required items. Held materials count toward the items they produce. '+(m.roots.some(i=>m.calc(i).priced)?"Costs use the lowest recorded buy price; items without a buy price are excluded.":"None of these items or their materials has a recorded buy price; they must be gathered or looted.")+'</p>'+
+      '<div class="gp-members">'+summary+"</div></div>";
+    if(!readonly&&ac.group.members.some(x=>x.example)){
+      h+='<label class="gp-actor"><span>Log contributions as</span><select data-gp-actor aria-label="Log contributions as">'+
+        acOptions(ac.group.members.filter(x=>x.id===ac.user.id||x.example).map(x=>[x.id,x.name+(x.example?" (simulated)":"")]),gp.actor)+
+        '</select><span class="muted ac-small">Local preview: select an example member to simulate another user.</span></label>';
+    }
+    h+='<div class="gp-tree">'+m.roots.map(i=>gpRenderItem(p,i,m,readonly)).join("")+"</div>";
+    if(!readonly)h+='<details class="gp-add"><summary>Add an item to this project</summary><div class="ac-form">'+gpEntryInputs("gp-add")+"</div>"+acBtn("acGpAddItem","Add item",p.id)+"</details>";
+    h+='<h4 class="gp-feed-title">Activity</h4><ol class="gp-feed">'+p.activity.slice(0,30).map(a=>'<li>'+gpPerson(a.actorId,p)+'<span>'+esc(a.text)+'</span><time datetime="'+esc(a.at)+'">'+esc(gpTime(a.at))+"</time></li>").join("")+"</ol></div>";
+    return h;
+  }
+  function gpEntryInputs(prefix){
+    return '<input id="'+prefix+'-name" list="gp-material-options" maxlength="160" placeholder="Item or material" aria-label="Item or material">'+
+      '<input id="'+prefix+'-qty" type="number" min="0.001" step="any" value="1" placeholder="Quantity" aria-label="Required quantity" class="gp-small-input">'+
+      '<select id="'+prefix+'-unit" aria-label="Unit"><option value="auto">Auto unit</option><option value="×">Items</option><option value="SCU">SCU</option></select>';
+  }
+  function gpRenderProjects(){
+    if(!ac.user||!ac.group){
+      const p=gp.preview;
+      return '<div class="gp-projects" id="profile-projects"><h3 class="ac-subhead">Group projects</h3>'+
+        '<p class="muted ac-p">Sign in and create or join a group to work on a project together.</p>'+
+        (p?'<div class="gp-project">'+gpProjectRow(p,true)+(gp.open.has(p.id)?gpRenderProject(p,true):"")+"</div>":"")+"</div>";
+    }
+    return '<div class="gp-projects" id="profile-projects"><div class="ac-between gp-wrap"><h3 class="ac-subhead">Group projects ('+gp.projects.length+')</h3>'+
+      acBtn("acGpStart",ico("plus")+"New project","","btn-sm active")+"</div>"+
+      (gp.projects.length?'<div class="gp-project-list">'+gp.projects.map(p=>'<div class="gp-project" data-gp-project="'+esc(p.id)+'">'+gpProjectRow(p,false)+(gp.open.has(p.id)?gpRenderProject(p,false):"")+"</div>").join("")+"</div>":'<p class="muted ac-p">No projects yet. Start one from a Wikelo trade, a blueprint, or a custom list.</p>')+gpDatalist()+"</div>";
+  }
+  function gpProjectRow(p,readonly){
+    const m=gpModel(p),open=gp.open.has(p.id);
+    return '<button type="button" class="gp-project-row" data-action="acGpOpen" data-val="'+esc(p.id)+'" aria-expanded="'+open+'"><span class="gp-tree-toggle '+(open?"":"collapsed")+'">'+ico("chev")+'</span><strong>'+esc(p.name)+"</strong>"+
+      (p.example?'<span class="tag gp-example-tag">Example data</span>':"")+'<span class="muted ac-small gp-project-meta">'+m.done+" / "+m.roots.length+" items done · "+gpNum(Math.round(m.progress*1000)/10)+"%</span></button>";
+  }
+  function gpDatalist(){
+    const names=new Set();
+    (window.MINING_DATA&&window.MINING_DATA.ores||[]).forEach(o=>names.add(o.n));
+    Object.keys((window.WDATA&&window.WDATA.itemGuide)||{}).forEach(n=>names.add(n));
+    ((window.TRADE_DATA&&window.TRADE_DATA.commodities)||[]).forEach(c=>names.add(c.n));
+    Object.keys((window.WDATA&&window.WDATA.metamaterials)||{}).forEach(n=>names.add(n));
+    ((window.CRAFTING_DATA&&window.CRAFTING_DATA.recipes)||[]).forEach(r=>names.add(r.n));
+    return '<datalist id="gp-material-options">'+[...names].map(n=>'<option value="'+esc(n)+'"></option>').join("")+"</datalist>";
+  }
+  function gpReadEntry(prefix,required=false){
+    const name=acValue(prefix+"-name");
+    if(!name){if(required)throw new Error("Enter an item or material.");return null;}
+    const qty=Number(acValue(prefix+"-qty"));
+    if(!Number.isFinite(qty)||qty<=0)throw new Error("Enter a quantity greater than 0.");
+    const unit=acValue(prefix+"-unit");
+    return {name,qty,unit:unit==="auto"||!unit?window.SCProjectData.inferUnit(name):unit,minQuality:0,kind:"item"};
+  }
+  function gpSaveDraft(){
+    const d=gp.draft;if(!d)return;
+    const fields={type:"gp-type",name:"gp-name",quantity:"gp-quantity",wikelo:"gp-wikelo",crafting:"gp-crafting",favor:"gp-favor"};
+    for(const [k,id] of Object.entries(fields)){const e=document.getElementById(id);if(e)d[k]=e.value;}
+  }
+  function gpDraftOptions(){
+    const d=gp.draft;let sourceId=d.wikelo;
+    if(d.type==="crafting"){
+      const r=window.CRAFTING_DATA.recipes.find(r=>norm(r.n)===norm(d.crafting)||String(r.id)===String(d.crafting));
+      if(!r)throw new Error("Choose a crafting blueprint from the list.");
+      sourceId=r.id;
+    }
+    return {type:d.type,sourceId,name:d.name.trim()||undefined,quantity:Number(d.quantity||1),entries:d.entries,favorRoute:d.favor};
+  }
+  function gpModalBody(){
+    let title="",body="";
+    if(ac.modal==="gpCreate"){
+      const d=gp.draft;title="Start group project";
+      if(!ac.user||!ac.group){
+        body='<p class="ac-p">'+(d.label?'<strong>'+esc(d.label)+'</strong><br>':"")+(!ac.user?"Sign in with Discord, then create or join a group.":"Create or join a group before starting a project.")+"</p>";
+        if(!ac.user)body+=acBtn("openAcct",DISCORD_MARK+"Sign in with Discord",null,"btn-sm ac-discord ac-full");
+        else body+='<label class="ac-field"><span>New group name</span><input id="gp-new-group" maxlength="48" placeholder="My Group"></label>'+acBtn("acGpMakeGroup","Create group",null,"btn-sm active")+
+          '<label class="ac-field"><span>Or join with a code</span><input id="gp-join-code" maxlength="20" placeholder="CREW-2956"></label>'+acBtn("acGpJoinGroup","Join group");
+      }else{
+        body='<p class="muted ac-p">Project for '+esc(ac.group.name)+'. Requirements come from the site data or your custom list.</p>'+
+          '<label class="ac-field"><span>Project type</span><select id="gp-type" data-gp-draft>'+acOptions([["wikelo","Wikelo trade"],["crafting","Crafting blueprint"],["custom","Custom list"]],d.type)+"</select></label>";
+        if(d.type==="wikelo")body+='<label class="ac-field"><span>Wikelo trade</span><select id="gp-wikelo" data-gp-draft>'+acOptions(window.WDATA.trades.filter(t=>!t.disabledInLive||String(t.id)===String(d.wikelo)).map(t=>[t.id,t.name]),d.wikelo)+"</select></label>";
+        if(d.type==="crafting")body+='<label class="ac-field"><span>Crafting blueprint</span><input id="gp-crafting" list="gp-craft-options" value="'+esc(d.crafting)+'" placeholder="Type a blueprint name" data-gp-draft><datalist id="gp-craft-options">'+window.CRAFTING_DATA.recipes.map(r=>'<option value="'+esc(r.n)+'"></option>').join("")+"</datalist></label>";
+        if(d.type==="custom"){
+          body+='<div class="gp-custom-list">'+d.entries.map((e,i)=>'<div class="ac-line"><span class="ac-grow">'+esc(e.name)+'</span><span class="mono">'+gpQty(e.qty,e.unit)+"</span>"+acBtn("acGpCustomRemove",ico("close"),i,"btn-xs",' aria-label="Remove '+esc(e.name)+'"')+"</div>").join("")+"</div>"+
+            '<div class="gp-custom-entry">'+gpEntryInputs("gp-custom")+acBtn("acGpCustomAdd","Add item")+"</div>";
+        }
+        body+='<div class="gp-modal-grid"><label class="ac-field"><span>Project name (optional)</span><input id="gp-name" maxlength="100" value="'+esc(d.name)+'" placeholder="Use the selected item name"></label>'+
+          '<label class="ac-field"><span>Number of batches</span><input id="gp-quantity" type="number" min="1" max="1000" step="1" value="'+esc(d.quantity)+'" data-gp-draft></label></div>';
+        const routes=window.SCProjectData.favorRoutes();
+        let preview=null,err="";
+        try{if(d.type!=="custom"||d.entries.length)preview=window.SCProjectData.build(gpDraftOptions());}catch(e){err=e.message;}
+        if(preview&&preview.items.some(i=>norm(i.name)==="wikelo favor")&&routes.length)body+='<label class="ac-field"><span>How to earn Wikelo Favors (alternative options)</span><select id="gp-favor" data-gp-draft>'+acOptions(routes.map(t=>[t.id,t.items.map(i=>gpQty(i.qty,i.unit||"×")+(i.unit==="SCU"?" ":" × ")+i.item).join(", ")+" per Favor"]),d.favor||routes[0].id)+"</select></label>";
+        if(preview)body+='<div class="gp-preview"><strong>'+preview.items.filter(i=>!i.parentId).length+' required items</strong><div class="muted ac-small">'+preview.items.filter(i=>!i.parentId).map(i=>esc(gpQty(i.required,i.unit)+(i.unit==="SCU"?" ":" × ")+i.name)).join(" · ")+"</div></div>";
+        else if(err)body+='<p class="muted ac-small">'+esc(err)+"</p>";
+        body+='<div class="ac-dialog-actions">'+acBtn("acCloseModal","Cancel")+acBtn("acGpCreate","Create project",null,"btn-sm active")+"</div>";
+      }
+    }else if(ac.modal==="gpSend"){
+      title="Send to group project";
+      const entries=window.SCProjectData.listEntries(gp.sendItems||[]);
+      body='<p class="ac-p">Send the required quantities to a project. Your My List stays unchanged.</p><div class="gp-preview"><div class="ac-small">'+entries.map(i=>esc(gpQty(i.qty,i.unit)+(i.unit==="SCU"?" ":" × ")+i.name)).join(" · ")+"</div></div>";
+      if(!ac.user||!ac.group){
+        body+='<p class="ac-p">'+(!ac.user?"Sign in and create or join a group first.":"Create or join a group first.")+"</p>";
+        if(!ac.user)body+=acBtn("openAcct",DISCORD_MARK+"Sign in with Discord",null,"btn-sm ac-discord");
+        else body+=acBtn("acGpGotoGroup","Go to Group",null,"btn-sm active");
+      }else{
+        body+='<label class="ac-field"><span>Destination</span><select id="gp-send-target">'+acOptions(gp.projects.map(p=>[p.id,p.name+(p.example?" (example)":"")]).concat([["new","Create a new project"]]),gp.target)+"</select></label>"+
+          '<div class="ac-dialog-actions">'+acBtn("acCloseModal","Cancel")+acBtn("acGpSendConfirm","Send",null,"btn-sm active")+"</div>";
+      }
+    }else if(ac.modal==="gpDelete"){
+      title="Delete group project?";
+      const p=gp.projects.find(p=>p.id===gp.deleteId);
+      body='<p class="ac-p">Delete '+esc(p?p.name:"this project")+" and all of its contributions for every group member? This cannot be undone.</p>"+
+        '<div class="ac-dialog-actions">'+acBtn("acCloseModal","Cancel")+acBtn("acGpDelete","Delete project",null,"btn-sm ac-danger")+"</div>";
+    }
+    if(!title)return "";
+    if(ac.modal==="gpCreate"&&gp.draft&&gp.draft.type==="custom")body+=gpDatalist();
+    if(gp.error)body+='<div class="ac-error" role="alert">'+esc(gp.error)+"</div>";
+    return '<div class="modal-backdrop ac-modal-backdrop" data-action="acCloseModal"><div class="modal-box ac-modal gp-modal" role="dialog" aria-modal="true" aria-labelledby="ac-dialog-title" tabindex="-1"><div class="ac-modal-head"><h2 id="ac-dialog-title">'+title+"</h2>"+acBtn("acCloseModal",ico("close"),null,"btn-xs",' aria-label="Close"')+"</div>"+body+"</div></div>";
+  }
+  function gpRerender(){
+    const y=window.scrollY,active=document.activeElement;
+    let focus=null;
+    if(active&&active!==document.body){
+      if(active.hasAttribute("data-gp-input"))focus='[data-gp-input="'+CSS.escape(active.getAttribute("data-gp-input"))+'"]';
+      else if(active.closest(".gp-projects")&&active.getAttribute("data-action"))focus='[data-action="'+CSS.escape(active.getAttribute("data-action"))+'"][data-val="'+CSS.escape(active.getAttribute("data-val")||"")+'"]'+(active.hasAttribute("data-delta")?'[data-delta="'+CSS.escape(active.getAttribute("data-delta"))+'"]':"");
+    }
+    renderContent();
+    window.scrollTo({top:y,behavior:"instant"});
+    if(focus){const e=document.querySelector(focus);if(e&&!e.disabled)e.focus({preventScroll:true});}
+  }
+  async function gpSaved(){
+    await gpRefresh();
+    gpRerender();
+  }
+  function gpShow(id){
+    gp.open.clear();gp.open.add(id);ac.modal=null;ac.menu=false;
+    navTo("profile");
+    requestAnimationFrame(()=>{const e=document.getElementById("gp-"+id);const row=e&&e.parentElement;if(row)row.scrollIntoView({block:"start",behavior:"instant"});});
+  }
+  function gpDefaultCollapsed(p){
+    if(!p)return;
+    p.items.filter(i=>!i.parentId).forEach((i,n)=>{
+      if(p.example&&i.name==="Polaris Bit")return;
+      if(!p.example&&n<4)return;
+      gp.collapsed.add(p.id+"|"+i.id);
+    });
+  }
+  async function gpAction(act,val,el){
+    gp.error="";
+    if(act==="acGpRemoveItem"){
+      const [pid,iid]=String(val||"").split("|");
+      if(!pid||!iid)return;
+      try{await window.Account.removeProjectItem(pid,iid);await gpRefresh();render();showToast("Item removed from project");}
+      catch(e){showToast(e.message);}
+      return;
+    }
+    if(act==="acGpStart"){
+      const s=String(val||""),split=s.indexOf(":"),type=split<0?"wikelo":s.slice(0,split),id=split<0?"":s.slice(split+1);
+      const firstWiki=window.WDATA.trades.find(t=>/Idris-P Wikelo/i.test(t.name))||window.WDATA.trades[0];
+      const wiki=window.WDATA.trades.find(t=>String(t.id)===id);
+      const craft=window.CRAFTING_DATA.recipes.find(r=>String(r.id)===id);
+      const fr=window.CRAFTING_DATA.recipes.find(r=>r.n==="FR-86")||window.CRAFTING_DATA.recipes[0];
+      gp.draft={type,wikelo:wiki?wiki.id:firstWiki.id,crafting:craft?craft.n:fr.n,name:"",quantity:1,entries:[],favor:(window.SCProjectData.favorRoutes()[0]||{}).id||"",label:wiki?wiki.name:craft?craft.n:""};
+      gp.pending=!ac.user||!ac.group?"create":null;
+      ac.modal="gpCreate";renderOverlays();return;
+    }
+    if(act==="acGpMakeGroup"||act==="acGpJoinGroup"){
+      try{
+        await acPersist();
+        if(act==="acGpMakeGroup")await window.Account.createGroup(acValue("gp-new-group"));
+        else await window.Account.joinGroup(acValue("gp-join-code"));
+        await acRefreshRelations();gp.pending=null;render();return;
+      }catch(e){gp.error=e.message;renderOverlays();return;}
+    }
+    if(act==="acGpCustomAdd"||act==="acGpCustomRemove"){
+      const pending=gpReadEntry("gp-custom",act==="acGpCustomAdd");
+      gpSaveDraft();
+      if(act==="acGpCustomRemove")gp.draft.entries.splice(Number(val),1);
+      if(pending)gp.draft.entries.push(pending);
+      renderOverlays();return;
+    }
+    if(act==="acGpCreate"){
+      try{
+        gpSaveDraft();
+        if(gp.draft.type==="custom"){const pending=gpReadEntry("gp-custom");if(pending)gp.draft.entries.push(pending);}
+        const def=window.SCProjectData.build(gpDraftOptions());
+        const result=await window.Account.createProject(def);
+        await gpRefresh();gpDefaultCollapsed(gp.projects.find(p=>p.id===result.id));
+        gp.draft=null;gp.pending=null;gpShow(result.id);showToast("Group project created");
+      }catch(e){gp.error=e.message;renderOverlays();}
+      return;
+    }
+    if(act==="acGpOpen"){
+      const p=gp.projects.find(p=>p.id===val)||(gp.preview&&gp.preview.id===val?gp.preview:null);
+      if(gp.open.has(val))gp.open.delete(val);
+      else {
+        gp.open.add(val);
+        gp.initialized=gp.initialized||new Set();
+        if(p&&!gp.initialized.has(val)){gpDefaultCollapsed(p);gp.initialized.add(val);}
+      }
+      gpRerender();return;
+    }
+    if(act==="acGpTree"){
+      if(gp.collapsed.has(val))gp.collapsed.delete(val);else gp.collapsed.add(val);
+      gpRerender();return;
+    }
+    if(act==="acGpTreeAll"){
+      const [id,mode]=val.split("|"),p=gp.projects.find(p=>p.id===id)||gp.preview;
+      if(p)p.items.forEach(i=>{const k=p.id+"|"+i.id;if(mode==="close")gp.collapsed.add(k);else gp.collapsed.delete(k);});
+      gpRerender();return;
+    }
+    if(act==="acGpStep"||act==="acGpClaim"){
+      const [id,itemId]=val.split("|");
+      await gpRefresh();
+      const p=gp.projects.find(p=>p.id===id);if(!p)throw new Error("Project not found.");
+      const actor=gp.actor||ac.user.id;
+      if(act==="acGpStep"){
+        const c=p.contributions.find(c=>c.itemId===itemId&&c.memberId===actor);
+        await window.Account.setProjectContribution(id,itemId,Math.max(0,(c?c.amount:0)+Number(el.getAttribute("data-delta"))),actor);
+      }else await window.Account.toggleProjectClaim(id,itemId,actor);
+      await gpSaved();return;
+    }
+    if(act==="acGpAddItem"){
+      const entry=gpReadEntry("gp-add",true);
+      await window.Account.addProjectItems(val,window.SCProjectData.expand([entry],{}));
+      await gpSaved();showToast("Item added");return;
+    }
+    if(act==="acGpSend"){
+      const list=val==="all"?state.myList.items.slice():state.myList.items.filter((x,i)=>String(i)===String(val));
+      if(!list.length){showToast("My List is empty.");return;}
+      gp.sendItems=acClone(list);
+      gp.target=gp.projects.length?(gp.projects.find(p=>gp.open.has(p.id))||gp.projects.find(p=>!p.example)||gp.projects[0]).id:"new";
+      gp.pending=!ac.user||!ac.group?"send":null;
+      ac.modal="gpSend";renderOverlays();return;
+    }
+    if(act==="acGpSendConfirm"){
+      const target=acValue("gp-send-target");
+      try{
+        const def=window.SCProjectData.build({type:"list",list:gp.sendItems});
+        let id;
+        if(target==="new"){const result=await window.Account.createProject(def);id=result.id;}
+        else {await window.Account.addProjectItems(target,def.items);id=target;}
+        await gpRefresh();gp.pending=null;
+        const p=gp.projects.find(p=>p.id===id);
+        if(p){gp.initialized=gp.initialized||new Set();if(!gp.initialized.has(id)){gpDefaultCollapsed(p);gp.initialized.add(id);}}
+        gpShow(id);showToast("Sent to group project");
+      }catch(e){gp.error=e.message;renderOverlays();}
+      return;
+    }
+    if(act==="acGpGotoGroup"){ac.modal=null;gp.pending=null;acGo("group");renderOverlays();return;}
+    if(act==="acGpDeleteAsk"){gp.deleteId=val;ac.modal="gpDelete";renderOverlays();return;}
+    if(act==="acGpDelete"){
+      await window.Account.deleteProject(gp.deleteId);gp.open.delete(gp.deleteId);
+      ac.modal=null;gp.deleteId=null;await gpRefresh();render();showToast("Group project deleted");return;
     }
   }
-  input.addEventListener("input", () => { root.classList.add("gs-expanded"); draw(); });
-  input.addEventListener("focus", draw);
-  input.addEventListener("click", () => { if (panel.hidden) draw(); });
-  toggle.addEventListener("click", () => {
-    if (root.classList.contains("gs-expanded")) { close(); input.blur(); }
-    else focus();
+  document.addEventListener("input",e=>{
+    if(e.target.id==="ac-email-input")acEmailState().value=e.target.value;
+    else if(e.target.id==="ac-link-email-input")acLinkState().value=e.target.value;
   });
-  closeBtn.addEventListener("click", () => { close(); toggle.focus(); });
-  panel.addEventListener("mousedown", e => e.preventDefault());
-  panel.addEventListener("click", e => {
-    const b = e.target.closest("[data-gs-action]");
-    if (b) choose(b);
+  document.addEventListener("keydown",e=>{
+    if(e.key!=="Enter")return;
+    if(e.target.id==="ac-email-input"){e.preventDefault();acDispatch("acEmailSend",null,e.target);}
+    else if(e.target.id==="ac-link-email-input"){e.preventDefault();acDispatch("acLinkEmailSend",null,e.target);}
   });
-  root.addEventListener("keydown", e => {
-    const buttons = [...panel.querySelectorAll("[data-gs-action]")];
-    if (e.key === "Escape") {
-      e.preventDefault(); e.stopPropagation();
-      close(); input.blur();
-    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      if (panel.hidden) draw();
-      const list = [...panel.querySelectorAll("[data-gs-action]")];
-      if (!list.length) return;
-      setActive(e.key === "ArrowDown" ? (active + 1) % list.length : (active <= 0 ? list.length - 1 : active - 1));
-    } else if (e.key === "Enter" && e.target === input) {
-      if (!panel.hidden && buttons.length && !e.isComposing) {
+  document.addEventListener("change",async e=>{
+    const t=e.target;if(!t.getAttribute)return;
+    try{
+      if(t.hasAttribute("data-gp-input")){
+        const [id,itemId]=t.getAttribute("data-gp-input").split("|");
+        const raw=t.value;
+        await window.Account.setProjectContribution(id,itemId,raw===""?"":Number(raw),gp.actor||(ac.user&&ac.user.id));
+        await gpSaved();return;
+      }
+      if(t.hasAttribute("data-gp-actor")){gp.actor=t.value;gpRerender();return;}
+      if(t.hasAttribute("data-gp-draft")){
+        if(t.id==="gp-type"){
+          // Type changes replace fields; retain values already entered.
+          gpSaveDraft();
+        }else gpSaveDraft();
+        renderOverlays();
+        const again=document.getElementById(t.id);if(again)again.focus({preventScroll:true});
+      }
+    }catch(err){showToast(err.message||"Could not save project");await gpSaved();}
+  });
+
+  // ── Profile and account UI ────────────────────────────────────────────────
+  const AC_BASES = [
+    ["","Not set",""], ["levski","Levski","Nyx"], ["area18","Area18","Stanton"], ["lorville","Lorville","Stanton"],
+    ["new-babbage","New Babbage","Stanton"], ["orison","Orison","Stanton"],
+    ["ruin-station","Ruin Station","Pyro"], ["checkmate","Checkmate Station","Pyro"],
+    ["orbituary","Orbituary","Pyro"]
+  ];
+  const AC_LOOPS = ["Hauling","Salvage","Mining","Bounty","Crafting","Wikelo","Exploration"];
+  const AC_SYSTEMS = ["","Stanton","Pyro","Nyx"];
+  const DISCORD_MARK = '<span class="ico discord-mark"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.32 4.37a19.8 19.8 0 0 0-4.89-1.52l-.61 1.25a18.3 18.3 0 0 0-5.64 0l-.61-1.25a19.8 19.8 0 0 0-4.89 1.52C.92 8.9.1 13.3.52 17.65a19.9 19.9 0 0 0 5.99 3.03l1.23-1.99a12.8 12.8 0 0 1-1.87-.9l.37-.29a14.5 14.5 0 0 0 11.52 0l.37.29c-.59.35-1.22.65-1.87.9l1.23 1.99a19.9 19.9 0 0 0 5.99-3.03c.5-5.04-.85-9.42-3.16-13.28ZM8.02 15.33c-1.18 0-2.15-1.08-2.15-2.42s.95-2.42 2.15-2.42 2.17 1.09 2.15 2.42c0 1.34-.95 2.42-2.15 2.42Zm7.96 0c-1.18 0-2.15-1.08-2.15-2.42s.95-2.42 2.15-2.42 2.17 1.09 2.15 2.42c0 1.34-.95 2.42-2.15 2.42Z"/></svg></span>';
+
+  let acReady = false;
+  let acSaveChain = Promise.resolve();
+  let acSavedSnapshot = "";
+  let acSaveSequence = 0;
+  const ac = {
+    user:null, menu:false, modal:null, group:null, shares:{profile:null,fleet:null},
+    shareKind:"profile", shared:null, sharedError:"", error:"", busy:false,
+    importData:null, localSummary:null, status:"local"
+  };
+  const acClone = x => JSON.parse(JSON.stringify(x));
+
+  function acData() {
+    return acClone({
+      fleet:{ships:state.fleet.ships,notes:state.fleet.notes || {}},
+      myList:{items:state.myList.items,trackCounts:state.myList.trackCounts !== false,highlights:state.myList.highlights || [],bpHighlights:state.myList.bpHighlights || []},
+      erkulBuilds:state.erkulBuilds || [],
+      plannerQueue:state.plannerQueue,
+      bpProgress:state.bpProgress || {},
+      bpChecks:state.bpChecks || {},
+      goalChecks:state.goalChecks || {},
+      wikeloGoals:state.wikeloGoals || [],
+      wikeloStars:state.wikeloStars || [],
+      wikeloProgress:state.wikeloProgress || {},
+      profile:state.profile,
+      settings:state.settings
+    });
+  }
+  function acPersist() {
+    if (!acReady) return acSaveChain;
+    const data=acData(), serialized=JSON.stringify(data);
+    if (serialized===acSavedSnapshot) return acSaveChain;
+    acSavedSnapshot=serialized;
+    const owner=ac.user ? ac.user.id : null;
+    const seq=++acSaveSequence;
+    ac.status="saving";
+    acSaveChain=acSaveChain.then(async()=>{
+      try {
+        const result=await window.Account.save(data,owner,ac.revision);
+        if(result&&result.revision)ac.revision=result.revision;
+        if(seq===acSaveSequence)ac.status=result.status;
+      } catch(e) {
+        acSavedSnapshot="";
+        ac.status="error";
+        showToast(e.message || "Could not save data");
+      }
+      acRenderTop();
+    });
+    acRenderTop();
+    return acSaveChain;
+  }
+  function acApplyDefaults() {
+    const d=state.settings.defaultSystem;
+    state.lootSys=d==="All" ? "ALL" : d;
+    MARKET_UI.forEach(s=>{s.sys=d;});
+  }
+  async function acRefreshRelations() {
+    ac.group=await window.Account.getGroup();
+    await gpRefresh();
+    const prevShares = ac.shares || {profile:null,fleet:null};
+    ac.shares={profile:null,fleet:null};
+    if(ac.user && state.profile.privacy!=="private") {
+      const pShare=await window.Account.getShare("profile");
+      const fShare=await window.Account.getShare("fleet");
+      ac.shares.profile=(pShare&&!pShare.token&&prevShares.profile&&prevShares.profile.token)?prevShares.profile:pShare;
+      ac.shares.fleet=(fShare&&!fShare.token&&prevShares.fleet&&prevShares.fleet.token)?prevShares.fleet:fShare;
+    }
+  }
+  async function acLoad(snap) {
+    ac.user=snap.user;
+    const d=acClone(snap.data);
+    state.fleet=d.fleet;
+    state.myList=d.myList;
+    state.erkulBuilds=d.erkulBuilds || [];
+    state.plannerQueue=d.plannerQueue || [];
+    state.bpProgress=d.bpProgress || {};
+    state.bpChecks=d.bpChecks || {};
+    state.goalChecks=d.goalChecks || {};
+    state.wikeloGoals=d.wikeloGoals || [];
+    state.wikeloStars=d.wikeloStars || [];
+    state.wikeloProgress=d.wikeloProgress || {};
+    state.profile=d.profile;
+    state.settings=d.settings;
+    ac.status=snap.status;
+    ac.revision=snap.revision||(d&&d.revision)||1;
+    acSavedSnapshot=JSON.stringify(acData());
+    acApplyDefaults();
+    await acRefreshRelations();
+  }
+  function acName() {
+    return (state.profile && state.profile.displayName) || (ac.user ? ac.user.name : "Guest");
+  }
+  function acAvatar(name,url,cls) {
+    if(url && /^https:\/\/cdn\.discordapp\.com\//.test(url)) {
+      return '<span class="ac-avatar '+(cls||"")+'"><img src="'+esc(url)+'" alt="" loading="lazy"></span>';
+    }
+    return '<span class="ac-avatar '+(cls||"")+'" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="15" r="6.5" fill="currentColor"/><path d="M7 36c0-8 5.5-13 13-13s13 5 13 13H7Z" fill="currentColor"/></svg></span>';
+  }
+  function acBase(id) { return AC_BASES.find(b=>b[0]===id) || AC_BASES[0]; }
+  function acBtn(action,label,val,cls,extra) {
+    return '<button type="button" class="'+(cls||"btn-sm")+'" data-action="'+action+'"'+(val!=null?' data-val="'+esc(val)+'"':"")+(extra||"")+'>'+label+"</button>";
+  }
+  function acOptions(options,value) {
+    return options.map(o=>{
+      const v=Array.isArray(o)?o[0]:o, l=Array.isArray(o)?o[1]:o;
+      return '<option value="'+esc(v)+'"'+(String(v)===String(value)?" selected":"")+">"+esc(l)+"</option>";
+    }).join("");
+  }
+  function acSelect(field,options,value,label) {
+    return '<label class="ac-field"><span>'+esc(label)+'</span><select data-ac-field="'+field+'">'+acOptions(options,value)+"</select></label>";
+  }
+  function acRenderTop() {
+    const root=document.getElementById("sc-account-top");
+    if(!root)return;
+    const isPrev = !!(window.Account && window.Account.preview);
+    const status = ac.status==="saving" ? "Saving…" : ac.status==="error" ? "Not saved" : (isPrev || ac.status==="preview") ? "Preview · local only" : ac.status==="synced" ? "Saved · synced" : "Saved locally";
+    root.innerHTML='<span class="ac-sync '+esc(ac.status)+'" id="sc-sync" role="status" title="'+
+      (isPrev ? "Preview mode — saved only in this browser" : (ac.user?"Synced to your account":"Saved in this browser"))+'"><span class="ac-sync-dot"></span><span>'+status+"</span></span>"+
+      (ac.user
+        ? acBtn("acMenu",acAvatar(acName(),ac.user.avatarUrl,"small")+'<span class="ac-username">'+esc(acName())+"</span>"+ico("chev"),null,"ac-userbtn",' aria-haspopup="menu" aria-expanded="'+ac.menu+'"')
+        : acBtn("openAcct",DISCORD_MARK+'<span class="ac-signin-long">Sign in with Discord</span><span class="ac-signin-short">Sign in</span>',null,"btn-sm ac-discord"));
+  }
+  function acApplyStyle() {
+    document.body.classList.toggle("ac-compact",!!(state.settings&&state.settings.density==="compact"));
+  }
+  function acLength(m) {
+    if(!m)return "—";
+    return state.settings.units==="imperial" ? (Number(m)*3.28084).toFixed(1)+" ft" : Number(m).toFixed(1)+" m";
+  }
+  function acTotals(ships) {
+    return ships.reduce((t,s)=>{
+      t.count++;t.cargo+=Number(s.cargo)||0;
+      t.crewMin+=Math.min(Number(s.crewMin)||1,Number(s.crewMax)||1);
+      t.crewMax+=Math.max(Number(s.crewMin)||1,Number(s.crewMax)||1);
+      return t;
+    },{count:0,cargo:0,crewMin:0,crewMax:0});
+  }
+  function acCrew(t) { return t.crewMin===t.crewMax ? fmtNum(t.crewMax) : fmtNum(t.crewMin)+"–"+fmtNum(t.crewMax); }
+  function acGoals() {
+    const ids=new Set(state.wikeloGoals.map(String));
+    state.myList.items.forEach(i=>{if(String(i.id).startsWith("wikelo:"))ids.add(String(i.id).slice(7));});
+    return window.WDATA.trades.filter(t=>ids.has(String(t.id)));
+  }
+  function acSection(id,title,body,actions) {
+    return '<section class="panel-box ac-panel" id="'+id+'"><div class="panel-head ac-panel-head"><h2>'+title+"</h2>"+
+      (actions?'<div class="ac-actions">'+actions+"</div>":"")+"</div>"+body+"</section>";
+  }
+  function acShipCard(s,editable) {
+    if(!editable) {
+      return '<article class="ac-ship">'+thumbBox(s.img,s.full,"ac-ship-photo","ship",s.mfgCode||"SC")+
+        '<div class="ac-ship-body"><strong>'+esc(s.full)+'</strong><span class="muted">'+esc(s.role)+" · "+esc(s.size)+
+        '</span><span class="mono ac-small">'+fmtNum(s.cargo)+" SCU · "+fmtCrew(s.crewMin,s.crewMax)+" · "+acLength(s.len)+"</span></div></article>";
+    }
+    const key="fleetship:"+s.id,open=state.openRows.has(key);
+    const slots=["Shield","PowerPlant","Cooler","QuantumDrive"].map(k=>{
+      const arr=s.slots&&s.slots[k];return arr?k+": "+arr.map(x=>x.count+"x"+x.sz).join("/"):null;
+    }).filter(Boolean).join(" · ");
+    return '<article class="ac-ship">'+
+      '<div class="ac-ship-trigger" role="button" tabindex="0" aria-expanded="'+open+'" data-action="toggleRow" data-key="'+esc(key)+'">'+
+        thumbBox(s.img,s.full,"ac-ship-photo","ship",s.mfgCode||"SC")+
+        '<div class="ac-ship-body"><div class="ac-between"><strong>'+esc(s.full)+"</strong>"+ico("chev")+'</div><span class="muted">'+esc(s.role)+" · "+esc(s.size)+
+        '</span><span class="mono ac-small">'+fmtNum(s.cargo)+" SCU · "+fmtCrew(s.crewMin,s.crewMax)+"</span></div></div>"+
+      (open?'<div class="ac-ship-detail"><div>'+esc(slots||"See Erkul")+'</div><div class="muted">Length: '+acLength(s.len)+"</div>"+
+        (state.fleet.notes&&state.fleet.notes[s.id]?'<div>'+esc(state.fleet.notes[s.id])+"</div>":"")+
+        '<div class="ac-actions">'+acBtn("acOpenShip","View ship",s.id)+
+        (s.erkul?'<a class="btn-sm" href="'+esc(s.erkul)+'" target="_blank" rel="noopener">'+ico("ext")+"Erkul</a>":"")+"</div></div>":"")+
+      '<div class="ac-ship-foot">'+acBtn("toggleFleet",ico("close")+"Remove",null,"btn-xs",' data-id="'+esc(s.id)+'" aria-label="Remove '+esc(s.full)+'"')+"</div></article>";
+  }
+  function acShareUrl(kind) {
+    const s=ac.shares[kind];
+    if(!s||!s.token)return "";
+    const base=(location.protocol==="file:"||location.origin==="null")
+      ? ((window.SC_CONFIG&&window.SC_CONFIG.siteUrl)||"https://citizencodex.github.io/")
+      : (location.origin+location.pathname);
+    return base+"?fleet="+encodeURIComponent(s.token);
+  }
+  function acPrivacyLabel(p){return p==="public"?"Public link":p==="group"?"Group only":"Private";}
+
+  function ccBrand() {
+    return "<img class=\"brand-logo\" src=\"/icons/citizen-codex-icon-192.png\" srcset=\"/icons/citizen-codex-icon-192.png 1x, /icons/citizen-codex-icon-512.png 2x\" width=\"32\" height=\"32\" alt=\"\">";
+  }
+  function ccLoading(text) {
+    return '<div class="loading-brand">'+ccBrand()+'<span>'+esc(text)+'</span></div>';
+  }
+  function renderProfile() {
+    if(!acReady)return ccLoading('Loading profile…');
+    const profileKeys=viewDataKeys("profile");
+    if(!profileKeys.every(isDataLoaded)){
+      ensureData(profileKeys).then(()=>{if((state.view==="profile"||state.view==="fleet")&&profileKeys.every(isDataLoaded))render();});
+      return ccLoading('Loading profile…');
+    }
+    const p=state.profile,st=state.settings,fs=getFleetStats(),goals=acGoals();
+    const stats=[
+      ["Ships owned",fmtNum(fs.count)],["Total SCU",fmtNum(fs.cargo)],
+      ["Crew seats",fs.count?acCrew(fs):"0"],["My List items",fmtNum(state.myList.items.length)],
+      ["Queued blueprints",fmtNum(state.plannerQueue.length)],["Wikelo goals in progress",fmtNum(goals.length)]
+    ];
+    let h=secBanner("fleet","Profile","Your fleet, builds, group and preferences");
+    h+='<section class="panel-box ac-header"><div class="ac-identity">'+acAvatar(acName(),ac.user&&ac.user.avatarUrl,"large")+
+      '<div class="ac-identity-text"><h2>'+esc(acName())+'</h2><div class="muted">'+
+      (ac.user?"Signed in with "+esc(acProviderLabel())+" · "+esc(ac.user.name):"Guest · Progress is saved in this browser")+" · "+esc(acPrivacyLabel(p.privacy))+"</div></div>"+
+      (!ac.user?acBtn("openAcct",DISCORD_MARK+"Sign in with Discord",null,"btn-sm ac-discord"):"")+"</div>"+
+      '<div class="ac-fields">'+
+        '<label class="ac-field"><span>Display name</span><input type="text" maxlength="32" data-ac-field="profile.displayName" value="'+esc(p.displayName)+'" placeholder="'+(ac.user?esc(ac.user.name):"Guest")+'"></label>'+
+        acSelect("profile.homeBase",AC_BASES.map(b=>[b[0],b[2]?b[1]+", "+b[2]:b[1]]),p.homeBase,"Home base")+
+        acSelect("profile.mainSystem",AC_SYSTEMS,p.mainSystem,"Main system")+
+      "</div>"+
+      '<div class="ac-field"><span>Preferred play loops</span><div class="ac-chips">'+AC_LOOPS.map(l=>
+        acBtn("acLoop",esc(l),l,"mk-chip "+(p.loops.includes(l)?"active":""),' aria-pressed="'+p.loops.includes(l)+'"')).join("")+"</div></div></section>";
+
+    h+='<div class="ac-stats">'+stats.map(s=>'<div class="ac-stat"><span class="ac-stat-val mono">'+s[1]+'</span><span class="muted">'+s[0]+"</span></div>").join("")+"</div>";
+    h+='<nav class="ac-section-nav" aria-label="Profile sections">'+[["fleet","My Fleet"],["builds","Erkul Builds"],["group","Group"],["sharing","Sharing"]].concat(ac.user?[["linked","Linked sign-ins"]]:[]).concat([["settings","Settings"]]).map(s=>acBtn("acGo",s[1],s[0])).join("")+"</nav>";
+
+    const available=SHIPS.filter(s=>!state.fleet.ships.includes(s.id)).slice().sort((a,b)=>a.full.localeCompare(b.full));
+    h+=acSection("profile-fleet","My Fleet",
+      '<div class="ac-form"><select id="ac-add-ship" aria-label="Ship to add"><option value="">Choose a ship…</option>'+acOptions(available.map(s=>[s.id,s.full]),"")+"</select>"+
+      acBtn("acAddShip",ico("plus")+"Add ship")+"</div>"+
+      (fs.ships.length?'<div class="ac-ship-grid">'+fs.ships.map(s=>acShipCard(s,true)).join("")+"</div>":'<div class="empty">Your fleet is empty. Choose a ship above to add one.</div>'),
+      '<span class="muted mono">'+fs.count+" ships · "+fmtNum(fs.cargo)+" SCU</span>");
+
+    const buildShips=SHIPS.slice().sort((a,b)=>{
+      const x=state.fleet.ships.includes(a.id)?0:1,y=state.fleet.ships.includes(b.id)?0:1;
+      return x-y||a.full.localeCompare(b.full);
+    });
+    const builds=state.erkulBuilds.map(b=>{
+      const s=SHIP_BY_ID[b.shipId];
+      return '<div class="ac-line">'+ (s?thumbBox(s.img,s.full,"ac-list-photo","ship",s.mfgCode||"SC"):"")+
+        '<div class="ac-grow"><strong>'+esc(b.name)+'</strong><div class="muted ac-small">'+(s?esc(s.full):"Ship")+"</div></div>"+
+        '<a class="btn-sm" href="'+esc(b.url)+'" target="_blank" rel="noopener">'+ico("ext")+"Open in Erkul</a>"+
+        acBtn("acRemoveBuild",ico("close"),b.id,"btn-xs",' aria-label="Remove '+esc(b.name)+'"')+"</div>";
+    }).join("");
+    h+=acSection("profile-builds","Saved Erkul Builds",
+      (builds||'<p class="muted ac-p">No Erkul builds saved yet. Add a link to a build you want to keep.</p>')+
+      '<div class="ac-form ac-build-form"><input id="ac-build-name" maxlength="60" placeholder="Build name" aria-label="Build name">'+
+      '<select id="ac-build-ship" aria-label="Build ship">'+acOptions(buildShips.map(s=>[s.id,s.full]),fs.ships[0]?fs.ships[0].id:"")+"</select>"+
+      '<input id="ac-build-url" type="url" placeholder="Erkul link (optional)" aria-label="Erkul link">'+
+      acBtn("acAddBuild",ico("plus")+"Save build")+"</div>");
+
+    h+=acSection("profile-goals","Wikelo Goals",
+      (goals.length?'<div class="ac-chips">'+goals.map(t=>'<span class="ac-goal">'+acBtn("acOpenWikelo",esc(t.name),t.id,"btn-xs")+
+        acBtn("acRemoveGoal",ico("close"),t.id,"btn-xs",' aria-label="Remove goal '+esc(t.name)+'"')+"</span>").join("")+"</div>":'<p class="muted ac-p">No Wikelo goals in progress.</p>')+
+      '<div class="ac-form"><select id="ac-add-goal" aria-label="Wikelo goal to add"><option value="">Choose a Wikelo reward…</option>'+
+      acOptions(window.WDATA.trades.filter(t=>!goals.some(g=>g.id===t.id)).map(t=>[t.id,t.name]),"")+"</select>"+acBtn("acAddGoal",ico("plus")+"Add goal")+"</div>");
+
+    h+=acRenderGroup();
+
+    let sharing="";
+    if(!ac.user) sharing='<p class="muted ac-p">Sign in with Discord to share your profile or fleet.</p>'+acBtn("openAcct",DISCORD_MARK+"Sign in with Discord",null,"btn-sm ac-discord");
+    else {
+      sharing='<div class="ac-chips" role="group" aria-label="Privacy">'+[["private","Private"],["group","Group only"],["public","Public link"]].map(x=>
+        acBtn("acPrivacy",x[1],x[0],"mk-chip "+(p.privacy===x[0]?"active":""),' aria-pressed="'+(p.privacy===x[0])+'"')).join("")+"</div>";
+      sharing+='<p class="muted ac-p">'+(p.privacy==="private"?"Only you can see your profile and fleet.":p.privacy==="group"?"Only you and members of your group can see your profile and fleet.":"Anyone with a public link can see your profile or fleet. Your lists, builds and settings are never shared.")+"</p>";
+      if(p.privacy!=="private") {
+        const kind=ac.shareKind,url=acShareUrl(kind);
+        sharing+='<div class="ac-form"><select data-ac-field="shareKind" aria-label="What to share">'+acOptions([["profile","Profile and fleet"],["fleet","Fleet only"]],kind)+"</select>"+
+          '<input id="ac-share-url" class="mono" readonly aria-label="Share link" value="'+esc(url||"Link hidden (shown once when created — click Regenerate)")+'">'+
+          (url?acBtn("copyFleetLink",ico("share")+"Copy link",null,"btn-sm active")+'<a class="btn-sm" id="ac-open-share" href="'+esc(url)+'" target="_blank" rel="noopener">'+ico("ext")+"Open</a>":"")+
+          acBtn("acRegenShare","Regenerate",kind,"btn-sm")+"</div>";
+      }
+    }
+    h+=acSection("profile-sharing","Sharing & Privacy",sharing);
+
+    h+=acLinkedSignIns();
+    h+=acSection("profile-settings","Settings",
+      '<div class="ac-fields">'+
+        acSelect("settings.defaultSystem",["All"].concat(AC_SYSTEMS),st.defaultSystem,"Default system filter")+
+        acSelect("settings.density",[["comfortable","Comfortable"],["compact","Compact"]],st.density,"Density")+
+        acSelect("settings.units",[["metric","Metric (m)"],["imperial","Imperial (ft)"]],st.units,"Units")+
+      "</div>"+
+      (ac.user?'<div class="ac-settings-row"><div><strong>Linked sign-ins</strong><div class="muted ac-small">Manage Discord and email sign-in for this profile.</div></div>'+acBtn("acGo","Manage sign-ins","linked")+"</div>":"")+
+      '<div class="ac-settings-row"><div><strong>Your data</strong><div class="muted ac-small">Export or replace your current '+
+      (ac.user?"account":"local")+' data with a JSON file. Exporting always creates a portable copy.</div></div>'+
+      '<div class="ac-actions">'+acBtn("acExport","Export JSON")+acBtn("acImport","Import JSON")+'<input type="file" id="ac-import-file" accept="application/json,.json" hidden></div></div>'+
+      (ac.user?'<div class="ac-settings-row"><div><strong>Delete account</strong><div class="muted ac-small">Permanently delete this account, its saved data, sharing links and group membership.</div></div>'+
+        acBtn("acDeleteAsk","Delete account",null,"btn-sm ac-danger")+"</div>":""));
+    return '<div class="ac-profile">'+h+"</div>";
+  }
+
+  function acRenderGroup() {
+    if(!ac.user)return acSection("profile-group","Group",'<p class="muted ac-p">Sign in with Discord to create or join a group and combine fleets.</p>'+acBtn("openAcct",DISCORD_MARK+"Sign in with Discord",null,"btn-sm ac-discord")+gpRenderProjects());
+    const g=ac.group;
+    if(!g)return acSection("profile-group","Group",
+      '<div class="ac-two"><div class="ac-sub"><h3>Create a group</h3><p class="muted ac-p">Create a group and send its code to people you play with.</p>'+
+      '<div class="ac-form"><input id="ac-group-name" maxlength="48" placeholder="Group name" aria-label="Group name">'+acBtn("acCreateGroup",ico("plus")+"Create group",null,"btn-sm active")+"</div></div>"+
+      '<div class="ac-sub"><h3>Join a group</h3><p class="muted ac-p">Enter a group code. Try the example group with <span class="mono">CREW-2956</span>.</p>'+
+      '<div class="ac-form"><input id="ac-group-code" maxlength="20" placeholder="Group code" aria-label="Group code">'+acBtn("acJoinGroup","Join group")+"</div></div></div>"+
+      (ac.error?'<div class="ac-error" role="alert">'+esc(ac.error)+"</div>":"")+gpRenderProjects());
+
+    const entries=[];
+    g.members.forEach(m=>m.ships.forEach(id=>{if(SHIP_BY_ID[id])entries.push({ship:SHIP_BY_ID[id],owner:m});}));
+    const totals=acTotals(entries.map(e=>e.ship));
+    const roles=new Map();
+    entries.forEach(e=>{const r=e.ship.role||"Unclassified";if(!roles.has(r))roles.set(r,[]);roles.get(r).push(e);});
+    const isGrpOwner=ac.user&&g.ownerId===ac.user.id;
+    let h='<div class="ac-between ac-group-code"><div><span class="dg-lbl">Group code</span><div class="ac-code mono" id="ac-group-code-value">'+(g.code?esc(g.code):(isGrpOwner?"Shown once — regenerate to share":"Owner-only"))+'</div></div><div class="ac-actions">'+
+      (g.code?acBtn("acCopyGroup",ico("share")+"Copy code"):"")+(isGrpOwner&&!window.Account.preview?acBtn("acRegenGroupCode","New code"):"")+acBtn("acLeaveGroup","Leave group")+"</div></div>";
+    h+='<div class="ac-members">'+g.members.map(m=>{
+      const ships=m.ships.map(id=>SHIP_BY_ID[id]).filter(Boolean);
+      return '<div class="ac-member">'+acAvatar(m.name,m.avatarUrl)+'<div class="ac-grow"><div class="ac-member-name"><strong>'+esc(m.name)+"</strong>"+
+        (m.id===g.ownerId?'<span class="tag">Owner</span>':"")+(m.example?'<span class="tag">Example</span>':"")+"</div>"+
+        '<div class="muted ac-small">'+(m.hidden?"Fleet is private":ships.length?esc(ships.map(s=>s.full).join(", ")):"No ships")+"</div></div>"+
+        '<span class="mono ac-small">'+(m.hidden?"—":ships.length+" ships")+"</span></div>";
+    }).join("")+"</div>";
+    if(state.profile.privacy==="private")h+='<div class="ac-notice">Your fleet is private and is not included in this group. <span>'+acBtn("acPrivacy","Share with group","group","btn-xs")+"</span></div>";
+    h+=gpRenderProjects();
+    h+='<h3 class="ac-subhead">Combined group fleet</h3><div class="ac-group-totals mono" id="ac-group-totals">'+
+      totals.count+" ships · "+fmtNum(totals.cargo)+" SCU · "+acCrew(totals)+" crew seats · "+g.members.length+" members</div>";
+    for(const [role,list] of [...roles.entries()].sort((a,b)=>a[0].localeCompare(b[0]))) {
+      const t=acTotals(list.map(e=>e.ship));
+      h+='<div class="ac-group-role"><div class="ac-group-role-head"><strong>'+esc(role)+'</strong><span class="mono muted">'+t.count+" "+(t.count===1?"ship":"ships")+" · "+fmtNum(t.cargo)+" SCU</span></div>"+
+        '<div class="ac-group-ships">'+list.map(e=>'<div class="ac-group-ship">'+thumbBox(e.ship.img,e.ship.full,"ac-list-photo","ship",e.ship.mfgCode||"SC")+
+        '<div class="ac-grow"><strong>'+esc(e.ship.full)+'</strong><div class="ac-owner">'+acAvatar(e.owner.name,e.owner.avatarUrl,"tiny")+esc(e.owner.name)+"</div></div>"+
+        '<span class="mono muted ac-small">'+fmtNum(e.ship.cargo)+" SCU</span></div>").join("")+"</div></div>";
+    }
+    return acSection("profile-group",esc(g.name),h);
+  }
+
+  function renderShared() {
+    const actions=acBtn("acGo","My Profile","",null);
+    void actions;
+    if(ac.sharedError)return secBanner("fleet","Shared link unavailable","This link cannot be opened")+
+      '<div class="panel-box"><p class="ac-p">'+esc(ac.sharedError)+'</p><div class="ac-actions">'+
+      (!ac.user?acBtn("openAcct",DISCORD_MARK+"Sign in with Discord",null,"btn-sm ac-discord"):"")+acBtn("home",ico("home")+"Home")+"</div></div>";
+    const s=ac.shared;
+    if(!s)return ccLoading('Loading shared link…');
+    const ships=s.ships.map(id=>SHIP_BY_ID[id]).filter(Boolean),t=acTotals(ships);
+    let h=secBanner("fleet",s.kind==="fleet"?s.name+" — Fleet":s.name,"Read-only shared "+(s.kind==="fleet"?"fleet":"profile")+" · "+acPrivacyLabel(s.privacy));
+    if(s.kind==="profile") {
+      const b=acBase(s.homeBase);
+      h+='<section class="panel-box ac-identity">'+acAvatar(s.name,s.avatarUrl,"large")+'<div class="ac-grow"><h2>'+esc(s.name)+'</h2><div class="muted">Home base: '+esc(b[2]?b[1]+", "+b[2]:b[1])+" · Main system: "+esc(s.mainSystem)+'</div><div class="ac-chips">'+
+        (s.loops||[]).map(l=>'<span class="tag">'+esc(l)+"</span>").join("")+"</div></div></section>";
+    } else if(s.avatarUrl){}
+    h+=acSection("shared-fleet","Shared Fleet",'<div class="ac-ship-grid">'+ships.map(x=>acShipCard(x,false)).join("")+"</div>",
+      '<span class="mono muted">'+t.count+" ships · "+fmtNum(t.cargo)+" SCU · "+acCrew(t)+" crew seats</span>");
+    return h;
+  }
+
+  function acProviderLabel() {
+    const ids=(ac.user&&ac.user.identities)||[];
+    const names=[];
+    if(ids.some(i=>i.provider==="discord"))names.push("Discord");
+    if(ids.some(i=>i.provider==="email"))names.push("email");
+    return names.length?names.join(" + "):"Discord";
+  }
+  function acEmailState(){
+    if(!ac.emailAuth)ac.emailAuth={stage:"closed",value:"",error:""};
+    return ac.emailAuth;
+  }
+  function acLinkState(){
+    const owner=ac.user?ac.user.id:null;
+    if(!ac.linkAuth||ac.linkAuth.owner!==owner)ac.linkAuth={owner:owner,emailOpen:false,value:"",error:"",message:""};
+    return ac.linkAuth;
+  }
+  function acEmailEnabled(){return !!(window.SC_CONFIG&&window.SC_CONFIG.emailAuth);}
+  function acEmailSignIn(){
+    if(!acEmailEnabled())return "";
+    const e=acEmailState(),dis=ac.busy?" disabled":"";
+    let h='<div class="ac-email-signin" id="ac-email-signin">';
+    if(e.stage==="closed"){
+      h+=acBtn("acEmailOpen","Continue with email",null,"btn-sm ac-full",dis);
+    }else if(e.stage==="sent"){
+      h+='<div class="ac-auth-status" role="status" aria-live="polite"><strong>Check your inbox</strong><p>We sent a sign-in link to <b>'+esc(e.value)+'</b>. Open the link to confirm your email and sign in.</p>'+
+        (window.Account.preview?'<p class="muted ac-small">Preview · local only. No email was sent.</p>':"")+"</div>"+
+        (e.error?'<div class="ac-error ac-auth-error" role="alert">'+esc(e.error)+"</div>":"")+
+        (window.Account.preview?acBtn("acEmailComplete","Simulate opening email link",null,"btn-sm active ac-full",dis):"")+
+        '<div class="ac-auth-buttons">'+acBtn("acEmailResend",ac.busy?"Sending…":"Resend link",null,"btn-sm",dis)+acBtn("acEmailChange","Use a different email",null,"btn-sm",dis)+"</div>";
+    }else{
+      h+='<div class="ac-auth-divider"><span>Continue with email</span></div>'+
+        '<label class="ac-field"><span>Email address</span><input id="ac-email-input" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="you@example.com" value="'+esc(e.value)+'"'+(e.error?' aria-invalid="true" aria-describedby="ac-email-error"':"")+"></label>"+
+        (e.error?'<div class="ac-error ac-auth-error" id="ac-email-error" role="alert">'+esc(e.error)+"</div>":"")+
+        acBtn("acEmailSend",ac.busy?"Sending…":"Send magic link",null,"btn-sm active ac-full",dis)+
+        '<p class="muted ac-small">No password needed. We will email you a one-time sign-in link.</p>';
+    }
+    return h+"</div>";
+  }
+  function acLinkedSignIns(){
+    if(!ac.user)return "";
+    const l=acLinkState(),ids=ac.user.identities||[];
+    const discord=ids.find(i=>i.provider==="discord"),email=ids.find(i=>i.provider==="email");
+    const pending=ac.user.pendingEmail,dis=ac.busy?" disabled":"";
+    let h='<p class="muted ac-p">Link Discord and email to use either one to sign in to this same profile.</p>'+
+      '<div class="ac-line ac-identity-row" data-provider="discord">'+DISCORD_MARK+'<div class="ac-grow"><strong>Discord</strong><div class="muted ac-small">'+(discord?"Linked":"Not linked")+"</div></div>"+
+      (discord?'<span class="tag">Linked</span>':acBtn("acLinkDiscord","Link Discord",null,"btn-sm",dis))+"</div>"+
+      '<div class="ac-line ac-identity-row" data-provider="email"><div class="ac-grow"><strong>Email magic link</strong><div class="muted ac-small">'+(email?esc(email.email)+" · Confirmed":"Not linked")+"</div></div>"+
+      (acEmailEnabled()&&!l.emailOpen&&!pending?acBtn("acLinkEmailOpen",email?"Change email":"Link email",null,"btn-sm",dis):"")+"</div>";
+    if(l.emailOpen&&!pending){
+      h+='<div class="ac-link-form"><label class="ac-field"><span>Email address to link</span><input id="ac-link-email-input" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="you@example.com" value="'+esc(l.value)+'"'+(l.error?' aria-invalid="true" aria-describedby="ac-link-error"':"")+"></label>"+
+        '<div class="ac-auth-buttons">'+acBtn("acLinkEmailSend",ac.busy?"Sending…":"Send confirmation link",null,"btn-sm active",dis)+acBtn("acLinkEmailCancel","Cancel",null,"btn-sm",dis)+"</div></div>";
+    }
+    if(pending){
+      h+='<div class="ac-auth-status" role="status" aria-live="polite"><strong>Check your inbox</strong><p>Open the confirmation link sent to <b>'+esc(pending)+'</b> to finish linking this email.</p>'+
+        (window.Account.preview?'<p class="muted ac-small">Preview · local only. No email was sent.</p>':"")+"</div>"+
+        (window.Account.preview?'<div class="ac-auth-buttons">'+acBtn("acLinkEmailComplete","Simulate confirming email",null,"btn-sm active",dis)+acBtn("acLinkEmailCancel","Cancel",null,"btn-sm",dis)+"</div>":"");
+    }
+    if(l.error)h+='<div class="ac-error ac-auth-error" id="ac-link-error" role="alert">'+esc(l.error)+"</div>";
+    if(l.message)h+='<div class="ac-auth-status" role="status">'+esc(l.message)+"</div>";
+    return acSection("profile-linked","Linked sign-ins",h);
+  }
+  async function acFinishSignIn(result){
+    await acLoad(result);
+    ac.busy=false;ac.emailAuth=null;
+    if(result.offerImport){ac.localSummary=await window.Account.getLocalData();ac.modal="import";render();}
+    else {ac.modal=null;if(gp.pending)ac.modal=gp.pending==="send"?"gpSend":"gpCreate";if(state.view==="shared")await acLoadShared();render();}
+    showToast("Signed in as "+acName());
+  }
+  function acRerenderLinked(){
+    const y=window.scrollY;
+    render();
+    window.scrollTo({top:y,behavior:"instant"});
+  }
+
+  function acOverlay() {
+    let h="";
+    if(ac.menu&&ac.user) {
+      h+='<div class="ac-menu-backdrop" data-action="acCloseMenu"></div><div class="ac-menu" role="menu" aria-label="Account menu">'+
+        '<div class="ac-menu-user">'+acAvatar(acName(),ac.user.avatarUrl)+'<div><strong>'+esc(acName())+'</strong><div class="muted ac-small">Signed in with '+esc(acProviderLabel())+'</div></div></div>'+
+        acBtn("acGo",ico("user")+"Profile","","ac-menu-item",' role="menuitem"')+
+        acBtn("acGo",ico("fleet")+"My Fleet","fleet","ac-menu-item",' role="menuitem"')+
+        acBtn("nav",ico("list")+"My List","mylist","ac-menu-item",' role="menuitem"')+
+        acBtn("acGo",ico("fleet")+"Group","group","ac-menu-item",' role="menuitem"')+
+        acBtn("acGo",ico("comp")+"Settings","settings","ac-menu-item",' role="menuitem"')+
+        acBtn("acSignOut","Sign out",null,"ac-menu-item ac-menu-signout",' role="menuitem"')+"</div>";
+    }
+    if(ac.modal) {
+      let title="",body="";
+      if(ac.modal==="signin") {
+        title="Sign in";
+        body='<div class="signin-brand">'+ccBrand()+'<span>Citizen Codex</span></div>'+'<p class="ac-p">Save your fleet, My List, Erkul builds and settings across devices. Your Planner queue and Wikelo goals are saved too.</p>'+
+          '<div class="ac-modal-info"><strong>What we store</strong><p>'+(acEmailEnabled()?"Discord: your Discord ID, name and avatar. Email: your email address for passwordless sign-in. We never store or receive a password, and your email address is never shown on shared profiles.":"Discord: your Discord ID, name and avatar. We never store or receive a password.")+'</p>'+
+          '<strong>Your profile starts private</strong><p>You choose whether to share it with your group or through a public link.</p></div>'+
+          acBtn("acSignIn",DISCORD_MARK+(ac.busy&&acEmailState().stage==="closed"?"Signing in…":"Continue with Discord"),null,"btn-sm ac-discord ac-full",ac.busy?" disabled":"")+
+          acEmailSignIn()+
+          acBtn("acGuest","Continue without an account",null,"btn-sm ac-full")+
+          '<p class="muted ac-small ac-modal-note">Without an account, your changes are still saved in this browser.</p>'+
+          '<p class="muted ac-small ac-modal-note">Local design preview: sign-in is simulated and no email is sent.</p>';
+      } else if(ac.modal==="import") {
+        const d=ac.localSummary;
+        title="Import data from this browser?";
+        body='<div class="ac-identity ac-import-user">'+acAvatar(acName(),ac.user&&ac.user.avatarUrl)+'<div><strong>Signed in as '+esc(ac.user?ac.user.name:"")+'</strong><div class="muted">You have data saved locally in this browser.</div></div></div>'+
+          '<div class="ac-import-counts"><span><b>'+d.fleet.ships.length+'</b> ships</span><span><b>'+d.myList.items.length+'</b> My List items</span><span><b>'+d.erkulBuilds.length+'</b> Erkul builds</span><span><b>'+d.plannerQueue.length+'</b> queued blueprints</span></div>'+
+          '<p class="muted ac-p">Importing adds this data to your account without duplicating existing items. Your local copy stays in this browser.</p>'+
+          acBtn("acImportLocal","Import local data",null,"btn-sm active ac-full")+
+          acBtn("acSkipLocal","Keep account data only",null,"btn-sm ac-full");
+      } else if(ac.modal==="delete") {
+        title="Delete account?";
+        body='<p class="ac-p">This permanently deletes your account, fleet, My List, Erkul builds, preferences and sharing links. This cannot be undone. Separate data saved while signed out remains in this browser.</p>'+
+          '<div class="ac-dialog-actions">'+acBtn("acCloseModal","Cancel")+acBtn("acDelete","Delete account",null,"btn-sm ac-danger")+"</div>";
+      } else if(ac.modal==="json") {
+        const d=ac.importData;
+        title="Replace current data?";
+        body='<p class="ac-p">Import this file with '+d.fleet.ships.length+" ships, "+d.myList.items.length+" My List items and "+d.erkulBuilds.length+
+          " Erkul builds? It will replace the data currently saved "+(ac.user?"in your account. Privacy will remain unchanged.":"in this browser.")+"</p>"+
+          '<div class="ac-dialog-actions">'+acBtn("acCloseModal","Cancel")+acBtn("acConfirmJson","Replace data",null,"btn-sm active")+"</div>";
+      }
+      h+='<div class="modal-backdrop ac-modal-backdrop" data-action="acCloseModal"><div class="modal-box ac-modal" role="dialog" aria-modal="true" aria-labelledby="ac-dialog-title" tabindex="-1">'+
+        '<div class="ac-modal-head"><h2 id="ac-dialog-title">'+title+"</h2>"+
+        (ac.modal!=="import"?acBtn("acCloseModal",ico("close"),null,"btn-xs",' aria-label="Close"'):"")+"</div>"+body+"</div></div>";
+    }
+    h+=gpModalBody();
+    return h;
+  }
+  function acGo(section) {
+    ac.menu=false;
+    navTo("profile");
+    if(section)requestAnimationFrame(()=>{const e=document.getElementById("profile-"+section);if(e)e.scrollIntoView({block:"start",behavior:"instant"});});
+  }
+  async function acCopy(text,message) {
+    try {
+      if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(text);
+      else throw new Error("clipboard unavailable");
+      showToast(message);
+    } catch {
+      const t=document.createElement("textarea");
+      t.value=text;t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);t.select();
+      let ok=false;try{ok=document.execCommand("copy");}catch{}
+      t.remove();
+      if(ok)showToast(message);
+      else {const input=document.getElementById("ac-share-url");if(input){input.focus();input.select();}showToast("Copy failed. Select and copy the text manually.");}
+    }
+  }
+  function acValue(id){const e=document.getElementById(id);return e?e.value.trim():"";}
+  function acValidErkul(url) {
+    if(!url)return null;
+    try {
+      const u=new URL(url);
+      if(u.protocol==="https:" && ["erkul.games","www.erkul.games"].includes(u.hostname))return u.href;
+    }catch{}
+    return null;
+  }
+  function acValidateImport(file) {
+    if(!file||file.format!=="sc-guide-account"||file.version!==2||!file.data)throw new Error("This is not a supported SC Guide export.");
+    const d=file.data;
+    for(const k of ["erkulBuilds","plannerQueue","wikeloGoals"])if(!Array.isArray(d[k]))throw new Error("Invalid import: "+k+" is missing.");
+    if(!d.fleet||!Array.isArray(d.fleet.ships)||!d.myList||!Array.isArray(d.myList.items)||!d.profile||!d.settings)throw new Error("Invalid import: required data is missing.");
+    const str=(v,n=200)=>String(v==null?"":v).slice(0,n);
+    const num=(v,def)=>Number.isFinite(Number(v))?Math.max(0,Math.min(999999,Number(v))):def;
+    const ships=[...new Set(d.fleet.ships.map(String))];
+    if(ships.some(id=>!SHIP_BY_ID[id]))throw new Error("Invalid import: unknown ship.");
+    const builds=d.erkulBuilds.map(b=>{
+      const url=acValidErkul(b.url);
+      const sid=b.shipId?str(b.shipId):"";
+      if(!url||(sid&&!SHIP_BY_ID[sid]))throw new Error("Invalid import: Erkul build.");
+      return {id:str(b.id),name:str(b.name,60),shipId:sid,url};
+    });
+    const notes={};
+    ships.forEach(id=>{if(d.fleet.notes&&typeof d.fleet.notes[id]==="string")notes[id]=str(d.fleet.notes[id],500);});
+    const recipes=new Set(window.CRAFTING_DATA.recipes.map(r=>String(r.id)));
+    const trades=new Set(window.WDATA.trades.map(t=>String(t.id)));
+    const p=d.profile,s=d.settings;
+    return {
+      fleet:{ships,notes},
+      myList:{items:d.myList.items.map(i=>({id:str(i.id),name:str(i.name),category:str(i.category),have:num(i.have,0),need:num(i.need,1)})),trackCounts:d.myList.trackCounts!==false},
+      erkulBuilds:builds,
+      plannerQueue:d.plannerQueue.filter(x=>recipes.has(String(x.id))).map(x=>({id:String(x.id),qty:Math.max(1,Math.floor(num(x.qty,1)))})),
+      wikeloGoals:d.wikeloGoals.map(String).filter(id=>trades.has(id)),
+      profile:{
+        displayName:str(p.displayName,32),homeBase:AC_BASES.some(b=>b[0]===p.homeBase)?p.homeBase:"",
+        mainSystem:AC_SYSTEMS.includes(p.mainSystem)?p.mainSystem:"",
+        loops:Array.isArray(p.loops)?p.loops.filter(l=>AC_LOOPS.includes(l)):[],
+        privacy:state.profile.privacy
+      },
+      settings:{
+        defaultSystem:["All"].concat(AC_SYSTEMS).includes(s.defaultSystem)?s.defaultSystem:"All",
+        density:s.density==="compact"?"compact":"comfortable",units:s.units==="imperial"?"imperial":"metric"
+      }
+    };
+  }
+  async function acLoadShared() {
+    const q=new URLSearchParams(location.search).get("fleet");
+    if(q==null)return false;
+    try{ac.shared=await window.Account.readShare(q);ac.sharedError="";}
+    catch(e){ac.shared=null;ac.sharedError=e.message;}
+    return true;
+  }
+  async function acAction(act,val,el) {
+    if(act.startsWith("acGp")){await gpAction(act,val,el);return;}
+    if(act==="openAcct"){ac.error="";ac.emailAuth=null;ac.modal="signin";renderOverlays();return;}
+    if(/^acEmail/.test(act)){
+      const e=acEmailState();
+      if(ac.busy)return;
+      if(!acEmailEnabled()&&/^ac(Email|LinkEmail)(Open|Send|Resend)$/.test(act))return;
+      if(act==="acEmailOpen"){ac.emailAuth={stage:"form",value:e.value||"",error:""};renderOverlays();const i=document.getElementById("ac-email-input");if(i)i.focus();return;}
+      if(act==="acEmailChange"){ac.emailAuth={stage:"form",value:"",error:""};if(window.Account.preview)await window.Account.cancelPreviewEmail();renderOverlays();const i=document.getElementById("ac-email-input");if(i)i.focus();return;}
+      if(act==="acEmailSend"||act==="acEmailResend"){
+        if(act==="acEmailSend")e.value=acValue("ac-email-input");
+        e.error="";ac.busy=true;renderOverlays();
+        try{const r=await window.Account.signInWithEmail(e.value);e.value=r.email;e.stage="sent";}
+        catch(err){e.error=err.message||"Could not send the sign-in link. Try again.";}
+        finally{ac.busy=false;renderOverlays();}
+        return;
+      }
+      if(act==="acEmailComplete"){
+        ac.busy=true;
+        try{await acPersist();const result=await window.Account.completePreviewEmail();await acFinishSignIn(result);}
+        catch(err){ac.busy=false;e.error=err.message||"Could not complete sign-in.";renderOverlays();}
+        return;
+      }
+    }
+    if(/^acLink/.test(act)){
+      if(!ac.user||ac.busy)return;
+      if(!acEmailEnabled()&&/^acLinkEmail/.test(act))return;
+      const l=acLinkState();
+      l.error="";l.message="";
+      if(act==="acLinkEmailOpen"){l.emailOpen=true;l.value="";acRerenderLinked();const i=document.getElementById("ac-link-email-input");if(i)i.focus();return;}
+      if(act==="acLinkEmailCancel"){
+        if(window.Account.preview)await window.Account.cancelPreviewEmail();
+        l.emailOpen=false;l.value="";
+        const fresh=await window.Account.getIdentities();
+        ac.user=Object.assign({},ac.user,{identities:fresh.identities,pendingEmail:fresh.pendingEmail});
+        acRerenderLinked();return;
+      }
+      if(act==="acLinkEmailSend")l.value=acValue("ac-link-email-input");
+      try{
+        await acPersist();
+        ac.busy=true;
+        if(act==="acLinkDiscord"){
+          const r=await window.Account.linkDiscord();
+          if(r.snapshot){await acLoad(r.snapshot);l.message="Discord is now linked to this profile.";}
+        }else if(act==="acLinkEmailSend"){
+          await window.Account.linkEmail(l.value);
+          const fresh=await window.Account.getIdentities();
+          ac.user=Object.assign({},ac.user,{identities:fresh.identities,pendingEmail:fresh.pendingEmail});
+          l.emailOpen=false;
+        }else if(act==="acLinkEmailComplete"){
+          const r=await window.Account.completePreviewEmail();
+          await acLoad(r);
+          l.message="Email is now linked to this profile.";
+        }
+      }catch(err){
+        l.error=err.message||"Could not link this sign-in method.";
+        try{
+          const fresh=await window.Account.getIdentities();
+          ac.user=Object.assign({},ac.user,{identities:fresh.identities,pendingEmail:fresh.pendingEmail});
+          if(act==="acLinkEmailComplete"&&!fresh.pendingEmail)l.emailOpen=true;
+        }catch(x){}
+      }finally{ac.busy=false;acRerenderLinked();}
+      return;
+    }
+    if(act==="acMenu"){ac.menu=!ac.menu;renderChrome();renderOverlays();return;}
+    if(act==="acCloseMenu"){ac.menu=false;renderChrome();renderOverlays();return;}
+    if(act==="acGo"){acGo(val);return;}
+    if(act==="acCloseModal"){
+      if(ac.modal==="import"){await acAction("acSkipLocal");return;}
+      if(ac.busy)return;
+      ac.modal=null;ac.importData=null;ac.acct=null;state.acctModalOpen=false;renderOverlays();return;
+    }
+    if(act==="acGuest"){ac.modal=null;state.acctModalOpen=false;render();showToast("Continuing without an account. Changes save locally.");return;}
+    if(act==="acSignIn"){
+      if(ac.busy)return;
+      ac.busy=true;await acPersist();
+      try{
+        const result=await window.Account.signInWithDiscord();
+        if(result&&result.redirecting)return;
+        await acFinishSignIn(result);
+      }catch(err){
+        ac.busy=false;ac.error=(err&&err.message)||"Could not sign in with Discord.";renderOverlays();
+      }
+      return;
+    }
+    if(act==="acImportLocal"||act==="acSkipLocal"){
+      await acPersist();
+      const result=await window.Account.resolveLocalImport(act==="acImportLocal");
+      await acLoad(result);ac.modal=null;ac.localSummary=null;
+      if(gp.pending){ac.modal=gp.pending==="send"?"gpSend":"gpCreate";render();}else if(state.view==="shared"){await acLoadShared();render();}else navTo("profile");
+      showToast(act==="acImportLocal"?"Local data imported into your account":"Using account data");
+      return;
+    }
+    if(act==="acRegenShare"){
+      const kind=val==="fleet"?"fleet":"profile";
+      ac.shares[kind]=await window.Account.getShare(kind,{regenerate:true});
+      render();showToast("New share link generated — copy it now (shown once).");return;
+    }
+    if(act==="acSignOut"){
+      ac.linkAuth=null;ac.emailAuth=null;
+      await acPersist();ac.menu=false;
+      await acLoad(await window.Account.signOut());
+      ac.modal=null;
+      if(state.view==="shared")await acLoadShared();
+      render();showToast("Signed out");return;
+    }
+    if(act==="acLoop"){
+      const a=state.profile.loops,i=a.indexOf(val);if(i>=0)a.splice(i,1);else a.push(val);
+      acPersist();renderContent();renderChrome();return;
+    }
+    if(act==="acOpenShip"){const s=SHIP_BY_ID[val];navTo("ships",{shipRole:s.role,filter:s.name,openRow:"ship:"+s.id});return;}
+    if(act==="acOpenWikelo"){const t=window.WDATA.trades.find(t=>String(t.id)===String(val));if(t)navTo("wikelo",{filter:t.name,openRow:"wikelo:"+t.id});return;}
+    if(act==="acAddShip"){
+      const id=acValue("ac-add-ship");if(!id){showToast("Choose a ship to add.");return;}
+      if(!state.fleet.ships.includes(id))toggleFleetShip(id);return;
+    }
+    if(act==="acAddBuild"){
+      const ship=SHIP_BY_ID[acValue("ac-build-ship")];if(!ship)return;
+      const raw=acValue("ac-build-url"),url=acValidErkul(raw||ship.erkul);
+      if(!url){showToast("Enter a valid https://www.erkul.games link.");return;}
+      state.erkulBuilds.push({id:"build-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),name:acValue("ac-build-name")||ship.name+" build",shipId:ship.id,url});
+      acPersist();renderContent();showToast("Erkul build saved");return;
+    }
+    if(act==="acRemoveBuild"){state.erkulBuilds=state.erkulBuilds.filter(b=>b.id!==val);acPersist();renderContent();return;}
+    if(act==="acAddGoal"){
+      const id=acValue("ac-add-goal");if(!id){showToast("Choose a Wikelo reward.");return;}
+      state.wikeloGoals.push(id);acPersist();renderContent();return;
+    }
+    if(act==="acRemoveGoal"){
+      state.wikeloGoals=state.wikeloGoals.filter(id=>String(id)!==String(val));
+      state.myList.items=state.myList.items.filter(i=>String(i.id)!=="wikelo:"+val);
+      acPersist();render();return;
+    }
+    if(act==="acRegenGroupCode"){
+      ac.error="";
+      try{await window.Account.regenerateGroupCode();await acRefreshRelations();renderContent();showToast("New invite code generated — copy it now (expires in 7 days).");}
+      catch(e){ac.error=e.message;showToast(e.message);}
+      return;
+    }
+    if(act==="acCreateGroup"||act==="acJoinGroup"||act==="acLeaveGroup"){
+      ac.error="";
+      await acPersist();
+      try{
+        if(act==="acCreateGroup")await window.Account.createGroup(acValue("ac-group-name"));
+        else if(act==="acJoinGroup")await window.Account.joinGroup(acValue("ac-group-code"));
+        else await window.Account.leaveGroup();
+      }catch(e){ac.error=e.message;showToast(e.message);}
+      await acRefreshRelations();renderContent();return;
+    }
+    if(act==="acPrivacy"){
+      if(!ac.user)return;
+      const previous=state.profile.privacy;
+      state.profile.privacy=val;
+      acPersist();await acPersist();
+      await acRefreshRelations();ac.previousPrivacy=previous;render();return;
+    }
+    if(act==="copyFleetLink"){
+      const url=acShareUrl(ac.shareKind);
+      if(url)await acCopy(url,"Share link copied");return;
+    }
+    if(act==="acCopyGroup"){if(ac.group)await acCopy(ac.group.code,"Group code copied");return;}
+    if(act==="acExport"){
+      await acPersist();
+      const data=await window.Account.exportData();
+      const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+      const url=URL.createObjectURL(blob),a=document.createElement("a");
+      a.href=url;a.download="sc-guide-data.json";document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);return;
+    }
+    if(act==="acImport"){document.getElementById("ac-import-file").click();return;}
+    if(act==="acConfirmJson"){
+      await acPersist();
+      const d=ac.importData;
+      await acLoad({user:ac.user,data:d,status:ac.user?"synced":"local"});
+      acSavedSnapshot="";acPersist();await acPersist();
+      ac.modal=null;ac.importData=null;render();showToast("Data imported");return;
+    }
+    if(act==="acDeleteAsk"){ac.modal="delete";renderOverlays();return;}
+    if(act==="acDelete"){
+      await acPersist();
+      await acLoad(await window.Account.deleteAccount());
+      ac.modal=null;ac.menu=false;render();showToast("Account deleted");return;
+    }
+  }
+
+  function acDispatch(act,val,el) {
+    acAction(act,val,el).catch(e=>{ac.busy=false;showToast(e.message||"Something went wrong");render();});
+  }
+
+  document.addEventListener("change",async e=>{
+    const field=e.target.getAttribute&&e.target.getAttribute("data-ac-field");
+    if(field) {
+      const v=e.target.value;
+      if(field==="shareKind"){ac.shareKind=v;renderContent();return;}
+      const [group,key]=field.split(".");
+      if(group==="profile") {
+        state.profile[key]=key==="displayName"?v.trim().slice(0,32):v;
+        if(key==="homeBase")state.profile.mainSystem=acBase(v)[2];
+      } else if(group==="settings") {
+        state.settings[key]=v;
+        if(key==="defaultSystem")acApplyDefaults();
+      }
+      acPersist();await acPersist();
+      await acRefreshRelations();
+      render();
+      return;
+    }
+    if(e.target.id==="ac-import-file") {
+      const file=e.target.files&&e.target.files[0];
+      if(!file)return;
+      try{
+        if(file.size>2*1024*1024)throw new Error("Import file is too large.");
+        ac.importData=acValidateImport(JSON.parse(await file.text()));
+        ac.modal="json";renderOverlays();
+      }catch(err){showToast(err instanceof SyntaxError?"Could not read this JSON file.":err.message);}
+    }
+  });
+  document.addEventListener("keydown",e=>{
+    if(e.key==="Escape"&&(ac.menu||ac.modal)){e.preventDefault();acDispatch(ac.menu?"acCloseMenu":"acCloseModal");}
+    if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches(".ac-ship-trigger")){e.preventDefault();e.target.click();}
+    if(e.key==="Tab"&&ac.modal) {
+      const box=document.querySelector(".ac-modal");if(!box)return;
+      const f=[...box.querySelectorAll("button:not([disabled]),a[href],input:not([hidden]),select")].filter(x=>x.offsetParent!==null);
+      if(!f.length)return;
+      if(e.shiftKey&&(document.activeElement===f[0]||!box.contains(document.activeElement))){e.preventDefault();f[f.length-1].focus();}
+      else if(!e.shiftKey&&(document.activeElement===f[f.length-1]||!box.contains(document.activeElement))){e.preventDefault();f[0].focus();}
+    }
+  });
+  async function acInit() {
+    window.Account.subscribeProjects(async()=>{
+      if(!acReady)return;
+      await acRefreshRelations();
+      if(state.view==="profile"){const active=document.activeElement;if(!active||!active.matches||!active.matches("input,textarea,select"))gpRerender();}
+    });
+    const initSnap = await window.Account.init();
+    await acLoad(initSnap);
+    const authCallbackError = window.Account.takeAuthCallbackError();
+    if (authCallbackError) {
+      if (initSnap.user) {
+        acLinkState().error = authCallbackError.message;
+      } else {
+        ac.emailAuth = { stage: "form", value: "", error: authCallbackError.message };
+        ac.modal = "signin";
+      }
+    }
+    if (initSnap && initSnap.offerImport) {
+      ac.localSummary = await window.Account.getLocalData();
+      ac.modal = "import";
+    }
+    acReady=true;
+    if(await acLoadShared()) { state.view="shared"; await ensureData(viewDataKeys("shared")); render(); }
+    else if (window.location.hash && applyHashRoute(window.location.hash, false)) { /* handled */ }
+    else {
+      render();
+      const homeKeys = viewDataKeys("home");
+      if (homeKeys.length) ensureData(homeKeys).then(loaded => { if (loaded && state.view === "home") renderContent(); });
+    }
+  }
+
+  function renderOverlays() {
+    const root = document.getElementById("sc-overlays");
+    if (!root) return;
+    let html = "";
+    if (state.gSearchOpen) {
+      const hits = runGlobalSearch(state.gSearchQ);
+      html += '<div class="modal-backdrop" data-action="closeOverlays">' +
+        '<div class="modal-box search-modal" onclick="event.stopPropagation()">' +
+          '<div class="search-modal-head">' + ico("search") +
+            '<input id="gsearch-input" type="text" data-bind="gSearchQ" value="' + esc(state.gSearchQ) + '" placeholder="Search everything: QuadraCell, Liberator, Savrilium, Wikelo, FR-86..." autofocus>' +
+            '<button class="btn-xs" data-action="closeOverlays">' + ico("close") + "</button>" +
+          "</div>" +
+          '<div class="search-results">' +
+            (state.gSearchQ.trim()
+              ? (hits.length ? hits.map((h, i) =>
+                  '<button class="s-hit' + (i === state.gSearchIdx ? " selected" : "") + '" data-action="pickHit" data-idx="' + i + '">' +
+                    thumbBox(h.img, h.title, "s-hit-thumb", "loot") +
+                    '<span class="s-kind">' + esc(h.kind) + '</span>' +
+                    '<span class="s-title">' + esc(h.title) + '</span>' +
+                    '<span class="s-sub">' + esc(h.sub) + "</span>" +
+                  "</button>"
+                ).join("") : '<div class="empty">No results for "' + esc(state.gSearchQ) + '"</div>')
+              : '<div class="empty">Type any ship, component, ore, blueprint, commodity, or Wikelo trade. Shortcuts: Ctrl+K or /</div>') +
+          "</div>" +
+        "</div>" +
+      "</div>";
+      window.__SC_HITS = hits;
+    }
+    if (state.mobDrawerOpen) {
+      const mobItems = [
+        ["home", "home", "Home"], ["ships", "ship", "Ships & Vehicles"], ["profile", "user", "Profile & Group"],
+        ["loot", "loot", "Loot Encyclopedia"], ["crafting", "craft", "Crafting & Planner"], ["mining", "mining", "Mining Reference"],
+        ["trade", "trade", "Trade & Routes"], ["wikelo", "wikelo", "Wikelo Trades"], ["guide", "guide", "Beginner Guide"],
+        ["mylist", "list", "My List (" + (state.myList.items ? state.myList.items.length : 0) + ")"]
+      ];
+      html += '<div class="modal-backdrop mob-drawer-backdrop" data-action="closeMobDrawer">' +
+        '<div class="mob-drawer" role="dialog" aria-label="All sections">' +
+          '<div class="mob-drawer-hd"><div class="brand-mark">'+ccBrand()+'<strong>Citizen Codex</strong></div><button class="btn-xs" data-action="closeMobDrawer" aria-label="Close menu">' + ico("close") + '</button></div>' +
+          '<div class="mob-drawer-grid">' + mobItems.map(([v, ic, lbl]) =>
+            '<button class="mob-drawer-btn ' + (state.view === v ? "active" : "") + '" data-nav="' + v + '">' + ico(ic) + '<span>' + esc(lbl) + '</span></button>'
+          ).join("") + '</div>' +
+        '</div></div>';
+    }
+    html += acOverlay();
+    root.innerHTML = html;
+    decorateOreText(root);
+    if (state.gSearchOpen) {
+      const inp = document.getElementById("gsearch-input");
+      if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+    }
+  }
+
+  function renderContent() {
+    if (acReady) { acPersist(); acApplyStyle(); }
+    const main = document.getElementById("sc-main");
+    if (!main) return;
+    const views = { home: renderHome, loot: renderLoot, ships: renderShips, fleet: renderProfile, profile: renderProfile, shared: renderShared, mining: renderMining, crafting: renderCrafting, wikelo: renderWikelo, guide: renderGuide, trade: renderTrade, mylist: renderMyList };
+    marketOccurrences = new Map();
+    main.innerHTML = (views[state.view] || renderHome)();
+    decorateOreText(main);
+  }
+
+  function renderChrome() {
+    document.querySelectorAll("[data-nav]").forEach(el => el.classList.toggle("active", el.getAttribute("data-nav") === state.view)); acRenderTop();
+    const lb = document.getElementById("sc-list-cnt"); if (lb) lb.textContent = String(state.myList.items.length);
+    const fb = document.getElementById("sc-fleet-cnt"); if (fb) fb.textContent = String(state.fleet.ships.length);
+    const bb = document.getElementById("sc-back-btn"); if (bb) bb.disabled = state.history.length === 0 && state.view === "home";
+  }
+
+  function render() { renderChrome(); renderContent(); renderOverlays(); }
+
+  const iconMap = {
+    "i-home":"home","i-home2":"home","mi-home":"home","i-back":"back","i-search":"search",
+    "i-profile":"user","mi-profile":"user","i-ship":"ship","mi-ship":"ship","i-fleet":"fleet","i-fleet2":"fleet","mi-fleet":"fleet",
+    "i-loot":"loot","mi-loot":"loot","i-craft":"craft","i-mining":"mining","i-trade":"trade",
+    "i-wikelo":"wikelo","mi-wikelo":"wikelo","i-guide":"guide","i-list":"list","i-user":"user","i-user2":"user","mi-more":"menu"
+  };
+  for (const [id, ic] of Object.entries(iconMap)) { const el = document.getElementById(id); if (el) el.innerHTML = ico(ic); }
+
+  document.addEventListener("click", (e) => {
+    const navEl = e.target.closest("[data-nav]");
+    if (navEl) { e.preventDefault(); navTo(navEl.getAttribute("data-nav")); return; }
+    const actEl = e.target.closest("[data-action]");
+    if (!actEl) return;
+    const act = actEl.getAttribute("data-action");
+    const val = actEl.getAttribute("data-val");
+
+    if (act.startsWith("ac") && /^ac[A-Z]/.test(act) || act === "openAcct" || act === "copyFleetLink") acDispatch(act, val, actEl);
+    else if (act === "marketSort" || act === "marketFilter" || act === "marketToggle") handleMarket(actEl, act);
+    else if (act === "home") goHome();
+    else if (act === "back") goBack();
+    else if (act === "nav") navTo(val);
+    else if (act === "openShipFromHome") {
+      const id = actEl.getAttribute("data-id");
+      const s = SHIP_BY_ID[id];
+      navTo("ships", { shipRole: s ? s.role : "ALL", filter: s ? s.name : "", openRow: "ship:" + id });
+    }
+    else if (act === "pickGal") { state.activeGalImg[actEl.getAttribute("data-ship")] = actEl.getAttribute("data-url"); renderContent(); }
+    else if (act === "openSearch") { state.gSearchOpen = true; state.gSearchIdx = 0; renderOverlays(); ensureAllData().then(loaded => { if (loaded && state.gSearchOpen) renderOverlays(); }); }
+    else if (act === "toggleMobDrawer") { state.mobDrawerOpen = !state.mobDrawerOpen; renderOverlays(); }
+    else if (act === "closeMobDrawer") { if (actEl.classList.contains("mob-drawer-backdrop") && e.target !== actEl) return; state.mobDrawerOpen = false; renderOverlays(); }
+    else if (act === "closeOverlays") { state.gSearchOpen = false; state.mobDrawerOpen = false; state.acctModalOpen = false; renderOverlays(); }
+    else if (act === "toggleRow") toggleRow(actEl.getAttribute("data-key"));
+    else if (act === "toggleMat") toggleMat(actEl.getAttribute("data-key"));
+    else if (act === "lootTab") { state.lootTab = val; state.lootPage = 1; state.lootScCat = "ALL"; state.lootScSize = "ALL"; state.lootScGrade = "ALL"; state.lootScClass = "ALL"; updateLocationHash("loot"); const f = LOOT_TAB_FILE[val] || "loot-core"; renderContent(); ensureData(["loot-core", f, "media"]).then(loaded => { if (loaded && state.view === "loot") renderContent(); }); }
+    else if (act === "lootScCat") { state.lootScCat = val; state.lootPage = 1; renderContent(); }
+    else if (act === "resetLootFilters") { state.lootQuery = ""; state.lootVerdict = "ALL"; state.lootSys = "ALL"; state.lootScCat = "ALL"; state.lootScSize = "ALL"; state.lootScGrade = "ALL"; state.lootScClass = "ALL"; state.lootSort = "default"; state.lootPage = 1; renderContent(); }
+    else if (act === "lootPage") { state.lootPage = Number(val); renderContent(); window.scrollTo({ top: 0, behavior: "instant" }); }
+    else if (act === "shipRole") { state.shipRole = val; renderContent(); }
+    else if (act === "toggleAllRoles") { state.shipShowAllRoles = !state.shipShowAllRoles; renderContent(); }
+    else if (act === "shipMode") { state.shipViewMode = val; renderContent(); }
+    else if (act === "toggleShipWikelo") { state.shipOnlyWikelo = !state.shipOnlyWikelo; renderContent(); }
+    else if (act === "toggleShipOwned") { state.shipOnlyOwned = !state.shipOnlyOwned; renderContent(); }
+    else if (act === "toggleFleet") toggleFleetShip(actEl.getAttribute("data-id"));
+    else if (act === "miningTab") { state.miningTab = val; renderContent(); }
+    else if (act === "craftTab") { state.craftTab = val; renderContent(); }
+    else if (act === "craftPage") { state.craftPage = Number(val); renderContent(); window.scrollTo({ top: 0, behavior: "instant" }); }
+    else if (act === "togglePlanner") {
+      const id = actEl.getAttribute("data-id");
+      const i = state.plannerQueue.findIndex(x => x.id === id);
+      if (i >= 0) state.plannerQueue.splice(i, 1); else state.plannerQueue.push({ id, qty: 1 });
+      renderContent();
+    }
+    else if (act === "togglePlanCard") {
+      const id = actEl.getAttribute("data-id");
+      if (state.collapsedPlans.has(id)) state.collapsedPlans.delete(id); else state.collapsedPlans.add(id);
+      renderContent();
+    }
+    else if (act === "planQty") {
+      const entry = state.plannerQueue[Number(actEl.getAttribute("data-idx"))];
+      if (entry) { entry.qty = Math.max(1, (entry.qty || 1) + Number(actEl.getAttribute("data-delta"))); renderContent(); }
+    }
+    else if (act === "removePlan") { state.plannerQueue.splice(Number(actEl.getAttribute("data-idx")), 1); renderContent(); }
+    else if (act === "toggleCombined") { state.combinedOpen = !state.combinedOpen; renderContent(); }
+    else if (act === "tradeTab") { state.tradeTab = val; renderContent(); }
+    else if (act === "toggleList") toggleListItem(actEl.getAttribute("data-id"), actEl.getAttribute("data-name"), actEl.getAttribute("data-cat"));
+    else if (act === "listQty") {
+      const it = state.myList.items[Number(actEl.getAttribute("data-idx"))];
+      if (it) { it.have = Math.max(0, (it.have || 0) + Number(actEl.getAttribute("data-delta"))); saveList(state.myList); renderContent(); }
+    }
+    else if (act === "removeList") { state.myList.items.splice(Number(actEl.getAttribute("data-idx")), 1); saveList(state.myList); renderChrome(); renderContent(); }
+    else if (act === "clearList") { state.myList.items = []; saveList(state.myList); renderChrome(); renderContent(); showToast("My List cleared"); }
+    else if (act === "toggleWikeloStar") {
+      e.stopPropagation();
+      const id = String(val || "");
+      state.wikeloStars = state.wikeloStars || [];
+      const i = state.wikeloStars.indexOf(id);
+      if (i >= 0) state.wikeloStars.splice(i, 1); else state.wikeloStars.push(id);
+      acPersist(); renderContent();
+    }
+    else if (act === "toggleWikeloStarFilter") { state.wikeloOnlyStarred = !state.wikeloOnlyStarred; renderContent(); }
+    else if (act === "wikStep") {
+      e.stopPropagation();
+      const tid = actEl.getAttribute("data-trade"), idx = actEl.getAttribute("data-idx");
+      const delta = Number(actEl.getAttribute("data-delta")), need = Number(actEl.getAttribute("data-need")) || 999999;
+      state.wikeloProgress = state.wikeloProgress || {};
+      state.wikeloProgress[tid] = state.wikeloProgress[tid] || {};
+      const cur = Number(state.wikeloProgress[tid][idx]) || 0;
+      state.wikeloProgress[tid][idx] = Math.max(0, Math.min(need, cur + delta));
+      acPersist(); renderContent();
+    }
+    else if (act === "toggleBpCheck") {
+      e.stopPropagation();
+      const bp = actEl.getAttribute("data-bp"), idx = actEl.getAttribute("data-idx"), need = Number(actEl.getAttribute("data-need")) || 1;
+      state.bpChecks = state.bpChecks || {};
+      const k = bp + ":" + idx;
+      const now = !getBpChecked(bp, idx, need);
+      state.bpChecks[k] = now;
+      if (!now && getBpHave(bp, idx) >= need) { state.bpProgress = state.bpProgress || {}; state.bpProgress[bp] = state.bpProgress[bp] || {}; state.bpProgress[bp][idx] = 0; }
+      acPersist(); renderContent();
+    }
+    else if (act === "bpStep") {
+      e.stopPropagation();
+      const bp = actEl.getAttribute("data-bp"), idx = actEl.getAttribute("data-idx");
+      const delta = Number(actEl.getAttribute("data-delta")), need = Number(actEl.getAttribute("data-need")) || 999999;
+      state.bpProgress = state.bpProgress || {};
+      state.bpProgress[bp] = state.bpProgress[bp] || {};
+      const cur = Number(state.bpProgress[bp][idx]) || 0;
+      const next = Math.max(0, Math.min(need, Math.round((cur + delta) * 100) / 100));
+      state.bpProgress[bp][idx] = next;
+      state.bpChecks = state.bpChecks || {};
+      state.bpChecks[bp + ":" + idx] = next >= need;
+      acPersist(); renderContent();
+    }
+    else if (act === "jumpCraft") {
+      const openRecipe = () => {
+        const rec = RECIPE_BY_NORM[norm(val)] || ((window.CRAFTING_DATA && window.CRAFTING_DATA.recipes) || []).find(r => r.n.toLowerCase().includes(String(val || "").toLowerCase()));
+        navTo("crafting", { craftTab: "recipes", craftCat: "ALL", filter: val, openRow: rec ? "craft:" + rec.id : undefined, pushHistory: true });
+      };
+      if (isDataLoaded("crafting")) openRecipe();
+      else { navTo("crafting", { craftTab: "recipes", craftCat: "ALL", filter: val, pushHistory: true }); ensureData(["crafting"]).then(() => openRecipe()); }
+    }
+    else if (act === "jumpWikelo") navTo("wikelo", { filter: val, pushHistory: true });
+    else if (act === "jumpMining") navTo("mining", { miningTab: "ores", filter: val, openRow: "ore:" + val, pushHistory: true });
+    else if (act === "jumpLoot") navTo("loot", { lootTab: actEl.getAttribute("data-tab") || "Materials", filter: val, openRow: "loot:" + (actEl.getAttribute("data-tab") || "Materials") + ":" + val, pushHistory: true });
+    else if (act === "jumpTrade") navTo("trade", { tradeTab: "commodities", filter: val, pushHistory: true });
+    else if (act === "pickHit") {
+      const hit = (window.__SC_HITS || [])[Number(actEl.getAttribute("data-idx"))];
+      if (hit) navTo(hit.view, { lootTab: hit.subTab, filter: hit.filter, openRow: hit.rowId });
+    }
+  });
+
+  document.addEventListener("input", (e) => {
+    const bind = e.target.getAttribute("data-bind");
+    if (!bind) return;
+    state[bind] = e.target.value;
+    if (bind === "gSearchQ") { state.gSearchIdx = 0; renderOverlays(); return; }
+    if (bind === "lootQuery") state.lootPage = 1;
+    if (bind === "craftQuery") state.craftPage = 1;
+    const pos = e.target.selectionStart;
+    renderContent();
+    const ref = document.querySelector('[data-bind="' + bind + '"]');
+    if (ref && typeof pos === "number") { ref.focus(); try { ref.setSelectionRange(pos, pos); } catch {} }
+  });
+
+  document.addEventListener("change", (e) => {
+    const bind = e.target.getAttribute("data-bind");
+    if (!bind) return;
+    state[bind] = e.target.value;
+    if (bind.startsWith("loot")) state.lootPage = 1;
+    if (bind.startsWith("craft")) state.craftPage = 1;
+    renderContent();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault(); state.gSearchOpen = true; state.gSearchIdx = 0; renderOverlays();
+      ensureAllData().then(loaded => { if (loaded && state.gSearchOpen) renderOverlays(); });
+    }
+    else if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
+      e.preventDefault(); state.gSearchOpen = true; state.gSearchIdx = 0; renderOverlays();
+      ensureAllData().then(loaded => { if (loaded && state.gSearchOpen) renderOverlays(); });
+    }
+    else if (e.key === "Escape" && (state.gSearchOpen || state.acctModalOpen || state.mobDrawerOpen)) {
+      state.gSearchOpen = false; state.mobDrawerOpen = false; state.acctModalOpen = false; state.mobDrawerOpen = false; renderOverlays();
+    }
+    else if (state.gSearchOpen && (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Enter")) {
+      const hits = window.__SC_HITS || [];
+      if (!hits.length) return;
+      if (e.key === "ArrowDown") {
         e.preventDefault();
-        choose(buttons[active >= 0 ? active : 0]);
+        state.gSearchIdx = (state.gSearchIdx + 1) % hits.length;
+        const els = document.querySelectorAll(".search-results .s-hit");
+        els.forEach((el, idx) => el.classList.toggle("selected", idx === state.gSearchIdx));
+        if (els[state.gSearchIdx]) els[state.gSearchIdx].scrollIntoView({ block: "nearest" });
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        state.gSearchIdx = (state.gSearchIdx - 1 + hits.length) % hits.length;
+        const els = document.querySelectorAll(".search-results .s-hit");
+        els.forEach((el, idx) => el.classList.toggle("selected", idx === state.gSearchIdx));
+        if (els[state.gSearchIdx]) els[state.gSearchIdx].scrollIntoView({ block: "nearest" });
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        const hit = hits[state.gSearchIdx] || hits[0];
+        if (hit) navTo(hit.view, { lootTab: hit.subTab, filter: hit.filter, openRow: hit.rowId });
       }
     }
   });
-  document.addEventListener("keydown", e => {
-    const t = e.target;
-    const editable = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ""));
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && String(e.key).toLowerCase() === "k") {
-      e.preventDefault(); focus();
-    } else if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !editable) {
-      e.preventDefault(); focus();
-    }
-  });
-  document.addEventListener("click", e => {
-    if (!root.contains(e.target)) close();
-  });
-  root.addEventListener("focusout", e => {
-    if (e.relatedTarget && !root.contains(e.relatedTarget)) close();
-  });
-  window.addEventListener("resize", position);
-  window.addEventListener("scroll", position, { passive: true });
-  window.addEventListener("popstate", () => close());
-})();
 
+  window.addEventListener("hashchange", () => {
+    if (!hashSyncSuppressed && window.location.hash) applyHashRoute(window.location.hash, true);
+  });
 
-function gsRelease(kind) {
-  if (!GS_SCOPE[kind]) return;
-  syncCurrentSnapshot();
-  gsClearTimers();
-  GS_SCOPE[kind] = null;
-  if (kind === "loot") { LF.q = ""; gsSet("q", ""); }
-  else if (kind === "mining") { MF.q = ""; gsSet("mq", ""); }
-  else if (kind === "gear") { GF.q = ""; gsSet("gq", ""); }
-  else if (kind === "crafting") { CF.q = ""; gsSet("cq", ""); }
-  else if (kind === "trades") { gsSet("wq", ""); }
-  else if (kind === "trade") { TF.q = ""; gsSet("tq", ""); }
-}
-function gsReleaseAll() {
-  syncCurrentSnapshot();
-  for (const k of Object.keys(GS_SCOPE)) gsRelease(k);
-}
-
-gsReady = true;
-// Init
-gsReady = true;
-loadMyList();
-loadWikelo();
-const initHash = (location.hash || "").replace("#", "");
-const initMain = MAIN_TABS.includes(initHash) ? initHash : "loot";
-navStack = [{ main: initMain, lTab: "Materials", mTab: "ores", cTab: "blueprints", tTab: "commodities", locFilter: "", openItems: [], scrollY: 0 }];
-navIdx = 0;
-try { history.replaceState({ idx: 0 }, "", "#" + initMain); } catch (e) {}
-applyView(navStack[0], false);
+  window.__SC_APP = { state, navTo, toggleRow, toggleMat, goBack, goHome, ensureData, ensureAllData, resolveMaterialInfo };
+  window.__SC_APP.ready = acInit().catch(e => { console.error(e); });
 })();

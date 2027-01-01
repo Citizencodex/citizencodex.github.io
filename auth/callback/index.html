@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Signing in — Citizen Codex</title>
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b0e14;color:#e6edf3;font:14px/1.5 system-ui,-apple-system,sans-serif}
+  .card{padding:24px 28px;background:#121720;border:1px solid #263040;border-radius:6px;max-width:380px;text-align:center}
+  a{color:#d99b26}
+</style>
+<!-- cc-brand-head --><link rel="icon" type="image/x-icon" href="/favicon.ico">
+<link rel="icon" type="image/png" sizes="16x16" href="/icons/citizen-codex-icon-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/citizen-codex-icon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/citizen-codex-icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/citizen-codex-icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="/icons/citizen-codex-icon-512.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#0b0e13">
+<meta name="description" content="Citizen Codex is a Star Citizen reference for ships, loot, crafting, mining, trade routes and Wikelo trades.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Citizen Codex">
+<meta property="og:title" content="Citizen Codex">
+<meta property="og:description" content="Citizen Codex is a Star Citizen reference for ships, loot, crafting, mining, trade routes and Wikelo trades.">
+<meta property="og:url" content="https://citizencodex.github.io/">
+<meta property="og:image" content="https://citizencodex.github.io/icons/citizen-codex-icon-512.png">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta property="og:image:alt" content="Citizen Codex">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Citizen Codex">
+<meta name="twitter:description" content="Citizen Codex is a Star Citizen reference for ships, loot, crafting, mining, trade routes and Wikelo trades.">
+<meta name="twitter:image" content="https://citizencodex.github.io/icons/citizen-codex-icon-512.png"><!-- /cc-brand-head --></head>
+<body>
+<div class="card">
+  <!-- cc-brand-body --><div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:12px"><img class="brand-logo" src="/icons/citizen-codex-icon-192.png" srcset="/icons/citizen-codex-icon-192.png 1x, /icons/citizen-codex-icon-512.png 2x" width="32" height="32" alt=""><strong>Citizen Codex</strong></div><!-- /cc-brand-body --><strong>Completing sign-in…</strong>
+  <p>Redirecting back to Citizen Codex. <a id="back" href="../../">Continue</a></p>
+</div>
+<script>
+(function () {
+  var target = "../../" + (window.location.search || "") + (window.location.hash || "");
+  var a = document.getElementById("back");
+  if (a) a.setAttribute("href", target);
+  window.location.replace(target);
+})();
+</script>
+</body>
+</html>

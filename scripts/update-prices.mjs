@@ -2,17 +2,19 @@
 /**
  * Refreshes data-prices.js and data-trade.js from the live UEX API v2 (no external deps).
  * Usage: node scripts/update-prices.mjs
- * On any fetch or parse failure, exits non-zero without overwriting existing data files.
+ * Used by .github/workflows/update-data.yml every 2 hours.
+ * On any fetch, parse or sanity-check failure, exits non-zero without touching the existing data files.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// Repo root (this file lives in scripts/). Writes data-prices.js and data-trade.js there.
 const ROOT = path.resolve(__dirname, "..");
 
 const UEX_BASE = "https://api.uexcorp.space/2.0";
-const HEADERS = { "User-Agent": "sc-guide-updater/1.0 (+https://github.com/Turbo2nds/sc-guide)" };
+const HEADERS = { "User-Agent": "citizen-codex-updater/1.0 (+https://citizencodex.github.io/)" };
 
 function norm(s) {
   return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -27,7 +29,7 @@ const ALIASES = {
 
 async function fetchJson(endpoint) {
   const url = UEX_BASE + endpoint;
-  const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(30000) });
+  const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error(`UEX ${endpoint} returned HTTP ${res.status}`);
   const json = await res.json();
   if (!json || !Array.isArray(json.data)) {
@@ -211,22 +213,42 @@ async function main() {
     commodities: tradeCommodities,
   };
 
-  // Write atomically via temp file so partial writes never corrupt existing data
-  const writeAtomic = (filename, varName, obj) => {
-    const dest = path.join(ROOT, filename);
-    const tmp = dest + ".tmp";
-    const content = `// Auto-generated from UEX API v2 on ${fetchedAt}\nwindow.${varName} = ${JSON.stringify(obj)};\n`;
-    fs.writeFileSync(tmp, content, "utf8");
-    fs.renameSync(tmp, dest);
-    console.log(`Wrote ${filename} (${(content.length / 1024).toFixed(1)} KB)`);
+  // Sanity check against the current files so a partial UEX response never replaces good data
+  const previousCount = (file, varName, key) => {
+    try {
+      const txt = fs.readFileSync(path.join(ROOT, file), "utf8");
+      const m = txt.match(new RegExp("window\\." + varName + "\\s*=\\s*([\\s\\S]*?);\\s*$"));
+      const obj = m ? JSON.parse(m[1]) : null;
+      const v = obj && obj[key];
+      return Array.isArray(v) ? v.length : (v && typeof v === "object" ? Object.keys(v).length : 0);
+    } catch (e) { return 0; }
   };
+  const prevComm = previousCount("data-trade.js", "TRADE_DATA", "commodities");
+  const prevItems = previousCount("data-prices.js", "PRICE_DATA", "items");
+  if (tradeCommodities.length < 50 || tradeCommodities.length < Math.floor(prevComm * 0.9)) {
+    throw new Error(`Incomplete commodity list (${tradeCommodities.length}, previously ${prevComm})`);
+  }
+  if (Object.keys(priceItems).length < Math.floor(prevItems * 0.9)) {
+    throw new Error(`Incomplete price list (${Object.keys(priceItems).length}, previously ${prevItems})`);
+  }
 
-  writeAtomic("data-prices.js", "PRICE_DATA", pricePayload);
-  writeAtomic("data-trade.js", "TRADE_DATA", tradePayload);
+  // Write both to temp files, verify they parse, then swap in, so partial writes never corrupt existing data
+  const render = (varName, obj) => `// Auto-generated from UEX API v2 on ${fetchedAt}\nwindow.${varName} = ${JSON.stringify(obj)};\n`;
+  const outputs = [["data-prices.js", render("PRICE_DATA", pricePayload)], ["data-trade.js", render("TRADE_DATA", tradePayload)]];
+  for (const [file, content] of outputs) {
+    const tmp = path.join(ROOT, file + ".tmp");
+    fs.writeFileSync(tmp, content, "utf8");
+    JSON.parse(content.slice(content.indexOf("=") + 1).trim().replace(/;$/, ""));
+  }
+  for (const [file, content] of outputs) {
+    fs.renameSync(path.join(ROOT, file + ".tmp"), path.join(ROOT, file));
+    console.log(`Wrote ${file} (${(content.length / 1024).toFixed(1)} KB)`);
+  }
   console.log(`Done! ${tradeCommodities.length} trade commodities, ${Object.keys(priceItems).length} priced items, ${usedTermIds.size} terminals.`);
 }
 
 main().catch(err => {
+  for (const f of ["data-prices.js.tmp", "data-trade.js.tmp"]) { try { fs.rmSync(path.join(ROOT, f), { force: true }); } catch (e) {} }
   console.error("Update failed (existing data files untouched):", err);
   process.exit(1);
 });

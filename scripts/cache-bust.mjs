@@ -1,5 +1,3 @@
-#!/usr/bin/env node
-// Adds content-based ?v= versions to local scripts and stylesheets in index.html.
 // Usage: node scripts/cache-bust.mjs [--prices-only | --check]
 import fs from "node:fs";
 import path from "node:path";
@@ -17,25 +15,36 @@ const check = args.has("--check");
 
 const original = fs.readFileSync(indexPath, "utf8");
 
-function versionTag(tag, attr) {
-  const re = new RegExp("\\s" + attr + "\\s*=\\s*([\x22\x27])([^\x22\x27]+)\\1", "i");
-  return tag.replace(re, (match, quote, url) => {
-    if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(url)) return match;
-    const [beforeHash, hash] = url.split("#");
-    const file = beforeHash.split("?")[0];
-    const local = file.replace(/^\.\//, "");
-    if (pricesOnly && local !== "data-prices.js" && local !== "data-trade.js") return match;
-    const content = fs.readFileSync(path.join(ROOT, local));
-    const version = crypto.createHash("sha256").update(content).digest("hex").slice(0, 12);
-    return " " + attr + "=" + quote + file + "?v=" + version + (hash !== undefined ? "#" + hash : "") + quote;
-  });
+function hashUrl(url) {
+  if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(url)) return url;
+  const [beforeHash, hash] = url.split("#");
+  const file = beforeHash.split("?")[0];
+  const local = file.replace(/^\.\//, "");
+  if (pricesOnly && local !== "data-prices.js" && local !== "data-trade.js") return url;
+  const content = fs.readFileSync(path.join(ROOT, local));
+  const version = crypto.createHash("sha256").update(content).digest("hex").slice(0, 12);
+  return file + "?v=" + version + (hash !== undefined ? "#" + hash : "");
 }
 
-const updated = original.replace(/<(script|link)\b[^>]*>/gi, (tag, name) => {
+function versionTag(tag, attr) {
+  const re = new RegExp("\\s" + attr + "\\s*=\\s*([\"'])([^\"']+)\\1", "i");
+  return tag.replace(re, (match, quote, url) => " " + attr + "=" + quote + hashUrl(url) + quote);
+}
+
+let updated = original.replace(/<(script|link)\b[^>]*>/gi, (tag, name) => {
   if (name.toLowerCase() === "script") return versionTag(tag, "src");
-  if (/\brel\s*=\s*[\x22\x27]stylesheet[\x22\x27]/i.test(tag)) return versionTag(tag, "href");
+  if (/\brel\s*=\s*["']stylesheet["']/i.test(tag)) return versionTag(tag, "href");
   return tag;
 });
+
+updated = updated.replace(
+  /(<script\s+type=["']application\/json["']\s+id=["']sc-lazy-manifest["']>)([\s\S]*?)(<\/script>)/i,
+  (m, open, jsonText, close) => {
+    const obj = JSON.parse(jsonText);
+    for (const k of Object.keys(obj)) obj[k] = hashUrl(obj[k]);
+    return open + JSON.stringify(obj) + close;
+  }
+);
 
 if (updated !== original) {
   if (check) {
