@@ -79,6 +79,28 @@
   function legacy(key) {
     try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } catch { return null; }
   }
+  function wikCleanName(v) {
+    if (typeof v !== "string") return "";
+    let s = Array.from(v, c => (c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127) ? " " : c).join("").trim();
+    if (s.length > 40) {
+      const last = s.charCodeAt(39);
+      s = s.slice(0, last >= 0xD800 && last <= 0xDBFF ? 39 : 40);
+    }
+    return s.trim();
+  }
+  function wikCleanNames(...maps) {
+    const entries = new Map();
+    for (const m of maps) {
+      if (!m || typeof m !== "object" || Array.isArray(m)) continue;
+      for (const [id, v] of Object.entries(m)) {
+        if (id === "__proto__" || id === "constructor" || id === "prototype") continue;
+        const name = wikCleanName(v);
+        if (name) entries.set(id, name);
+      }
+    }
+    return Object.fromEntries(entries);
+  }
+
   function ensureShape(d) {
     const base = defaults();
     const out = Object.assign(base, d || {});
@@ -97,6 +119,8 @@
     if (!Array.isArray(out.wikeloGoals)) out.wikeloGoals = [];
     if (!Array.isArray(out.wikeloStars)) out.wikeloStars = [];
     if (!out.wikeloProgress || typeof out.wikeloProgress !== "object") out.wikeloProgress = {};
+    // Optional additive key: absent in older data, which keeps guest-import tracking unchanged.
+    if (Object.prototype.hasOwnProperty.call(out, "wikeloGroupNames")) out.wikeloGroupNames = wikCleanNames(out.wikeloGroupNames);
     out.profile = Object.assign(base.profile, out.profile || {});
     out.settings = Object.assign(base.settings, out.settings || {});
     if (!Number.isInteger(out.revision) || out.revision < 1) out.revision = 1;
@@ -1201,6 +1225,7 @@
             d.wikeloGoals = union(d.wikeloGoals || [], g.wikeloGoals || [], x => String(x));
             d.wikeloStars = union(d.wikeloStars || [], g.wikeloStars || [], x => String(x));
             d.wikeloProgress = Object.assign({}, g.wikeloProgress || {}, d.wikeloProgress || {});
+            if (g.wikeloGroupNames && Object.keys(wikCleanNames(g.wikeloGroupNames)).length) d.wikeloGroupNames = wikCleanNames(g.wikeloGroupNames, d.wikeloGroupNames);
             d.bpProgress = Object.assign({}, g.bpProgress || {}, d.bpProgress || {});
             d.bpChecks = Object.assign({}, g.bpChecks || {}, d.bpChecks || {});
             d.goalChecks = Object.assign({}, g.goalChecks || {}, d.goalChecks || {});
@@ -1221,7 +1246,22 @@
       if (!liveUser) throw new Error("Sign in first.");
       const db = read();
       const guest = ensureShape(db.guest);
-      await runRpc("import_local_data", { p_local_data: accept ? guest : null, p_accept: !!accept });
+      let payload = guest;
+      if (accept && Object.prototype.hasOwnProperty.call(guest, "wikeloGroupNames")) {
+        payload = Object.assign({}, guest);
+        delete payload.wikeloGroupNames;
+        if (Object.keys(guest.wikeloGroupNames).length) {
+          // The existing RPC merges only top-level keys. Merge names here; account names win.
+          const uid = liveUser.id;
+          const client = await ensureLiveClient();
+          const res = await client.from("user_settings").select("state_json").eq("user_id", uid).maybeSingle();
+          if (res && res.error) throw new Error(res.error.message || "Could not load account data for import.");
+          if (!liveUser || liveUser.id !== uid) throw new Error("Account session changed. Reload to sync.");
+          const remote = res && res.data && res.data.state_json;
+          payload.wikeloGroupNames = wikCleanNames(guest.wikeloGroupNames, remote && remote.wikeloGroupNames);
+        }
+      }
+      await runRpc("import_local_data", { p_local_data: accept ? payload : null, p_accept: !!accept });
       change(d => { d.guestShareResolved = JSON.stringify(guest); return null; });
       return fetchLiveSnapshot(liveUser);
     },

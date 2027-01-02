@@ -913,6 +913,7 @@
     wikeloOnlyStarred: false,
     wikeloStars: [],
     wikeloProgress: {},
+    wikeloGroupNames: null,
     tradeTab: "commodities",
     tradeQuery: "",
     tradeKind: "ALL",
@@ -1040,6 +1041,7 @@
     const keys = viewDataKeys(view, opts);
     const readyNow = keys.every(isDataLoaded);
     render();
+    if (view === "profile") void acRefreshGroup(false);
     scrollToPendingRow();
     if (!readyNow) {
       ensureData(keys).then(loaded => {
@@ -1073,6 +1075,7 @@
     updateLocationHash(state.view);
     const keys = viewDataKeys(state.view);
     render();
+    if (state.view === "profile" || state.view === "fleet") void acRefreshGroup(false);
     if (!keys.every(isDataLoaded)) ensureData(keys).then(loaded => { if (loaded) render(); });
   }
 
@@ -1823,6 +1826,94 @@
     return p ? Math.max(0, Number(p[idx]) || 0) : 0;
   }
 
+  function wikCleanName(v) {
+    if (typeof v !== "string") return "";
+    let s = Array.from(v, c => (c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127) ? " " : c).join("").trim();
+    if (s.length > 40) {
+      const last = s.charCodeAt(39);
+      s = s.slice(0, last >= 0xD800 && last <= 0xDBFF ? 39 : 40);
+    }
+    return s.trim();
+  }
+  function wikCleanNames(...maps) {
+    const entries = new Map();
+    for (const m of maps) {
+      if (!m || typeof m !== "object" || Array.isArray(m)) continue;
+      for (const [id, v] of Object.entries(m)) {
+        if (id === "__proto__" || id === "constructor" || id === "prototype") continue;
+        const name = wikCleanName(v);
+        if (name) entries.set(id, name);
+      }
+    }
+    return Object.fromEntries(entries);
+  }
+
+  function wikGroupTrade(id) {
+    return window.WDATA ? window.WDATA.trades.find(t => String(t.id) === String(id)) : null;
+  }
+  function wikGroupName(id) {
+    const m = state.wikeloGroupNames;
+    return m && Object.prototype.hasOwnProperty.call(m, String(id)) ? m[String(id)] : "";
+  }
+  function wikGroupTitle(t) {
+    const custom = wikGroupName(t.id);
+    if (custom) return "<strong>" + esc(custom) + '</strong><span class="muted wik-grp-original">' + esc(t.name) + (t.category ? " · " + esc(t.category) : "") + "</span>";
+    return "<strong>" + esc(t.name) + '</strong><span class="muted">' + esc(t.category || "") + "</span>";
+  }
+  let wikEdit = null;
+  let wikRendering = false;
+  function wikEditInput(t) {
+    return '<input type="text" class="wik-grp-name-input" data-wik-name="' + esc(t.id) + '" maxlength="40" autocomplete="off" enterkeyhint="done" aria-label="Custom name for ' + esc(t.name) + '" placeholder="' + esc(t.name) + '" value="' + esc(wikEdit.draft) + '">';
+  }
+  function wikFindGroup(id) {
+    return [...document.querySelectorAll(".wik-grp-main")].find(el => el.getAttribute("data-wik-id") === String(id)) || null;
+  }
+  function wikStartRename(id) {
+    id = String(id);
+    if (wikEdit && wikEdit.id === id) { wikFinishRename(true, true); return; }
+    if (wikEdit) wikFinishRename(true, false);
+    const t = wikGroupTrade(id), main = wikFindGroup(id);
+    if (!t || !main) return;
+    wikEdit = { id: id, draft: wikGroupName(id) || String(t.name), dirty: false };
+    main.classList.add("editing");
+    main.querySelector(".wik-grp-toggle").insertAdjacentHTML("afterend", wikEditInput(t));
+    const input = main.querySelector(".wik-grp-name-input");
+    input.focus({ preventScroll: true });
+    input.select();
+  }
+  function wikCommitRename(save) {
+    if (!wikEdit) return;
+    const ed = wikEdit;
+    wikEdit = null;
+    const t = wikGroupTrade(ed.id);
+    if (!save || !ed.dirty || !t) return;
+    let name = wikCleanName(ed.draft);
+    if (name === String(t.name)) name = "";
+    if (name === wikGroupName(ed.id)) return;
+    const entries = Object.entries(wikCleanNames(state.wikeloGroupNames)).filter(([id]) => id !== ed.id);
+    if (name) entries.push([ed.id, name]);
+    state.wikeloGroupNames = Object.fromEntries(entries);
+    acPersist();
+  }
+  function wikFinishRename(save, restoreFocus) {
+    if (!wikEdit) return;
+    const id = wikEdit.id;
+    const main = wikFindGroup(id);
+    const input = main && main.querySelector(".wik-grp-name-input");
+    if (input) wikEdit.draft = input.value;
+    wikCommitRename(save);
+    const t = wikGroupTrade(id);
+    if (!main || !t) return;
+    main.classList.remove("editing");
+    main.querySelectorAll(".wik-grp-name-input").forEach(el => el.remove());
+    const title = main.querySelector(".wik-grp-title");
+    if (title) title.innerHTML = wikGroupTitle(t);
+    if (restoreFocus) {
+      const btn = main.querySelector(".wik-grp-rename");
+      if (btn) btn.focus({ preventScroll: true });
+    }
+  }
+
   function renderWikelo() {
     if (!window.WDATA) {
       ensureData(["wikelo", "media", "mining", "trade", "prices", "erkul", "loot-core"]).then(loaded => { if (loaded && state.view === "wikelo") renderContent(); });
@@ -1877,13 +1968,18 @@
         const gKey = "wikgrpc:" + t.id;
         const open = !state.openMats.has(gKey);
         const pct = items.length ? Math.round(doneItems / items.length * 100) : 0;
+        const editing = !!wikEdit && wikEdit.id === String(t.id);
         return '<section class="wik-grp' + (open ? " open" : "") + (pct === 100 ? " wik-grp-done" : "") + '">' +
           '<div class="wik-grp-head">' +
+            '<div class="wik-grp-main' + (editing ? " editing" : "") + '" data-wik-id="' + esc(t.id) + '">' +
             '<button type="button" class="wik-grp-toggle" data-action="toggleMat" data-key="' + esc(gKey) + '" aria-expanded="' + open + '">' +
               '<span class="row-chev">' + ico("chev") + "</span>" +
               thumbBox(getItemImg(t.name), t.name, "mat-thumb", isShipTrade(t) ? "ship" : "wikelo") +
-              '<span class="wik-grp-title"><strong>' + esc(t.name) + '</strong><span class="muted">' + esc(t.category || "") + "</span></span>" +
+              '<span class="wik-grp-title">' + wikGroupTitle(t) + "</span>" +
             "</button>" +
+            (editing ? wikEditInput(t) : "") +
+            '<button type="button" class="btn-xs wik-grp-rename" data-wik-rename="' + esc(t.id) + '" aria-label="Rename ' + esc(wikGroupName(t.id) || t.name) + '" title="Rename group"><span class="ico"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M13.5 3.5L16.5 6.5L7.5 15.5L3.5 16.5L4.5 12.5L13.5 3.5Z"/><path d="M11.5 5.5L14.5 8.5"/></svg></span></button>' +
+            "</div>" +
             '<div class="wik-grp-prog"><span class="mono">' + doneItems + "/" + items.length + " items</span>" +
               '<span class="wik-grp-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="' + esc(t.name) + ' progress"><i style="width:' + pct + '%"></i></span></div>' +
             '<div class="wik-grp-actions">' +
@@ -2561,6 +2657,7 @@
     }
     if(!title)return "";
     if(ac.modal==="gpCreate"&&gp.draft&&gp.draft.type==="custom")body+=gpDatalist();
+    if(ac.modal==="gpCreate"&&acGroupPromptVisible())body=acGroupSharePrompt()+body;
     if(gp.error)body+='<div class="ac-error" role="alert">'+esc(gp.error)+"</div>";
     return '<div class="modal-backdrop ac-modal-backdrop" data-action="acCloseModal"><div class="modal-box ac-modal gp-modal" role="dialog" aria-modal="true" aria-labelledby="ac-dialog-title" tabindex="-1"><div class="ac-modal-head"><h2 id="ac-dialog-title">'+title+"</h2>"+acBtn("acCloseModal",ico("close"),null,"btn-xs",' aria-label="Close"')+"</div>"+body+"</div></div>";
   }
@@ -2616,6 +2713,7 @@
         await acPersist();
         if(act==="acGpMakeGroup")await window.Account.createGroup(acValue("gp-new-group"));
         else await window.Account.joinGroup(acValue("gp-join-code"));
+        ac.groupSharePrompt=state.profile.privacy==="private"&&ac.user?ac.user.id:null;
         await acRefreshRelations();gp.pending=null;render();return;
       }catch(e){gp.error=e.message;renderOverlays();return;}
     }
@@ -2782,6 +2880,7 @@
       wikeloGoals:state.wikeloGoals || [],
       wikeloStars:state.wikeloStars || [],
       wikeloProgress:state.wikeloProgress || {},
+      ...(state.wikeloGroupNames ? {wikeloGroupNames:wikCleanNames(state.wikeloGroupNames)} : {}),
       profile:state.profile,
       settings:state.settings
     });
@@ -2815,7 +2914,9 @@
     MARKET_UI.forEach(s=>{s.sys=d;});
   }
   async function acRefreshRelations() {
-    ac.group=await window.Account.getGroup();
+    acGroupSeq++;
+    try { ac.group=await window.Account.getGroup(); }
+    finally { acGroupSeq++; }
     await gpRefresh();
     const prevShares = ac.shares || {profile:null,fleet:null};
     ac.shares={profile:null,fleet:null};
@@ -2827,7 +2928,10 @@
     }
   }
   async function acLoad(snap) {
+    if((ac.user&&ac.user.id)!==(snap.user&&snap.user.id)){ac.groupSharePrompt=null;ac.group=null;}
+    acGroupSeq++;
     ac.user=snap.user;
+    void acCheckLocalFleet();
     const d=acClone(snap.data);
     state.fleet=d.fleet;
     state.myList=d.myList;
@@ -2839,6 +2943,8 @@
     state.wikeloGoals=d.wikeloGoals || [];
     state.wikeloStars=d.wikeloStars || [];
     state.wikeloProgress=d.wikeloProgress || {};
+    state.wikeloGroupNames=d.wikeloGroupNames && typeof d.wikeloGroupNames === "object" && !Array.isArray(d.wikeloGroupNames) ? wikCleanNames(d.wikeloGroupNames) : null;
+    wikEdit=null;
     state.profile=d.profile;
     state.settings=d.settings;
     ac.status=snap.status;
@@ -3346,6 +3452,112 @@
     return '<div class="ac-profile">'+h+"</div>";
   }
 
+  let acGroupShipIndex = null, acGroupIndexedShips = null, acGroupIndexedCount = 0;
+  function acGroupShipKey(v) {
+    return String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+  }
+  function acGroupShip(id) {
+    if (id && typeof id === "object") {
+      for (const k of ["id","ship_id","shipId","cls","full","ship","model","name","title"]) {
+        if (typeof id[k] === "string") {
+          const found=acGroupShip(id[k]);
+          if(found)return found;
+        }
+      }
+      return null;
+    }
+    if (typeof id !== "string" || !id.trim()) return null;
+    if (Object.prototype.hasOwnProperty.call(SHIP_BY_ID,id)) return SHIP_BY_ID[id];
+    if (acGroupIndexedShips !== SHIPS || acGroupIndexedCount !== SHIPS.length || !acGroupShipIndex) {
+      acGroupIndexedShips=SHIPS;acGroupIndexedCount=SHIPS.length;acGroupShipIndex=new Map();
+      const clean=v=>String(v||"").replace(/\([^)]*\)/g,"").replace(/\bMk\s+IV\b/gi,"").trim();
+      const tiers=[
+        sh=>[sh.id,sh.cls],
+        sh=>[sh.full],
+        sh=>[sh.name,sh.mfg+" "+sh.name,sh.mfgCode+" "+sh.name],
+        sh=>[clean(sh.full),clean(sh.name),sh.mfg+" "+clean(sh.name),sh.mfgCode+" "+clean(sh.name)]
+      ];
+      const score=sh=>(sh.id.includes("_temp_")?0:10)-String(sh.name||"").length*0.001;
+      for(const tier of tiers) {
+        const current=new Map();
+        for(const sh of SHIPS)for(const alias of tier(sh)) {
+          const k=acGroupShipKey(alias);
+          if(!k||acGroupShipIndex.has(k))continue;
+          const prev=current.get(k);
+          if(!prev||score(sh)>score(prev))current.set(k,sh);
+        }
+        for(const [k,sh] of current)acGroupShipIndex.set(k,sh);
+      }
+    }
+    return acGroupShipIndex.get(acGroupShipKey(id))||null;
+  }
+  function acGroupMemberShips(m) {
+    if(m.hidden||!Array.isArray(m.ships))return [];
+    return m.ships.map(acGroupShip).filter(Boolean);
+  }
+  function acGroupPromptVisible() {
+    return !!(ac.user&&ac.group&&ac.groupSharePrompt===ac.user.id&&state.profile.privacy==="private");
+  }
+  function acGroupSharePrompt() {
+    return '<div class="ac-notice ac-group-share-prompt" role="region" aria-label="Share your fleet"><div class="ac-grow"><strong>Share your fleet with '+esc(ac.group.name)+'?</strong>'+
+      '<div>Your fleet is still private. Sharing lets members of this group see your profile and fleet. Your lists, builds and settings stay private. You can switch back to Private at any time.</div></div>'+
+      '<div class="ac-actions">'+acBtn("acGroupShare","Share my fleet with this group",null,"btn-sm active")+acBtn("acGroupKeepPrivate","Keep private")+"</div></div>";
+  }
+
+  let acGroupSeq=0, acGroupFetching=false, acGroupDirty=false;
+  async function acCheckLocalFleet() {
+    const owner=ac.user&&ac.user.id;
+    if(!owner){ac.localFleetShips=[];return;}
+    try {
+      const local=await window.Account.getLocalData();
+      if(!ac.user||ac.user.id!==owner)return;
+      ac.localFleetOwner=owner;
+      ac.localFleetShips=local&&local.fleet&&Array.isArray(local.fleet.ships)?local.fleet.ships:[];
+    }catch(e){ac.localFleetShips=[];}
+  }
+  function acMissingLocalFleet() {
+    if(!ac.user||ac.localFleetOwner!==ac.user.id||!Array.isArray(ac.localFleetShips))return [];
+    const owned=new Set(state.fleet.ships.map(id=>{const sh=acGroupShip(id);return sh?sh.id:id;}));
+    return ac.localFleetShips.map(acGroupShip).filter(sh=>sh&&!owned.has(sh.id));
+  }
+  function acDrawGroupRefresh() {
+    if(!acGroupDirty||!acReady||(state.view!=="profile"&&state.view!=="fleet"))return;
+    if(ac.modal||ac.menu||state.gSearchOpen)return;
+    const active=document.activeElement;
+    if(active&&active.matches&&active.matches("input,textarea,select,[contenteditable='true']"))return;
+    acGroupDirty=false;
+    gpRerender();
+  }
+  async function acRefreshGroup(manual) {
+    if(!acReady||!ac.user||(acGroupFetching&&!manual))return;
+    const owner=ac.user.id,seq=acGroupSeq;
+    acGroupFetching=true;
+    try {
+      if(manual)await acPersist();
+      if(seq!==acGroupSeq)return;
+      const g=await window.Account.getGroup();
+      if(seq!==acGroupSeq||!ac.user||ac.user.id!==owner)return;
+      if(JSON.stringify(ac.group)!==JSON.stringify(g)) {
+        const membershipChanged=!!ac.group!==!!g;
+        ac.group=g;
+        if(membershipChanged)await gpRefresh();
+        acGroupDirty=true;
+      }
+      if(manual&&ac.group)acGroupDirty=true;
+      acDrawGroupRefresh();
+      if(manual)showToast("Group fleet refreshed");
+    }catch(e) {
+      if(manual)showToast(e.message||"Could not refresh group fleet");
+    }finally{acGroupFetching=false;}
+  }
+  window.addEventListener("focus",()=>{void acRefreshGroup(false);});
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")void acRefreshGroup(false);});
+  window.addEventListener("storage",e=>{if(window.Account&&window.Account.preview&&e.key==="sc-account-v2")void acRefreshGroup(false);});
+  setInterval(()=>{
+    if(document.visibilityState!=="visible"||!acReady||!ac.user)return;
+    if(state.view==="profile"||state.view==="fleet"){acDrawGroupRefresh();void acRefreshGroup(false);}
+  },15000);
+
   function acRenderGroup() {
     if(!ac.user)return acSection("profile-group","Group",'<p class="muted ac-p">Sign in with Discord to create or join a group and combine fleets.</p>'+acBtn("openAcct",DISCORD_MARK+"Sign in with Discord",null,"btn-sm ac-discord")+gpRenderProjects());
     const g=ac.group;
@@ -3357,23 +3569,33 @@
       (ac.error?'<div class="ac-error" role="alert">'+esc(ac.error)+"</div>":"")+gpRenderProjects());
 
     const entries=[];
-    g.members.forEach(m=>m.ships.forEach(id=>{if(SHIP_BY_ID[id])entries.push({ship:SHIP_BY_ID[id],owner:m});}));
+    g.members.forEach(m=>acGroupMemberShips(m).forEach(ship=>entries.push({ship,owner:m})));
     const totals=acTotals(entries.map(e=>e.ship));
     const roles=new Map();
     entries.forEach(e=>{const r=e.ship.role||"Unclassified";if(!roles.has(r))roles.set(r,[]);roles.get(r).push(e);});
     const isGrpOwner=ac.user&&g.ownerId===ac.user.id;
     let h='<div class="ac-between ac-group-code"><div><span class="dg-lbl">Group code</span><div class="ac-code mono" id="ac-group-code-value">'+(g.code?esc(g.code):(isGrpOwner?"Shown once — regenerate to share":"Owner-only"))+'</div></div><div class="ac-actions">'+
       (g.code?acBtn("acCopyGroup",ico("share")+"Copy code"):"")+(isGrpOwner&&!window.Account.preview?acBtn("acRegenGroupCode","New code"):"")+acBtn("acLeaveGroup","Leave group")+"</div></div>";
+    if(acGroupPromptVisible())h+=acGroupSharePrompt();
     h+='<div class="ac-members">'+g.members.map(m=>{
-      const ships=m.ships.map(id=>SHIP_BY_ID[id]).filter(Boolean);
+      const ships=acGroupMemberShips(m);
       return '<div class="ac-member">'+acAvatar(m.name,m.avatarUrl)+'<div class="ac-grow"><div class="ac-member-name"><strong>'+esc(m.name)+"</strong>"+
         (m.id===g.ownerId?'<span class="tag">Owner</span>':"")+(m.example?'<span class="tag">Example</span>':"")+(m.rsiHandle?acRsiBadgeHtml(m.rsiHandle,m.rsiOrgName,m.rsiOrgSid):"")+"</div>"+
-        '<div class="muted ac-small">'+(m.hidden?"Fleet is private":ships.length?esc(ships.map(s=>s.full).join(", ")):"No ships")+"</div></div>"+
+        '<div class="muted ac-small">'+(m.hidden?"Fleet is private — ships are not shown to the group":ships.length?esc(ships.map(s=>s.full).join(", ")):"No ships")+"</div></div>"+
         '<span class="mono ac-small">'+(m.hidden?"—":ships.length+" ships")+"</span></div>";
     }).join("")+"</div>";
-    if(state.profile.privacy==="private")h+='<div class="ac-notice">Your fleet is private and is not included in this group. <span>'+acBtn("acPrivacy","Share with group","group","btn-xs")+"</span></div>";
+    if(state.profile.privacy==="private")h+='<div class="ac-notice" id="ac-own-private">Your fleet is private and is not included in this group. <span>'+acBtn("acPrivacy","Share with group","group","btn-xs")+"</span></div>";
+    const localMissing=acMissingLocalFleet();
+    if(localMissing.length)h+='<div class="ac-notice" id="ac-group-local-fleet"><span>'+localMissing.length+" "+(localMissing.length===1?"ship is":"ships are")+' saved in this browser but not in your account, so this group cannot see '+(localMissing.length===1?"it":"them")+'.</span> '+acBtn("acGroupReviewLocal","Review local data")+"</div>";
     h+=gpRenderProjects();
-    h+='<h3 class="ac-subhead">Combined group fleet</h3><div class="ac-group-totals mono" id="ac-group-totals">'+
+    const privateCount=g.members.filter(m=>m.hidden).length;
+    h+='<div class="ac-between ac-group-fleet-head"><h3 class="ac-subhead">Combined group fleet</h3>'+acBtn("acRefreshGroup","Refresh group")+"</div>";
+    if(privateCount)h+='<p class="ac-p ac-group-private-count" id="ac-group-private-count"><strong>'+
+      (privateCount===1?"1 member's fleet is private":privateCount+" members' fleets are private")+
+      "</strong> and "+(privateCount===1?"is":"are")+" not included below. "+(privateCount===1?"That member can":"Each private member can")+" choose to share from Profile &gt; Group.</p>";
+    const unknownCount=SHIPS.length?g.members.reduce((n,m)=>n+(!m.hidden&&Array.isArray(m.ships)?m.ships.filter(id=>!acGroupShip(id)).length:0),0):0;
+    if(unknownCount)h+='<p class="muted ac-p" id="ac-group-unknown">'+unknownCount+" saved "+(unknownCount===1?"ship was":"ships were")+" not recognized and "+(unknownCount===1?"is":"are")+" not shown.</p>";
+    h+='<div class="ac-group-totals mono" id="ac-group-totals">'+
       totals.count+" ships · "+fmtNum(totals.cargo)+" SCU · "+acCrew(totals)+" crew seats · "+g.members.length+" members</div>";
     for(const [role,list] of [...roles.entries()].sort((a,b)=>a[0].localeCompare(b[0]))) {
       const t=acTotals(list.map(e=>e.ship));
@@ -3522,7 +3744,7 @@
           " Erkul builds? It will replace the data currently saved "+(ac.user?"in your account. Privacy will remain unchanged.":"in this browser.")+"</p>"+
           '<div class="ac-dialog-actions">'+acBtn("acCloseModal","Cancel")+acBtn("acConfirmJson","Replace data",null,"btn-sm active")+"</div>";
       }
-      h+='<div class="modal-backdrop ac-modal-backdrop" data-action="acCloseModal"><div class="modal-box ac-modal" role="dialog" aria-modal="true" aria-labelledby="ac-dialog-title" tabindex="-1">'+
+      if(["signin","import","delete","json"].includes(ac.modal))h+='<div class="modal-backdrop ac-modal-backdrop" data-action="acCloseModal"><div class="modal-box ac-modal" role="dialog" aria-modal="true" aria-labelledby="ac-dialog-title" tabindex="-1">'+
         '<div class="ac-modal-head"><h2 id="ac-dialog-title">'+title+"</h2>"+
         (ac.modal!=="import"?acBtn("acCloseModal",ico("close"),null,"btn-xs",' aria-label="Close"'):"")+"</div>"+body+"</div></div>";
     }
@@ -3583,6 +3805,7 @@
       erkulBuilds:builds,
       plannerQueue:d.plannerQueue.filter(x=>recipes.has(String(x.id))).map(x=>({id:String(x.id),qty:Math.max(1,Math.floor(num(x.qty,1)))})),
       wikeloGoals:d.wikeloGoals.map(String).filter(id=>trades.has(id)),
+      ...(d.wikeloGroupNames !== undefined ? {wikeloGroupNames:wikCleanNames(d.wikeloGroupNames)} : {}),
       profile:{
         displayName:str(p.displayName,32),homeBase:AC_BASES.some(b=>b[0]===p.homeBase)?p.homeBase:"",
         mainSystem:AC_SYSTEMS.includes(p.mainSystem)?p.mainSystem:"",
@@ -3748,7 +3971,7 @@
       if(!toAdd.length){showToast("No new ships selected.");return;}
       for(const id of toAdd)state.fleet.ships.push(id);
       acImp.preview=null;acImp.pasteText="";acImp.fileName="";acImp.selected=new Set();acImp.open=false;
-      acPersist();render();showToast("Added "+toAdd.length+" "+(toAdd.length===1?"ship":"ships")+" to My Fleet");return;
+      acPersist().then(()=>acRefreshGroup(false));render();showToast("Added "+toAdd.length+" "+(toAdd.length===1?"ship":"ships")+" to My Fleet");return;
     }
     if(act==="acRsiStart"){
       const r=acRsiState();
@@ -3825,21 +4048,51 @@
     if(act==="acCreateGroup"||act==="acJoinGroup"||act==="acLeaveGroup"){
       ac.error="";
       await acPersist();
+      let joined=false;
       try{
         if(act==="acCreateGroup")await window.Account.createGroup(acValue("ac-group-name"));
         else if(act==="acJoinGroup")await window.Account.joinGroup(acValue("ac-group-code"));
         else await window.Account.leaveGroup();
+        joined=true;
       }catch(e){ac.error=e.message;showToast(e.message);}
-      await acRefreshRelations();renderContent();return;
+      if(joined)ac.groupSharePrompt=act!=="acLeaveGroup"&&state.profile.privacy==="private"&&ac.user?ac.user.id:null;
+      await acRefreshRelations();renderContent();
+      if(acGroupPromptVisible()){const prompt=document.querySelector("#profile-group .ac-group-share-prompt");if(prompt)prompt.scrollIntoView({block:"center",behavior:"instant"});}
+      return;
     }
-    if(act==="acPrivacy"){
-      if(!ac.user)return;
+    if(act==="acRefreshGroup"){await acRefreshGroup(true);acDrawGroupRefresh();return;}
+    if(act==="acGroupReviewLocal"){
+      ac.localSummary=await window.Account.getLocalData();ac.modal="import";renderOverlays();return;
+    }
+    if(act==="acGroupKeepPrivate"){
+      ac.groupSharePrompt=null;
+      document.querySelectorAll(".ac-group-share-prompt").forEach(e=>e.remove());
+      if(ac.modal==="gpCreate"&&typeof gp!=="undefined"&&gp.draft)gpSaveDraft();
+      if(ac.modal)renderContent();else render();
+      return;
+    }
+    if(act==="acGroupShare"||act==="acPrivacy"){
+      if(!ac.user||ac.groupSharing)return;
+      const target=act==="acGroupShare"?"group":val;
+      if(!["private","group","public"].includes(target))return;
+      const inProject=ac.modal==="gpCreate"&&gp.draft;
+      if(inProject)gpSaveDraft();
       const previous=state.profile.privacy;
-      state.profile.privacy=val;
-      acPersist();await acPersist();
-      await acRefreshRelations();ac.previousPrivacy=previous;render();return;
+      ac.groupSharing=true;
+      try {
+        state.profile.privacy=target;
+        acPersist();await acPersist();
+        if(ac.status==="error"){
+          state.profile.privacy=previous;
+          acSavedSnapshot="";
+          render();return;
+        }
+        ac.groupSharePrompt=null;
+        await acRefreshRelations();ac.previousPrivacy=previous;render();
+      }finally{ac.groupSharing=false;}
+      return;
     }
-    if(act==="copyFleetLink"){
+     if(act==="copyFleetLink"){
       const url=acShareUrl(ac.shareKind);
       if(url)await acCopy(url,"Share link copied");return;
     }
@@ -4000,8 +4253,21 @@
     if (!main) return;
     const views = { home: renderHome, loot: renderLoot, ships: renderShips, fleet: renderProfile, profile: renderProfile, shared: renderShared, mining: renderMining, crafting: renderCrafting, wikelo: renderWikelo, guide: renderGuide, trade: renderTrade, mylist: renderMyList };
     marketOccurrences = new Map();
-    main.innerHTML = (views[state.view] || renderHome)();
+    const prevEdit = wikEdit ? main.querySelector(".wik-grp-name-input") : null;
+    let restoreEdit = null;
+    if (wikEdit) {
+      if (prevEdit) wikEdit.draft = prevEdit.value;
+      if (state.view !== "wikelo") wikCommitRename(true);
+      else if (prevEdit && document.activeElement === prevEdit) restoreEdit = [prevEdit.selectionStart, prevEdit.selectionEnd];
+    }
+    const nextHtml = (views[state.view] || renderHome)();
+    wikRendering = true;
+    try { main.innerHTML = nextHtml; } finally { wikRendering = false; }
     decorateOreText(main);
+    if (restoreEdit) {
+      const nextEdit = main.querySelector(".wik-grp-name-input");
+      if (nextEdit) { nextEdit.focus({ preventScroll: true }); nextEdit.setSelectionRange(restoreEdit[0], restoreEdit[1]); }
+    }
   }
 
   function renderChrome() {
@@ -4021,6 +4287,49 @@
   };
   for (const [id, ic] of Object.entries(iconMap)) { const el = document.getElementById(id); if (el) el.innerHTML = ico(ic); }
 
+  document.addEventListener("click", e => {
+    if (!(e.target instanceof Element)) return;
+    if (e.target.closest(".wik-grp-name-input")) { e.stopPropagation(); return; }
+    const btn = e.target.closest(".wik-grp-rename");
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    wikStartRename(btn.getAttribute("data-wik-rename"));
+  }, true);
+  document.addEventListener("mousedown", e => {
+    // Keep the editor focused when its own pencil is pressed; the click then saves it.
+    if (!(e.target instanceof Element) || !wikEdit) return;
+    const btn = e.target.closest(".wik-grp-rename");
+    if (btn && btn.getAttribute("data-wik-rename") === wikEdit.id) e.preventDefault();
+  }, true);
+  document.addEventListener("input", e => {
+    const el = e.target;
+    if (wikEdit && !wikRendering && el instanceof Element && el.matches(".wik-grp-name-input") && el.isConnected && el.getAttribute("data-wik-name") === wikEdit.id) {
+      wikEdit.draft = el.value;
+      wikEdit.dirty = true;
+    }
+  }, true);
+  document.addEventListener("focusout", e => {
+    const el = e.target;
+    if (!wikEdit || wikRendering || !(el instanceof Element) || !el.matches(".wik-grp-name-input")) return;
+    if (!el.isConnected || el.getAttribute("data-wik-name") !== wikEdit.id) return;
+    wikFinishRename(true, false);
+  }, true);
+  document.addEventListener("keydown", e => {
+    const el = e.target;
+    if (!wikEdit || !(el instanceof Element) || !el.matches(".wik-grp-name-input")) return;
+    if (e.key !== "Enter" && e.key !== "Escape") return;
+    if (e.isComposing) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+    wikFinishRename(e.key === "Enter", true);
+  }, true);
+  let accountPointerDown = null;
+  document.addEventListener("pointerdown", (e) => {
+    accountPointerDown = e.target instanceof Element ? e.target : null;
+  }, true);
+
   document.addEventListener("click", (e) => {
     const navEl = e.target.closest("[data-nav]");
     if (navEl) { e.preventDefault(); navTo(navEl.getAttribute("data-nav")); return; }
@@ -4028,6 +4337,20 @@
     if (!actEl) return;
     const act = actEl.getAttribute("data-action");
     const val = actEl.getAttribute("data-val");
+
+    // Dismiss only when both the press and the click are on the backdrop itself.
+    // Clicks and taps on fields, labels and buttons inside the overlay must leave it open.
+    if (["acCloseModal", "acCloseMenu", "closeOverlays", "closeMobDrawer"].includes(act) &&
+        (actEl.classList.contains("modal-backdrop") || actEl.classList.contains("ac-menu-backdrop"))) {
+      if (e.target !== actEl) return;
+      if (e.detail > 0 && accountPointerDown && !actEl.isSameNode(accountPointerDown)) {
+        // An async render may replace the same backdrop while it is being pressed.
+        const start = accountPointerDown;
+        const rerendered = !start.isConnected && start.className === actEl.className &&
+          start.getAttribute("data-action") === act;
+        if (!rerendered) return;
+      }
+    }
 
     if (act.startsWith("ac") && /^ac[A-Z]/.test(act) || act === "openAcct" || act === "copyFleetLink") acDispatch(act, val, actEl);
     else if (act === "marketSort" || act === "marketFilter" || act === "marketToggle") handleMarket(actEl, act);
