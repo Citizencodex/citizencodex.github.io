@@ -32,8 +32,42 @@ create table if not exists public.profiles (
   loops text[] not null default '{}',
   privacy text not null default 'private' check (privacy in ('private', 'group', 'public')),
   revision integer not null default 1 check (revision >= 1),
+  rsi_handle text default null check (rsi_handle is null or rsi_handle ~ '^[A-Za-z0-9_-]{3,60}$'),
+  rsi_org_name text default null check (rsi_org_name is null or char_length(rsi_org_name) <= 120),
+  rsi_org_sid text default null check (rsi_org_sid is null or rsi_org_sid ~ '^[A-Za-z0-9_-]{1,20}$'),
+  rsi_avatar_url text default null check (rsi_avatar_url is null or (char_length(rsi_avatar_url) <= 300 and rsi_avatar_url ~ '^https://(cdn\.)?robertsspaceindustries\.com/')),
+  rsi_verified_at timestamptz default null,
   updated_at timestamptz not null default now()
 );
+
+-- Idempotent RSI column additions for existing databases
+alter table public.profiles add column if not exists rsi_handle text default null;
+alter table public.profiles add column if not exists rsi_org_name text default null;
+alter table public.profiles add column if not exists rsi_org_sid text default null;
+alter table public.profiles add column if not exists rsi_avatar_url text default null;
+alter table public.profiles add column if not exists rsi_verified_at timestamptz default null;
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'profiles_rsi_handle_fmt' and conrelid = 'public.profiles'::regclass) then
+    alter table public.profiles add constraint profiles_rsi_handle_fmt check (rsi_handle is null or rsi_handle ~ '^[A-Za-z0-9_-]{3,60}$');
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'profiles_rsi_org_name_len' and conrelid = 'public.profiles'::regclass) then
+    alter table public.profiles add constraint profiles_rsi_org_name_len check (rsi_org_name is null or char_length(rsi_org_name) <= 120);
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'profiles_rsi_org_sid_fmt' and conrelid = 'public.profiles'::regclass) then
+    alter table public.profiles add constraint profiles_rsi_org_sid_fmt check (rsi_org_sid is null or rsi_org_sid ~ '^[A-Za-z0-9_-]{1,20}$');
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'profiles_rsi_avatar_url_fmt' and conrelid = 'public.profiles'::regclass) then
+    alter table public.profiles add constraint profiles_rsi_avatar_url_fmt check (rsi_avatar_url is null or (char_length(rsi_avatar_url) <= 300 and rsi_avatar_url ~ '^https://(cdn\.)?robertsspaceindustries\.com/'));
+  end if;
+end;
+$$;
+
+-- One verified RSI handle per account, and one account per verified RSI handle (case-insensitive)
+create unique index if not exists idx_profiles_rsi_handle_unique
+  on public.profiles (lower(rsi_handle))
+  where rsi_handle is not null;
 
 create table if not exists public.user_settings (
   user_id uuid primary key references auth.users(id) on delete cascade,
@@ -122,6 +156,28 @@ create table if not exists public.join_attempts (
   succeeded boolean not null default false
 );
 create index if not exists idx_join_attempts_user_time on public.join_attempts (user_id, attempted_at desc);
+
+-- ── RSI Handle Verification (service_role only; zero client access) ──────────
+create table if not exists public.rsi_verification_challenges (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  rsi_handle text not null check (rsi_handle ~ '^[A-Za-z0-9_-]{3,60}$'),
+  code_hash text not null check (code_hash ~ '^[0-9a-f]{64}$'),
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  used_at timestamptz default null
+);
+create index if not exists idx_rsi_challenges_user_created
+  on public.rsi_verification_challenges (user_id, created_at desc);
+
+create table if not exists public.rsi_verification_events (
+  id bigserial primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  action text not null check (action in ('start', 'check', 'unlink')),
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_rsi_events_user_action_time
+  on public.rsi_verification_events (user_id, action, created_at desc);
 
 -- ── Group Projects, Items, Contributions & Claims ────────────────────────────
 create table if not exists public.group_projects (
@@ -245,9 +301,31 @@ grant execute on function private.can_manage_project(uuid) to authenticated;
 create or replace function private.guard_profile_revision() returns trigger
 language plpgsql set search_path = '' as $$
 begin
+  if tg_op = 'INSERT' then
+    if (
+      new.rsi_handle is not null or
+      new.rsi_org_name is not null or
+      new.rsi_org_sid is not null or
+      new.rsi_avatar_url is not null or
+      new.rsi_verified_at is not null
+    ) and current_user not in ('service_role', 'postgres', 'supabase_admin') then
+      raise exception 'RSI verification fields can only be set by the verification service.';
+    end if;
+    return new;
+  end if;
+
   if new.revision is distinct from old.revision
      and pg_catalog.current_setting('citizen_codex.allow_revision_update', true) is distinct from 'on' then
     raise exception 'Direct revision modification is not allowed. Use save_user_state().';
+  end if;
+  if (
+    new.rsi_handle is distinct from old.rsi_handle or
+    new.rsi_org_name is distinct from old.rsi_org_name or
+    new.rsi_org_sid is distinct from old.rsi_org_sid or
+    new.rsi_avatar_url is distinct from old.rsi_avatar_url or
+    new.rsi_verified_at is distinct from old.rsi_verified_at
+  ) and current_user not in ('service_role', 'postgres', 'supabase_admin') then
+    raise exception 'RSI verification fields can only be modified by the verification service.';
   end if;
   return new;
 end;
@@ -256,7 +334,7 @@ revoke all on function private.guard_profile_revision() from public, anon, authe
 
 drop trigger if exists trg_profiles_guard_revision on public.profiles;
 create trigger trg_profiles_guard_revision
-  before update on public.profiles
+  before insert or update on public.profiles
   for each row execute function private.guard_profile_revision();
 
 -- Prevent cross-group project hijacking or ownership tampering on group_projects
@@ -296,6 +374,8 @@ alter table public.share_tokens enable row level security;
 alter table public.groups enable row level security;
 alter table public.group_members enable row level security;
 alter table public.join_attempts enable row level security;
+alter table public.rsi_verification_challenges enable row level security;
+alter table public.rsi_verification_events enable row level security;
 alter table public.group_projects enable row level security;
 alter table public.project_items enable row level security;
 alter table public.project_contributions enable row level security;
@@ -646,6 +726,18 @@ begin
         'ships', case
           when pr.privacy = 'private' then '[]'::jsonb
           else coalesce((select jsonb_agg(fs.ship_id order by fs.ship_id) from public.fleet_ships fs where fs.user_id = gm.user_id), '[]'::jsonb)
+        end,
+        'rsiHandle', case
+          when pr.privacy = 'private' and gm.user_id <> uid then null
+          else pr.rsi_handle
+        end,
+        'rsiOrgName', case
+          when pr.privacy = 'private' and gm.user_id <> uid then null
+          else pr.rsi_org_name
+        end,
+        'rsiOrgSid', case
+          when pr.privacy = 'private' and gm.user_id <> uid then null
+          else pr.rsi_org_sid
         end
       ) order by gm.joined_at asc)
       from public.group_members gm
@@ -810,7 +902,8 @@ begin
     raise exception 'This shared link is unavailable or has been revoked.';
   end if;
 
-  select display_name, home_base, main_system, loops, privacy into pr
+  select display_name, home_base, main_system, loops, privacy,
+         rsi_handle, rsi_org_name, rsi_org_sid, rsi_verified_at into pr
   from public.profiles
   where id = st.owner_id;
 
@@ -846,7 +939,11 @@ begin
       'avatarUrl', null,
       'homeBase', pr.home_base,
       'mainSystem', pr.main_system,
-      'loops', to_jsonb(pr.loops)
+      'loops', to_jsonb(pr.loops),
+      'rsiHandle', case when pr.privacy = 'private' and not is_owner then null else pr.rsi_handle end,
+      'rsiOrgName', case when pr.privacy = 'private' and not is_owner then null else pr.rsi_org_name end,
+      'rsiOrgSid', case when pr.privacy = 'private' and not is_owner then null else pr.rsi_org_sid end,
+      'rsiVerifiedAt', case when pr.privacy = 'private' and not is_owner then null else pr.rsi_verified_at end
     );
   end if;
 
@@ -1091,6 +1188,83 @@ $$;
 revoke all on function public.get_my_sign_ins() from public, anon, authenticated;
 grant execute on function public.get_my_sign_ins() to authenticated;
 
+-- ── RSI Verification Service-Role-Only Atomic RPCs ───────────────────────────
+-- Exact case-insensitive takeover + set in one atomic transaction (avoids ILIKE wildcard injection and unique-index races).
+create or replace function public.service_set_rsi_profile(
+  p_user_id uuid,
+  p_handle text,
+  p_org_name text,
+  p_org_sid text,
+  p_avatar_url text,
+  p_verified_at timestamptz
+) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if p_user_id is null or p_handle is null or p_handle !~ '^[A-Za-z0-9_-]{3,60}$' then
+    raise exception 'Invalid RSI profile verification payload.';
+  end if;
+
+  update public.profiles
+  set rsi_handle = null,
+      rsi_org_name = null,
+      rsi_org_sid = null,
+      rsi_avatar_url = null,
+      rsi_verified_at = null,
+      updated_at = now()
+  where lower(rsi_handle) = lower(p_handle)
+    and id <> p_user_id;
+
+  update public.profiles
+  set rsi_handle = p_handle,
+      rsi_org_name = p_org_name,
+      rsi_org_sid = p_org_sid,
+      rsi_avatar_url = p_avatar_url,
+      rsi_verified_at = coalesce(p_verified_at, now()),
+      updated_at = now()
+  where id = p_user_id;
+end;
+$$;
+revoke all on function public.service_set_rsi_profile(uuid, text, text, text, text, timestamptz) from public, anon, authenticated;
+grant execute on function public.service_set_rsi_profile(uuid, text, text, text, text, timestamptz) to service_role;
+
+-- Atomic per-user rate limit check + event insert using transaction-scoped advisory lock.
+create or replace function public.service_check_rsi_rate_limit(
+  p_user_id uuid,
+  p_action text,
+  p_limit integer,
+  p_window_seconds integer default 3600
+) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare
+  recent_count integer;
+begin
+  if p_user_id is null or p_action not in ('start', 'check', 'unlink') or p_limit < 1 or p_window_seconds < 1 then
+    raise exception 'Invalid rate limit arguments.';
+  end if;
+
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtext('rsi_rl:' || p_user_id::text || ':' || p_action)
+  );
+
+  select count(*) into recent_count
+  from public.rsi_verification_events
+  where user_id = p_user_id
+    and action = p_action
+    and created_at >= now() - pg_catalog.make_interval(secs => p_window_seconds);
+
+  if recent_count >= p_limit then
+    return false;
+  end if;
+
+  insert into public.rsi_verification_events (user_id, action)
+  values (p_user_id, p_action);
+
+  return true;
+end;
+$$;
+revoke all on function public.service_check_rsi_rate_limit(uuid, text, integer, integer) from public, anon, authenticated;
+grant execute on function public.service_check_rsi_rate_limit(uuid, text, integer, integer) to service_role;
+
 -- ── Table Privileges (explicit, least privilege) ────────────────────────────
 -- RLS only filters privileges that have been granted. Start from zero on every table, then grant
 -- signed-in users only the commands the site uses directly. Signed-out visitors get no table access
@@ -1110,6 +1284,7 @@ grant select on table
 grant select on table public.groups, public.group_members to authenticated;
 
 -- join_attempts: no client access (written only by join_group).
+-- rsi_verification_challenges, rsi_verification_events: no client access (service_role Edge Function only).
 
 -- Group projects (RLS gp_*, pi_*, pc_*, pcl_*, pa_* and the immutability trigger apply).
 grant select, insert, update, delete on table public.group_projects to authenticated;

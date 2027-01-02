@@ -2,8 +2,8 @@ name: Update UEX Prices & Check Game Version
 
 on:
   schedule:
-    # Refresh UEX commodity & item prices every 2 hours
-    - cron: "0 */2 * * *"
+    # Refresh UEX commodity & item prices every 2 hours (off top-of-hour to avoid GitHub Actions cron throttling)
+    - cron: "17 */2 * * *"
   workflow_dispatch:
 
 permissions:
@@ -58,7 +58,7 @@ jobs:
   check-game-version:
     name: Daily Star Citizen LIVE version check
     runs-on: ubuntu-latest
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 */2 * * *'
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 */2 * * *'
     steps:
       - name: Check api.star-citizen.wiki LIVE build against the site's build
         env:

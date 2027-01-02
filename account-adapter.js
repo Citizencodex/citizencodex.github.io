@@ -50,7 +50,12 @@
         homeBase: "",
         mainSystem: "",
         loops: [],
-        privacy: "private"
+        privacy: "private",
+        rsiHandle: null,
+        rsiOrgName: null,
+        rsiOrgSid: null,
+        rsiAvatarUrl: null,
+        rsiVerifiedAt: null
       },
       settings: { defaultSystem: "All", density: "comfortable", units: "metric" },
       revision: 1
@@ -799,7 +804,7 @@
     liveUser = user;
     const client = await ensureLiveClient();
     const [profRes, settRes] = await Promise.all([
-      client.from("profiles").select("display_name, home_base, main_system, loops, privacy, revision").eq("id", user.id).maybeSingle(),
+      client.from("profiles").select("display_name, home_base, main_system, loops, privacy, revision, rsi_handle, rsi_org_name, rsi_org_sid, rsi_avatar_url, rsi_verified_at").eq("id", user.id).maybeSingle(),
       client.from("user_settings").select("default_system, density, units, state_json").eq("user_id", user.id).maybeSingle()
     ]);
     const prof = (profRes && profRes.data) || {};
@@ -811,7 +816,12 @@
       homeBase: prof.home_base != null ? String(prof.home_base) : (d.profile.homeBase || ""),
       mainSystem: prof.main_system != null ? String(prof.main_system) : (d.profile.mainSystem || ""),
       loops: Array.isArray(prof.loops) ? prof.loops.slice() : d.profile.loops,
-      privacy: prof.privacy || d.profile.privacy || "private"
+      privacy: prof.privacy || d.profile.privacy || "private",
+      rsiHandle: prof.rsi_handle || null,
+      rsiOrgName: prof.rsi_org_name || null,
+      rsiOrgSid: prof.rsi_org_sid || null,
+      rsiAvatarUrl: prof.rsi_avatar_url || null,
+      rsiVerifiedAt: prof.rsi_verified_at || null
     };
     if (sett.default_system) d.settings.defaultSystem = sett.default_system;
     if (sett.density) d.settings.density = sett.density;
@@ -1243,6 +1253,11 @@
           }
           const previous = target.profile.privacy;
           const next = ensureShape(clone(data));
+          next.profile.rsiHandle = target.profile.rsiHandle || null;
+          next.profile.rsiOrgName = target.profile.rsiOrgName || null;
+          next.profile.rsiOrgSid = target.profile.rsiOrgSid || null;
+          next.profile.rsiAvatarUrl = target.profile.rsiAvatarUrl || null;
+          next.profile.rsiVerifiedAt = target.profile.rsiVerifiedAt || null;
           next.revision = curRev + 1;
           if (ownerId && previous !== next.profile.privacy) {
             if (next.profile.privacy === "private") revoked(db, ownerId);
@@ -1272,10 +1287,14 @@
             if (m.example) return { id: m.id, name: m.name, example: true, avatarUrl: null, hidden: m.privacy === "private", ships: m.privacy === "private" ? [] : m.ships };
             const a = db.accounts[m.id];
             const hidden = a.data.profile.privacy === "private";
+            const showRsi = !hidden || a.user.id === db.session;
             return {
               id: a.user.id, name: a.data.profile.displayName || a.user.name, example: false,
               avatarUrl: a.user.avatarUrl, hidden,
-              ships: hidden ? [] : a.data.fleet.ships
+              ships: hidden ? [] : a.data.fleet.ships,
+              rsiHandle: showRsi ? (a.data.profile.rsiHandle || null) : null,
+              rsiOrgName: showRsi ? (a.data.profile.rsiOrgName || null) : null,
+              rsiOrgSid: showRsi ? (a.data.profile.rsiOrgSid || null) : null
             };
           })
         });
@@ -1419,12 +1438,173 @@
           throw new Error("This shared content is not available to you.");
         }
         const out = { kind: s.kind, privacy: p.privacy, name: p.displayName || a.user.name, ships: clone(d.fleet.ships) };
-        if (s.kind === "profile") Object.assign(out, {
-          avatarUrl: a.user.avatarUrl, homeBase: p.homeBase, mainSystem: p.mainSystem, loops: clone(p.loops)
-        });
+        if (s.kind === "profile") {
+          const showRsi = owner || p.privacy !== "private";
+          Object.assign(out, {
+            avatarUrl: a.user.avatarUrl, homeBase: p.homeBase, mainSystem: p.mainSystem, loops: clone(p.loops),
+            rsiHandle: showRsi ? (p.rsiHandle || null) : null,
+            rsiOrgName: showRsi ? (p.rsiOrgName || null) : null,
+            rsiOrgSid: showRsi ? (p.rsiOrgSid || null) : null,
+            rsiVerifiedAt: showRsi ? (p.rsiVerifiedAt || null) : null
+          });
+        }
         return out;
       }
       return runRpc("get_share", { p_token: String(t || "").trim() });
+    },
+
+    async startRsiVerification(handle) {
+      const clean = String(handle || "").trim();
+      if (!/^[A-Za-z0-9_-]{3,60}$/.test(clean)) {
+        throw new Error("Invalid RSI handle. Use 3–60 letters, numbers, underscores, or hyphens.");
+      }
+      if (IS_PREVIEW) {
+        return change(db => {
+          const a = requireUser(db);
+          const now = Date.now();
+          a.rsiEvents = (a.rsiEvents || []).filter(e => now - e.at < 3600000);
+          if (a.rsiEvents.filter(e => e.action === "start").length >= 5) {
+            throw new Error("Rate limit reached (5 verification codes per hour). Please wait and try again.");
+          }
+          a.rsiEvents.push({ action: "start", at: now });
+          const code = "CODEX-" + token(8);
+          const expiresAt = new Date(now + 30 * 60 * 1000).toISOString();
+          a.rsiPending = { handle: clean, code, expiresAt, used: false };
+          return {
+            ok: true,
+            preview: true,
+            handle: clean,
+            code,
+            expiresAt,
+            profileUrl: "https://robertsspaceindustries.com/citizens/" + encodeURIComponent(clean),
+            editUrl: "https://robertsspaceindustries.com/account/profile"
+          };
+        });
+      }
+      if (!liveUser) throw new Error("Sign in first.");
+      const client = await ensureLiveClient();
+      const res = await client.functions.invoke("verify-rsi-handle", {
+        body: { action: "start", handle: clean }
+      });
+      if (res.error) {
+        let msg = res.error.message || "Could not start RSI verification.";
+        try {
+          if (res.error.context && typeof res.error.context.json === "function") {
+            const j = await res.error.context.json();
+            if (j && j.error) msg = j.error;
+          }
+        } catch {}
+        throw new Error(msg);
+      }
+      if (!res.data || res.data.ok === false) {
+        throw new Error((res.data && res.data.error) || "Could not start RSI verification.");
+      }
+      return res.data;
+    },
+
+    async checkRsiVerification(opts) {
+      if (IS_PREVIEW) {
+        return change(db => {
+          const a = requireUser(db);
+          const now = Date.now();
+          a.rsiEvents = (a.rsiEvents || []).filter(e => now - e.at < 3600000);
+          if (a.rsiEvents.filter(e => e.action === "check").length >= 10) {
+            throw new Error("Rate limit reached (10 verification checks per hour). Please wait and try again.");
+          }
+          a.rsiEvents.push({ action: "check", at: now });
+          const p = a.rsiPending;
+          if (!p || p.used || new Date(p.expiresAt).getTime() <= now) {
+            throw new Error("No active verification code found or your code has expired. Generate a new code and try again.");
+          }
+          if (opts && typeof opts.simulatedBio === "string") {
+            if (!opts.simulatedBio.toUpperCase().includes(p.code.toUpperCase())) {
+              return { ok: false, verified: false, preview: true, error: "Verification code not found in your RSI bio. Make sure you saved your RSI profile and try again." };
+            }
+          }
+          p.used = true;
+          a.rsiPending = null;
+          for (const other of Object.values(db.accounts)) {
+            if (other.user.id !== a.user.id && other.data.profile.rsiHandle && other.data.profile.rsiHandle.toLowerCase() === p.handle.toLowerCase()) {
+              other.data.profile.rsiHandle = null;
+              other.data.profile.rsiOrgName = null;
+              other.data.profile.rsiOrgSid = null;
+              other.data.profile.rsiAvatarUrl = null;
+              other.data.profile.rsiVerifiedAt = null;
+            }
+          }
+          const verifiedAt = new Date(now).toISOString();
+          a.data.profile.rsiHandle = p.handle;
+          a.data.profile.rsiOrgName = (opts && opts.orgName) || "Preview Org";
+          a.data.profile.rsiOrgSid = (opts && opts.orgSid) || "PREV";
+          a.data.profile.rsiAvatarUrl = null;
+          a.data.profile.rsiVerifiedAt = verifiedAt;
+          return {
+            ok: true,
+            verified: true,
+            preview: true,
+            rsi: {
+              handle: a.data.profile.rsiHandle,
+              orgName: a.data.profile.rsiOrgName,
+              orgSid: a.data.profile.rsiOrgSid,
+              avatarUrl: null,
+              verifiedAt
+            },
+            snapshot: snapshot(db)
+          };
+        });
+      }
+      if (!liveUser) throw new Error("Sign in first.");
+      const client = await ensureLiveClient();
+      const res = await client.functions.invoke("verify-rsi-handle", {
+        body: { action: "check" }
+      });
+      if (res.error) {
+        let msg = res.error.message || "Could not verify RSI bio.";
+        try {
+          if (res.error.context && typeof res.error.context.json === "function") {
+            const j = await res.error.context.json();
+            if (j && j.error) msg = j.error;
+          }
+        } catch {}
+        throw new Error(msg);
+      }
+      if (!res.data || !res.data.verified) {
+        return { ok: false, verified: false, error: (res.data && res.data.error) || "Verification code not found in your RSI bio." };
+      }
+      const snap = await fetchLiveSnapshot(liveUser);
+      return { ok: true, verified: true, rsi: res.data.rsi, snapshot: snap };
+    },
+
+    async unlinkRsiHandle() {
+      if (IS_PREVIEW) {
+        return change(db => {
+          const a = requireUser(db);
+          a.rsiPending = null;
+          a.data.profile.rsiHandle = null;
+          a.data.profile.rsiOrgName = null;
+          a.data.profile.rsiOrgSid = null;
+          a.data.profile.rsiAvatarUrl = null;
+          a.data.profile.rsiVerifiedAt = null;
+          return { ok: true, unlinked: true, snapshot: snapshot(db) };
+        });
+      }
+      if (!liveUser) throw new Error("Sign in first.");
+      const client = await ensureLiveClient();
+      const res = await client.functions.invoke("verify-rsi-handle", {
+        body: { action: "unlink" }
+      });
+      if (res.error) {
+        let msg = res.error.message || "Could not unlink RSI handle.";
+        try {
+          if (res.error.context && typeof res.error.context.json === "function") {
+            const j = await res.error.context.json();
+            if (j && j.error) msg = j.error;
+          }
+        } catch {}
+        throw new Error(msg);
+      }
+      const snap = await fetchLiveSnapshot(liveUser);
+      return { ok: true, unlinked: true, snapshot: snap };
     },
 
     async exportData() {

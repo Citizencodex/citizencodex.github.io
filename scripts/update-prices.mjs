@@ -102,7 +102,7 @@ async function main() {
   const rawByNorm = new Map();
   for (const r of rawPrices) {
     if (!(r.price_sell > 0)) continue;
-    const baseName = String(r.commodity_name || "").replace(/\s*\(raw\)\s*$/i, "").trim();
+    const baseName = String(r.commodity_name || "").replace(/\s*\((raw|ore)\)\s*$/i, "").trim();
     const k = norm(baseName);
     if (!k) continue;
     if (!rawByNorm.has(k)) rawByNorm.set(k, []);
@@ -111,6 +111,12 @@ async function main() {
     rawByNorm.get(k).push([tid, Math.round(Number(r.price_sell)), null, dm]);
   }
   for (const arr of rawByNorm.values()) arr.sort((a, b) => b[1] - a[1]);
+  // Propagate known commodity aliases onto rawByNorm (e.g. Ice (Raw) <-> Pressurized Ice, Aluminium <-> Aluminum)
+  for (const [alias, target] of Object.entries(ALIASES)) {
+    const ak = norm(alias), tk = norm(target);
+    if (rawByNorm.has(ak) && !rawByNorm.has(tk)) rawByNorm.set(tk, rawByNorm.get(ak));
+    if (rawByNorm.has(tk) && !rawByNorm.has(ak)) rawByNorm.set(ak, rawByNorm.get(tk));
+  }
 
   // Build TRADE_DATA commodities list and PRICE_DATA commodity items
   const tradeCommodities = [];
@@ -230,6 +236,19 @@ async function main() {
   }
   if (Object.keys(priceItems).length < Math.floor(prevItems * 0.9)) {
     throw new Error(`Incomplete price list (${Object.keys(priceItems).length}, previously ${prevItems})`);
+  }
+  const previousRawOreCount = () => {
+    try {
+      const txt = fs.readFileSync(path.join(ROOT, "data-prices.js"), "utf8");
+      const m = txt.match(/window\.PRICE_DATA\s*=\s*(\{[\s\S]*\});?/);
+      const obj = m ? JSON.parse(m[1]) : null;
+      return Object.values((obj && obj.items) || {}).filter(it => Array.isArray(it && it.rs) && it.rs.length > 0).length;
+    } catch (e) { return 0; }
+  };
+  const rawOreCount = Object.values(priceItems).filter(it => Array.isArray(it.rs) && it.rs.length > 0).length;
+  const prevRawOres = previousRawOreCount();
+  if (rawOreCount < 20 || (prevRawOres > 0 && rawOreCount < Math.floor(prevRawOres * 0.9))) {
+    throw new Error(`Incomplete raw ore list (${rawOreCount}, previously ${prevRawOres})`);
   }
 
   // Write both to temp files, verify they parse, then swap in, so partial writes never corrupt existing data

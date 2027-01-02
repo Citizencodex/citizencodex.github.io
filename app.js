@@ -238,6 +238,57 @@
     return cls ? "https://www.erkul.games/finder?item=" + encodeURIComponent(cls.toLowerCase()) : null;
   }
 
+  function erkulShipUrlForWikelo(trade) {
+    if (!trade) return null;
+    const sMap = (window.ERKUL_MAP && window.ERKUL_MAP.ships) || {};
+    const idKey = String(trade.id || "");
+    const nameKey = String(trade.name || "").toLowerCase().trim();
+    const cls = sMap[idKey] || sMap[idKey.toLowerCase()] || sMap[nameKey];
+    if (cls) return "https://www.erkul.games/ship/" + encodeURIComponent(String(cls).toLowerCase());
+    if (SHIPS && SHIPS.length && nameKey) {
+      const m = SHIPS.find(s => String(s.name || "").toLowerCase() === nameKey || String(s.full || "").toLowerCase() === nameKey);
+      if (m && m.erkul) return m.erkul;
+    }
+    return null;
+  }
+
+  function erkulUrlForItem(name, rawId) {
+    const idStr = String(rawId || "");
+    const nm = String(name || "").trim();
+    if (idStr.startsWith("ship:")) {
+      const sh = SHIP_BY_ID[idStr.slice(5)];
+      if (sh && sh.erkul) return sh.erkul;
+    }
+    if (idStr.startsWith("wikelo:")) {
+      const tid = idStr.slice(7);
+      const t = ((window.WDATA && window.WDATA.trades) || []).find(x => String(x.id) === tid);
+      if (t) {
+        const su = erkulShipUrlForWikelo(t);
+        if (su) return su;
+      }
+    }
+    if (idStr.startsWith("craft:")) {
+      const bp = idStr.slice(6);
+      const bu = erkulBpUrl(bp);
+      if (bu) return bu;
+    }
+    const iu = erkulItemUrl(nm);
+    if (iu) return iu;
+    const bu2 = erkulBpUrl(nm);
+    if (bu2) return bu2;
+    const nl = nm.toLowerCase();
+    if (SHIPS && SHIPS.length && nl) {
+      const sh2 = SHIPS.find(s => String(s.name || "").toLowerCase() === nl || String(s.full || "").toLowerCase() === nl);
+      if (sh2 && sh2.erkul) return sh2.erkul;
+    }
+    const wt = ((window.WDATA && window.WDATA.trades) || []).find(x => String(x.name || "").toLowerCase() === nl);
+    if (wt) {
+      const su2 = erkulShipUrlForWikelo(wt);
+      if (su2) return su2;
+    }
+    return null;
+  }
+
   // ── Lazy Data Loader & Dynamic Indexes (#9) ──────────────────────────────
   const STATIC_COUNTS = {
     ships: 308, lootTotal: 4594, craftingTotal: 1721, wikeloTrades: 90, miningOres: 38, tradeCommodities: 128,
@@ -315,8 +366,8 @@
     if (view === "wikelo") return ["wikelo", "media", "mining", "trade", "prices", "erkul", "loot-core"];
     if (view === "mining") return ["mining", "media", "trade", "prices", "erkul", "wikelo", "loot-core"];
     if (view === "trade") return ["trade", "prices", "media", "mining", "ships"];
-    if (view === "guide") return ["wikelo", "media"];
-    if (view === "mylist") return ["media", "mining", "trade", "prices", "wikelo", "crafting", "loot-core"];
+    if (view === "guide") return ["wikelo", "media", "erkul", "ships"];
+    if (view === "mylist") return ["media", "ships", "erkul", "mining", "trade", "prices", "wikelo", "crafting", "loot-core", "loot-weapons", "loot-armor", "loot-clothing", "loot-shipcomp"];
     if (view === "profile" || view === "fleet" || view === "shared") return ["ships", "media", "wikelo", "crafting", "mining", "trade", "prices", "loot-core"];
     return [];
   }
@@ -347,9 +398,10 @@
   }
 
   function rebuildIndexes() {
-    // The scheduled price update replaces trade data without rebuilding mining data.
+    // The scheduled price update replaces trade/price data without rebuilding mining data.
     if (window.MINING_DATA && window.MINING_DATA.ores && window.TRADE_DATA && window.TRADE_DATA.commodities) {
       const mNorm = s => String(s || "").toLowerCase().replace(/\braw\b|\brefined\b|\bore\b/g, "").replace(/aluminium/g, "aluminum").replace(/[^a-z0-9]+/g, "").trim();
+      const ORE_ALIASES = { ice: "pressurizedice" };
       const max = new Map();
       for (const c of window.TRADE_DATA.commodities) {
         const rows = (c.s || []).map(r => Number(r[1]) || 0);
@@ -357,11 +409,29 @@
         const k = mNorm(c.n);
         if (value > (max.get(k) || 0)) max.set(k, value);
       }
+      const rawMax = new Map();
+      for (const [key, rec] of Object.entries((window.PRICE_DATA && window.PRICE_DATA.items) || {})) {
+        if (!rec || !Array.isArray(rec.rs) || !rec.rs.length) continue;
+        const rv = Math.max(...rec.rs.map(r => Number(r[1]) || 0));
+        if (rv <= 0) continue;
+        for (const k of [mNorm(key), mNorm(rec.n)]) {
+          if (k && rv > (rawMax.get(k) || 0)) rawMax.set(k, rv);
+        }
+      }
       for (const ore of window.MINING_DATA.ores) {
-        const value = max.get(mNorm(ore.n));
+        const k = mNorm(ore.n);
+        const ak = ORE_ALIASES[k] || k;
+        const value = max.get(k) || max.get(ak) || 0;
         if (value > 0) {
           ore.maxSell = value;
           ore.val = Math.round(value).toLocaleString("en-US") + " aUEC/SCU (UEX max sell)";
+        }
+        if (ore.method === "Ship") {
+          const rv = rawMax.get(k) || rawMax.get(ak) || 0;
+          if (rv > 0) {
+            ore.rawMaxSell = rv;
+            ore.rawVal = Math.round(rv).toLocaleString("en-US") + " aUEC/SCU (UEX raw max)";
+          }
         }
       }
     }
@@ -717,6 +787,8 @@
     if (info.ore) jumps.push('<button class="btn-xs active" data-action="jumpMining" data-val="' + esc(info.ore.n) + '">' + ico("mining") + "View in Mining</button>");
     if (info.loot) jumps.push('<button class="btn-xs active" data-action="jumpLoot" data-tab="' + esc(info.loot.tab) + '" data-val="' + esc(info.loot.row.n) + '">' + ico("loot") + "View in Loot (" + esc(info.loot.tab) + ")</button>");
     if (info.trade) jumps.push('<button class="btn-xs" data-action="jumpTrade" data-val="' + esc(info.trade.n) + '">' + ico("trade") + "View in Trade</button>");
+    const eJumpUrl = erkulUrlForItem(matName);
+    if (eJumpUrl) jumps.push('<a class="btn-xs" href="' + esc(eJumpUrl) + '" target="_blank" rel="noopener">' + ico("ext") + "Open in Erkul</a>");
 
     return '<div class="mat-dropdown">' +
       '<div class="mat-dd-top">' +
@@ -798,6 +870,7 @@
     view: "home",
     history: [],
     openRows: new Set(),
+    pendingFocusRow: null,
     openMats: new Set(),        // nested clickable material drop-downs (multiple open at once!)
     collapsedPlans: new Set(),  // collapsed queued blueprint cards in Planner
     combinedOpen: false,        // Combined totals collapsed by default!
@@ -901,10 +974,17 @@
     if (!VALID_VIEWS.has(view) || view === "shared") return false;
     const sub = parts.slice(1).join("/");
     const opts = { skipHash: true };
-    if (view === "ships" && sub) opts.openRow = "ship:" + sub;
-    else if (view === "crafting" && sub) { opts.craftTab = "recipes"; opts.openRow = "craft:" + sub; }
-    else if (view === "wikelo" && sub) opts.openRow = "wikelo:" + sub;
-    else if (view === "loot" && sub && ALL_LOOT_TAB_NAMES.includes(sub)) opts.lootTab = sub;
+    if (view === "ships" && sub) { opts.openRow = "ship:" + sub; opts.resetFilters = true; }
+    else if (view === "crafting" && sub) { opts.craftTab = "recipes"; opts.craftCat = "ALL"; opts.openRow = "craft:" + sub; opts.resetFilters = true; }
+    else if (view === "wikelo" && sub) { opts.openRow = "wikelo:" + sub; opts.resetFilters = true; }
+    else if (view === "loot" && sub) {
+      const tabPart = parts[1];
+      const itemPart = parts.slice(2).join("/");
+      if (ALL_LOOT_TAB_NAMES.includes(tabPart)) {
+        opts.lootTab = tabPart;
+        if (itemPart) { opts.openRow = "loot:" + tabPart + ":" + itemPart; opts.resetFilters = true; }
+      }
+    }
     if (fromEvent) opts.fromHash = true;
     navTo(view, opts);
     return true;
@@ -930,6 +1010,14 @@
       if (opts.tradeTab) state.tradeTab = opts.tradeTab;
       if (opts.shipRole) state.shipRole = opts.shipRole;
       if (opts.craftCat) state.craftCat = opts.craftCat;
+      if (opts.resetFilters) {
+        if (view === "loot") { state.lootQuery = ""; state.lootVerdict = "ALL"; state.lootSys = "ALL"; state.lootScCat = "ALL"; state.lootScSize = "ALL"; state.lootScGrade = "ALL"; state.lootScClass = "ALL"; state.lootPage = 1; }
+        if (view === "ships") { state.shipQuery = ""; state.shipRole = "ALL"; state.shipOnlyWikelo = false; state.shipOnlyOwned = false; }
+        if (view === "crafting") { state.craftQuery = ""; state.craftCat = "ALL"; state.craftPage = 1; }
+        if (view === "wikelo") { state.wikeloQuery = ""; state.wikeloCat = "ALL"; state.wikeloOnlyStarred = false; }
+        if (view === "mining") { state.miningQuery = ""; }
+        if (view === "trade") { state.tradeQuery = ""; }
+      }
       if (opts.filter != null) {
         if (view === "loot") { state.lootQuery = opts.filter; state.lootPage = 1; }
         if (view === "ships") { state.shipQuery = opts.filter; }
@@ -938,19 +1026,40 @@
         if (view === "mining") state.miningQuery = opts.filter;
         if (view === "trade") state.tradeQuery = opts.filter;
       }
-      if (opts.openRow) state.openRows.add(opts.openRow);
+      if (opts.openRow) {
+        state.openRows.add(opts.openRow);
+        state.pendingFocusRow = opts.openRow;
+      } else {
+        state.pendingFocusRow = null;
+      }
+    } else {
+      state.pendingFocusRow = null;
     }
     state.gSearchOpen = false; state.mobDrawerOpen = false;
     if (!opts || !opts.skipHash) updateLocationHash(view, opts);
     const keys = viewDataKeys(view, opts);
     const readyNow = keys.every(isDataLoaded);
     render();
+    scrollToPendingRow();
     if (!readyNow) {
       ensureData(keys).then(loaded => {
-        if (loaded && state.view === view) render();
+        if (loaded && state.view === view) { render(); scrollToPendingRow(); }
       });
     }
-    window.scrollTo({ top: 0, behavior: "instant" });
+    if (!state.pendingFocusRow) window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  function scrollToPendingRow() {
+    if (!state.pendingFocusRow) return;
+    const key = state.pendingFocusRow;
+    const selector = '[data-key="' + (typeof CSS !== "undefined" && CSS.escape ? CSS.escape(key) : key.replace(/["\\]/g, "\\$&")) + '"]';
+    const el = document.querySelector(selector);
+    if (!el) return;
+    state.pendingFocusRow = null;
+    requestAnimationFrame(() => {
+      const target = el.closest(".item-row, .ship-card") || el;
+      try { target.scrollIntoView({ block: "center", behavior: "instant" }); } catch { target.scrollIntoView(); }
+    });
   }
 
   function goBack() {
@@ -1137,6 +1246,10 @@
     else if (state.lootSort === "name-asc") rows.sort((a, b) => a.n.localeCompare(b.n));
 
     const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+    if (state.pendingFocusRow && state.pendingFocusRow.startsWith("loot:")) {
+      const focusIdx = rows.findIndex(r => ("loot:" + state.lootTab + ":" + r.n) === state.pendingFocusRow);
+      if (focusIdx >= 0) state.lootPage = Math.floor(focusIdx / PAGE_SIZE) + 1;
+    }
     if (state.lootPage > totalPages) state.lootPage = 1;
     const slice = rows.slice((state.lootPage - 1) * PAGE_SIZE, state.lootPage * PAGE_SIZE);
 
@@ -1631,6 +1744,10 @@
     if (state.craftCat !== "ALL") list = list.filter(r => r.cat === state.craftCat);
     if (q) list = list.filter(r => (r.n + " " + r.cat + " " + (r.sub || "")).toLowerCase().includes(q));
     const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+    if (state.pendingFocusRow && state.pendingFocusRow.startsWith("craft:")) {
+      const focusIdx = list.findIndex(r => ("craft:" + r.id) === state.pendingFocusRow);
+      if (focusIdx >= 0) state.craftPage = Math.floor(focusIdx / PAGE_SIZE) + 1;
+    }
     if (state.craftPage > totalPages) state.craftPage = 1;
     const slice = list.slice((state.craftPage - 1) * PAGE_SIZE, state.craftPage * PAGE_SIZE);
 
@@ -1720,27 +1837,67 @@
     const starredTrades = window.WDATA.trades.filter(t => isWikeloStarred(t.id));
     let overviewHtml = "";
     if (starredTrades.length) {
+      // Starred checklist grouped by reward: one collapsible section per starred trade (ships first),
+      // each with its own items, progress and +/- counters. Combined totals stay available, collapsed.
       const combined = new Map();
-      const tradePills = starredTrades.map(t => {
+      const isShipTrade = t => /ship|vehicle/i.test(t.category || "");
+      const ordered = starredTrades.slice().sort((a, b) => (isShipTrade(b) - isShipTrade(a)) || a.name.localeCompare(b.name));
+      let allDone = 0, allItems = 0;
+      const groups = ordered.map(t => {
         const items = t.items || [];
         let doneItems = 0;
-        items.forEach((it, idx) => {
+        const rows = items.map((it, idx) => {
           const have = getWikHave(t.id, idx);
-          if (have >= it.qty) doneItems++;
+          const done = have >= it.qty;
+          if (done) doneItems++;
           const k = norm(it.item) + "|" + (it.unit || "×");
           if (!combined.has(k)) combined.set(k, { item: it.item, unit: it.unit || "×", need: 0, have: 0 });
           const cur = combined.get(k);
           cur.need += Number(it.qty) || 0;
           cur.have += Math.min(Number(it.qty) || 0, have);
-        });
-        return '<div class="wik-star-pill">' +
-          '<button class="btn-xs" data-action="toggleRow" data-key="wikelo:' + esc(t.id) + '">' + esc(t.name) + ' <span class="mono muted">' + doneItems + "/" + items.length + "</span></button>" +
-          '<button class="btn-xs" data-action="toggleWikeloStar" data-val="' + esc(t.id) + '" title="Unstar">' + ico("close") + "</button>" +
-        "</div>";
+          const mKey = "wikov:" + t.id + ":" + idx + ":" + it.item;
+          const mOpen = state.openMats.has(mKey);
+          const info = resolveMaterialInfo(it.item);
+          return '<div class="mat-item ' + (mOpen ? "open" : "") + (done ? " mat-done" : "") + '">' +
+            '<div class="mat-row plan-mat-row" data-action="toggleMat" data-key="' + esc(mKey) + '">' +
+              '<span class="row-chev">' + ico("chev") + "</span>" +
+              thumbBox(info.img, it.item, "mat-thumb", info.ore ? "ore" : "wikelo") +
+              '<span class="mat-name">' + esc(it.item) + "</span>" +
+              '<span class="mat-where">' + esc(shortGetSummary(it.item)) + "</span>" +
+              '<div class="plan-ing-ctrl mono">' +
+                '<button class="btn-xs" data-action="wikStep" data-trade="' + esc(t.id) + '" data-idx="' + idx + '" data-delta="-1" data-need="' + it.qty + '" aria-label="One less ' + esc(it.item) + '">−</button>' +
+                "<span>" + have + "/" + it.qty + (it.unit && it.unit !== "×" ? " " + esc(it.unit) : "") + "</span>" +
+                '<button class="btn-xs" data-action="wikStep" data-trade="' + esc(t.id) + '" data-idx="' + idx + '" data-delta="1" data-need="' + it.qty + '" aria-label="One more ' + esc(it.item) + '">+</button>' +
+              "</div>" +
+            "</div>" +
+            (mOpen ? renderMaterialDropdown(it.item, 0) : "") +
+          "</div>";
+        }).join("");
+        allDone += doneItems; allItems += items.length;
+        const gKey = "wikgrpc:" + t.id;
+        const open = !state.openMats.has(gKey);
+        const pct = items.length ? Math.round(doneItems / items.length * 100) : 0;
+        return '<section class="wik-grp' + (open ? " open" : "") + (pct === 100 ? " wik-grp-done" : "") + '">' +
+          '<div class="wik-grp-head">' +
+            '<button type="button" class="wik-grp-toggle" data-action="toggleMat" data-key="' + esc(gKey) + '" aria-expanded="' + open + '">' +
+              '<span class="row-chev">' + ico("chev") + "</span>" +
+              thumbBox(getItemImg(t.name), t.name, "mat-thumb", isShipTrade(t) ? "ship" : "wikelo") +
+              '<span class="wik-grp-title"><strong>' + esc(t.name) + '</strong><span class="muted">' + esc(t.category || "") + "</span></span>" +
+            "</button>" +
+            '<div class="wik-grp-prog"><span class="mono">' + doneItems + "/" + items.length + " items</span>" +
+              '<span class="wik-grp-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="' + esc(t.name) + ' progress"><i style="width:' + pct + '%"></i></span></div>' +
+            '<div class="wik-grp-actions">' +
+              '<button type="button" class="btn-xs" data-action="wikOpenContract" data-val="' + esc(t.id) + '">Contract</button>' +
+              '<button type="button" class="btn-xs" data-action="toggleWikeloStar" data-val="' + esc(t.id) + '" aria-label="Unstar ' + esc(t.name) + '" title="Unstar">' + ico("close") + "</button>" +
+            "</div>" +
+          "</div>" +
+          (open ? '<div class="mat-list wik-grp-items">' + rows + "</div>" : "") +
+        "</section>";
       }).join("");
-      const combRows = [...combined.values()].map(c => {
+      const cOpen = state.openMats.has("wikov-combined");
+      const combRows = !cOpen ? "" : [...combined.values()].map(c => {
         const info = resolveMaterialInfo(c.item);
-        const mKey = "wikov:" + c.item;
+        const mKey = "wikovc:" + c.item;
         const mOpen = state.openMats.has(mKey);
         const rem = Math.max(0, c.need - c.have);
         return '<div class="mat-item ' + (mOpen ? "open" : "") + (rem === 0 ? " mat-done" : "") + '">' +
@@ -1756,9 +1913,12 @@
         "</div>";
       }).join("");
       overviewHtml = '<div class="panel-box wik-overview">' +
-        '<div class="panel-head"><span>Starred Wikelo Overview Checklist (' + starredTrades.length + ' starred)</span><span class="mono muted">' + combined.size + ' unique turn-in items</span></div>' +
-        '<div class="wik-star-list">' + tradePills + "</div>" +
-        '<div class="mat-list" style="margin-top:10px">' + combRows + "</div>" +
+        '<div class="panel-head"><span>Starred Wikelo Checklist (' + starredTrades.length + ' starred)</span><span class="mono muted">' + allDone + "/" + allItems + " items done</span></div>" +
+        '<div class="wik-grps">' + groups + "</div>" +
+        '<div class="wik-combined">' +
+          '<button type="button" class="btn-sm' + (cOpen ? " active" : "") + '" data-action="toggleMat" data-key="wikov-combined" aria-expanded="' + cOpen + '">' + ico("chev") + "Combined totals across all starred (" + combined.size + " unique items)</button>" +
+          (cOpen ? '<div class="mat-list" style="margin-top:8px">' + combRows + "</div>" : "") +
+        "</div>" +
       "</div>";
     }
 
@@ -1783,7 +1943,7 @@
       const starred = isWikeloStarred(t.id);
       const imgUrl = getItemImg(t.name);
       const isShipCat = /ship|vehicle/i.test(t.category || "");
-      const shipCls = window.ERKUL_MAP && window.ERKUL_MAP.ships && window.ERKUL_MAP.ships[t.name.toLowerCase()];
+      const wikErkulUrl = erkulShipUrlForWikelo(t) || erkulItemUrl(t.name);
 
       let turnInHtml = "";
       if (open) {
@@ -1830,7 +1990,7 @@
             '<button class="btn-sm ' + (starred ? "active" : "") + '" data-action="toggleWikeloStar" data-val="' + esc(t.id) + '">' + ico(starred ? "starFill" : "star") + (starred ? "Starred" : "Star Trade") + "</button>" +
             '<button class="btn-sm ' + (listed ? "active" : "") + '" data-action="toggleList" data-id="' + esc(key) + '" data-name="' + esc(t.name) + '" data-cat="Wikelo Trade">' + ico(listed ? "check" : "plus") + (listed ? "In My List" : "Track in My List") + "</button>" +
             gpStartButton("wikelo", t.id) +
-            (shipCls ? '<a class="btn-sm" href="https://www.erkul.games/ship/' + esc(shipCls.toLowerCase()) + '" target="_blank" rel="noopener">' + ico("ext") + "Open in Erkul</a>" : "") +
+            (wikErkulUrl ? '<a class="btn-sm" href="' + esc(wikErkulUrl) + '" target="_blank" rel="noopener">' + ico("ext") + "Open in Erkul</a>" : "") +
           "</div></div>" : "") +
       "</div>";
     }).join("");
@@ -1852,8 +2012,11 @@
 
   function renderGuide() {
     if (!window.WDATA) {
-      ensureData(["wikelo", "media"]).then(loaded => { if (loaded && state.view === "guide") renderContent(); });
+      ensureData(["wikelo", "media", "erkul", "ships"]).then(loaded => { if (loaded && state.view === "guide") renderContent(); });
       return secBanner("guide", "Wikelo Beginner Guide", "Loading guide...") + '<div class="empty">Loading Wikelo guide...</div>';
+    }
+    if (!isDataLoaded("erkul") || !isDataLoaded("ships")) {
+      ensureData(["erkul", "ships"]).then(loaded => { if (loaded && state.view === "guide") renderContent(); });
     }
     const shipTrades = window.WDATA.trades.filter(t => t.category === "Ships");
     return secBanner("guide", "Wikelo Beginner Guide",
@@ -1867,7 +2030,13 @@
         '<div class="panel-box"><h3>3. Polaris Bits & Quantainium</h3><p class="muted">1 Polaris Bit requires 24 SCU of <strong>refined</strong> Quantainium (Idris-P War Special needs 50 Bits = 1,200 SCU).</p>' +
           '<p class="muted">Raw Quantainium decays at 0.07/s in Alpha 5.0 game files — head straight to a refinery once extracted.</p></div>' +
         '<div class="panel-box"><h3>4. Wikelo Ship Rewards (' + shipTrades.length + ')</h3><p class="muted">Click any ship contract to inspect turn-in requirements in Wikelo Trades.</p>' +
-          '<div class="tag-row">' + shipTrades.slice(0, 18).map(t => '<button class="btn-sm" data-action="jumpWikelo" data-val="' + esc(t.name) + '">' + esc(t.name) + "</button>").join("") + "</div></div>" +
+          '<div class="tag-row guide-ship-list">' + shipTrades.slice(0, 18).map(t => {
+            const eUrl = erkulShipUrlForWikelo(t);
+            return '<span class="guide-ship-pill">' +
+              '<button class="btn-sm" data-action="jumpWikelo" data-val="' + esc(t.name) + '">' + esc(t.name) + "</button>" +
+              (eUrl ? '<a class="btn-xs guide-erkul-link" href="' + esc(eUrl) + '" target="_blank" rel="noopener" aria-label="Open ' + esc(t.name) + ' in Erkul" title="Open ' + esc(t.name) + ' in Erkul">' + ico("ext") + "Erkul</a>" : "") +
+            "</span>";
+          }).join("") + "</div></div>" +
       "</div>";
   }
 
@@ -1956,26 +2125,123 @@
       '<div class="list-wrap">' + (rowsHtml || '<div class="empty">No matching commodities.</div>') + "</div>";
   }
 
+  const LEGACY_TAB_MAP = {
+    armor: "Armor",
+    weapons: "Weapons",
+    weapon: "Weapons",
+    clothing: "Clothing",
+    clothes: "Clothing",
+    shipcomp: "Ship Components",
+    "ship components": "Ship Components",
+    components: "Ship Components",
+    materials: "Materials",
+    valuables: "Valuables & Collectibles",
+    "valuables & collectibles": "Valuables & Collectibles",
+    attachments: "Attachments & Gear",
+    "attachments & gear": "Attachments & Gear",
+    consumables: "Consumables & Contraband",
+    "consumables & contraband": "Consumables & Contraband",
+    "wikelo & mission": "Wikelo & Mission"
+  };
+
+  function resolveMyListItem(raw) {
+    const it = typeof raw === "string" ? { id: raw, name: raw, category: "", have: 0, need: 1 } : (raw || {});
+    const rawId = String(it.id || it.key || it.name || "");
+    let prefix = "";
+    let stripped = String(it.name || "").trim();
+    if (rawId.includes(":")) {
+      const parts = rawId.split(":");
+      prefix = parts[0].toLowerCase().trim();
+      const tail = parts[0].toLowerCase() === "loot" && parts.length >= 3 ? parts.slice(2).join(":") : parts.slice(1).join(":");
+      if (!stripped || stripped === rawId) stripped = tail.trim();
+      if (parts[0].toLowerCase() === "loot" && parts.length >= 3) prefix = parts[1].toLowerCase().trim();
+    } else if (!stripped) {
+      stripped = rawId.trim();
+    }
+
+    const preferredTab = LEGACY_TAB_MAP[prefix] || null;
+    let lootHit = null;
+    if (preferredTab && window.LOOT_DATA && window.LOOT_DATA.tabs && window.LOOT_DATA.tabs[preferredTab]) {
+      const k = marketNorm(stripped);
+      const found = (window.LOOT_DATA.tabs[preferredTab].rows || []).find(r => marketNorm(r.n) === k);
+      if (found) lootHit = { tab: preferredTab, row: found };
+    }
+
+    let wikTrade = null;
+    if (window.WDATA && window.WDATA.trades) {
+      if (rawId.startsWith("wikelo:")) {
+        const tid = rawId.slice(7);
+        wikTrade = window.WDATA.trades.find(t => String(t.id) === tid) || null;
+      }
+      if (!wikTrade && stripped) {
+        const sl = stripped.toLowerCase();
+        wikTrade = window.WDATA.trades.find(t => String(t.name || "").toLowerCase() === sl) || null;
+      }
+    }
+
+    let shipHit = null;
+    if (rawId.startsWith("ship:")) shipHit = SHIP_BY_ID[rawId.slice(5)] || null;
+    if (!shipHit && SHIPS && SHIPS.length && stripped) {
+      const sl = stripped.toLowerCase();
+      shipHit = SHIPS.find(s => String(s.name || "").toLowerCase() === sl || String(s.full || "").toLowerCase() === sl) || null;
+    }
+
+    let bpHit = null;
+    if (rawId.startsWith("craft:") && window.CRAFTING_DATA && window.CRAFTING_DATA.recipes) {
+      const cid = rawId.slice(6);
+      bpHit = window.CRAFTING_DATA.recipes.find(r => String(r.id) === cid) || null;
+    }
+    if (!bpHit && stripped) bpHit = RECIPE_BY_NORM[norm(stripped)] || null;
+
+    const displayName = (lootHit && lootHit.row.n) || (wikTrade && wikTrade.name) || (shipHit && shipHit.full) || (bpHit && bpHit.n) || stripped || rawId;
+    const info = resolveMaterialInfo(displayName);
+    const resolvedLoot = lootHit || info.loot;
+
+    let category = String(it.category || "").trim();
+    const isGenericCat = !category || /^loot$/i.test(category) || /^material\s*\/\s*item$/i.test(category);
+    if (isGenericCat) {
+      if (resolvedLoot) category = "Loot: " + resolvedLoot.tab;
+      else if (wikTrade) category = "Wikelo Trade";
+      else if (shipHit) category = "Ship";
+      else if (info.ore) category = info.ore.method === "Ship" ? "Ship Mining Ore" : info.ore.method + " Gem / Mineral";
+      else if (info.trade) category = "Commodity (" + info.trade.kind + ")";
+      else if (bpHit) category = "Crafting: " + bpHit.cat;
+      else if (preferredTab) category = "Loot: " + preferredTab;
+      else category = "Material / Item";
+    }
+
+    const img = (shipHit && shipHit.img) || info.img || getItemImg(displayName);
+    const fbIco = shipHit ? "ship" : (wikTrade ? "wikelo" : (info.ore ? "ore" : (resolvedLoot ? catIconName(resolvedLoot.tab) : "loot")));
+    const erkulUrl = erkulUrlForItem(displayName, rawId);
+    return { raw: it, rawId, name: displayName, category, img, fbIco, erkulUrl, have: Number(it.have) || 0, need: Math.max(1, Number(it.need) || 1) };
+  }
+
   function renderMyList() {
+    const mlKeys = viewDataKeys("mylist");
+    if (!mlKeys.every(isDataLoaded)) {
+      ensureData(mlKeys).then(loaded => { if (loaded && state.view === "mylist") renderContent(); });
+    }
     const items = state.myList.items || [];
     const rowsHtml = items.map((it, idx) => {
-      const mKey = "mylist:" + idx + ":" + it.name;
+      const r = resolveMyListItem(it);
+      const mKey = "mylist:" + idx + ":" + r.name;
       const mOpen = state.openMats.has(mKey);
       return '<div class="item-row ' + (mOpen ? "open" : "") + '">' +
-        '<div class="row-head has-thumb" data-action="toggleMat" data-key="' + esc(mKey) + '">' +
+        '<div class="row-head has-thumb mylist-row-head" data-action="toggleMat" data-key="' + esc(mKey) + '">' +
           '<span class="row-chev">' + ico("chev") + "</span>" +
-          thumbBox(getItemImg(it.name), it.name, "row-thumb", "loot") +
-          '<span class="row-name">' + esc(it.name) + ' <span class="tag">' + esc(it.category) + "</span></span>" +
-          '<span class="col-meta">' + esc(shortGetSummary(it.name)) + "</span>" +
+          thumbBox(r.img, r.name, "row-thumb", r.fbIco) +
+          '<span class="row-name"><span class="mylist-item-title">' + esc(r.name) + '</span> <span class="tag">' + esc(r.category) + "</span></span>" +
+          '<span class="col-meta">' + esc(shortGetSummary(r.name)) + "</span>" +
           '<div class="qty-controls mono">' +
-            '<button class="btn-xs" data-action="listQty" data-idx="' + idx + '" data-delta="-1">−</button>' +
-            '<span>' + (it.have || 0) + " / " + (it.need || 1) + "</span>" +
-            '<button class="btn-xs" data-action="listQty" data-idx="' + idx + '" data-delta="1">+</button>' +
-            '<button class="btn-xs" data-action="acGpSend" data-val="' + idx + '" aria-label="Send ' + esc(it.name) + ' to group project">Send to project</button>' +
-            '<button class="btn-xs" data-action="removeList" data-idx="' + idx + '">' + ico("close") + "</button>" +
+            '<button class="btn-xs" data-action="listQty" data-idx="' + idx + '" data-delta="-1" aria-label="Decrease count for ' + esc(r.name) + '">−</button>' +
+            '<span class="mylist-qty-val">' + r.have + " / " + r.need + "</span>" +
+            '<button class="btn-xs" data-action="listQty" data-idx="' + idx + '" data-delta="1" aria-label="Increase count for ' + esc(r.name) + '">+</button>' +
+            (r.erkulUrl ? '<a class="btn-xs mylist-erkul-link" href="' + esc(r.erkulUrl) + '" target="_blank" rel="noopener" aria-label="Open ' + esc(r.name) + ' in Erkul">' + ico("ext") + "Erkul</a>" : "") +
+            '<button class="btn-xs" data-action="acGpSend" data-val="' + idx + '" aria-label="Send ' + esc(r.name) + ' to group project">Send to project</button>' +
+            '<button class="btn-xs" data-action="removeList" data-idx="' + idx + '" aria-label="Remove ' + esc(r.name) + ' from My List">' + ico("close") + "</button>" +
           "</div>" +
         "</div>" +
-        (mOpen ? '<div class="row-detail">' + renderMaterialDropdown(it.name, 0) + "</div>" : "") +
+        (mOpen ? '<div class="row-detail">' + renderMaterialDropdown(r.name, 0) + "</div>" : "") +
       "</div>";
     }).join("");
 
@@ -1983,7 +2249,9 @@
     if (items.length) {
       const combined = new Map();
       let estTotalBuy = 0;
-      items.forEach(it => {
+      items.forEach(rawIt => {
+        const r = resolveMyListItem(rawIt);
+        const it = { id: r.rawId, name: r.name, have: r.have, need: r.need };
         const needMult = Math.max(1, Number(it.need) || 1);
         const idStr = String(it.id || "");
         if (idStr.startsWith("wikelo:") && window.WDATA && window.WDATA.trades) {
@@ -2437,12 +2705,15 @@
     if(e.target.id==="ac-email-input")acEmailState().value=e.target.value;
     else if(e.target.id==="ac-link-email-input")acLinkState().value=e.target.value;
     else if(e.target.id==="ac-ship-q"){acShipQ=e.target.value;const r=document.getElementById("ac-ship-results");if(r)r.innerHTML=acShipResults(acShipQ);}
+    else if(e.target.id==="ac-rsi-handle"){acRsiState().input=e.target.value;}
+    else if(e.target.id==="ac-import-paste"){acImp.pasteText=e.target.value;}
   });
   document.addEventListener("keydown",e=>{
     if(e.key!=="Enter")return;
     if(e.target.id==="ac-email-input"){e.preventDefault();acDispatch("acEmailSend",null,e.target);}
     else if(e.target.id==="ac-link-email-input"){e.preventDefault();acDispatch("acLinkEmailSend",null,e.target);}
     else if(e.target.id==="ac-ship-q"){e.preventDefault();const m=acShipMatches(acShipQ);if(m.length===1)acDispatch("acAddShipId",m[0].id,e.target);else e.target.blur();}
+    else if(e.target.id==="ac-rsi-handle"){e.preventDefault();acDispatch("acRsiStart",null,e.target);}
   });
   document.addEventListener("change",async e=>{
     const t=e.target;if(!t.getAttribute)return;
@@ -2454,6 +2725,18 @@
         await gpSaved();return;
       }
       if(t.hasAttribute("data-gp-actor")){gp.actor=t.value;gpRerender();return;}
+      if(t.id==="ac-import-json-file"){
+        const f=t.files&&t.files[0];
+        if(f)await acHandleFleetJsonFile(f);
+        t.value="";
+        return;
+      }
+      if(t.hasAttribute("data-imp-ship")){
+        const sid=t.getAttribute("data-imp-ship");
+        if(t.checked)acImp.selected.add(sid);else acImp.selected.delete(sid);
+        acRerenderFleetImport();
+        return;
+      }
       if(t.hasAttribute("data-gp-draft")){
         if(t.id==="gp-type"){
           // Type changes replace fields; retain values already entered.
@@ -2598,6 +2881,292 @@
       '<span class="ac-ship-hit-text"><strong>'+esc(s.full)+'</strong><span class="muted">'+esc([s.role,s.size,(s.cargo?fmtNum(s.cargo)+" SCU":"")].filter(Boolean).join(" · "))+"</span></span></button>").join("")+
       (all.length>list.length?'<div class="ac-ship-none muted">'+(all.length-list.length)+" more. Keep typing to narrow it down.</div>":"");
   }
+  // ── RSI Account Verification State & UI ────────────────────────────────────
+  function acRsiState(){
+    const owner=ac.user?ac.user.id:null;
+    if(!ac.rsi||ac.rsi.owner!==owner){
+      ac.rsi={owner:owner,input:"",code:"",handle:"",expiresAt:"",profileUrl:"",editUrl:"https://robertsspaceindustries.com/account/profile",stage:"idle",error:"",message:""};
+    }
+    return ac.rsi;
+  }
+  function acRsiBadgeHtml(handle,orgName,orgSid){
+    if(!handle)return "";
+    const orgTxt=orgSid?" ["+esc(orgSid)+"]":(orgName?" · "+esc(orgName):"");
+    return '<span class="ac-rsi-badge" title="Verified RSI handle">'+ico("check")+'<span>RSI: '+esc(handle)+orgTxt+'</span></span>';
+  }
+  function acRenderRsiSection(){
+    const p=state.profile;
+    if(!ac.user){
+      return acSection("profile-rsi","RSI Account",
+        '<p class="muted ac-p">Sign in to link your RSI handle and display a verified badge on your profile.</p>'+
+        acBtn("openAcct",DISCORD_MARK+"Sign in with Discord",null,"btn-sm ac-discord"));
+    }
+    const r=acRsiState(),dis=ac.busy||r.stage==="checking"?" disabled":"";
+    if(p.rsiHandle){
+      const profileHref="https://robertsspaceindustries.com/citizens/"+encodeURIComponent(p.rsiHandle);
+      let h='<div class="ac-rsi-verified" id="ac-rsi-verified">'+
+        '<div class="ac-rsi-verified-head">'+acRsiBadgeHtml(p.rsiHandle,p.rsiOrgName,p.rsiOrgSid)+
+        '<a class="btn-sm" href="'+esc(profileHref)+'" target="_blank" rel="noopener noreferrer">'+ico("ext")+'RSI profile</a></div>'+
+        (p.rsiOrgName||p.rsiOrgSid?'<div class="muted ac-small ac-rsi-meta">Main organization: <strong>'+esc(p.rsiOrgName||p.rsiOrgSid)+'</strong>'+(p.rsiOrgSid?' <span class="mono">['+esc(p.rsiOrgSid)+']</span>':"")+'</div>':"")+
+        '<div class="muted ac-small ac-rsi-meta">Visibility follows your Profile privacy setting ('+esc(acPrivacyLabel(p.privacy))+').</div>'+
+        '<div class="ac-actions">'+acBtn("acRsiUnlink","Unlink RSI handle",null,"btn-sm ac-danger",dis)+'</div></div>';
+      if(r.message)h+='<div class="ac-auth-status" role="status">'+esc(r.message)+'</div>';
+      if(r.error)h+='<div class="ac-error" role="alert">'+esc(r.error)+'</div>';
+      return acSection("profile-rsi","RSI Account",h,'<span class="tag">Verified</span>');
+    }
+    let h='<p class="muted ac-p">Prove you own an RSI handle by placing a short one-time code in your public RSI profile bio. You can remove the code right after verifying.</p>';
+    h+='<div class="ac-form ac-rsi-form"><input id="ac-rsi-handle" type="text" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your RSI handle (e.g. Pilot_Name)" aria-label="RSI handle" value="'+esc(r.input)+'"'+dis+'>'+
+      acBtn("acRsiStart",r.code?"New code":"Get verification code",null,"btn-sm active",dis)+'</div>';
+    if(r.code){
+      h+='<div class="ac-rsi-steps" id="ac-rsi-steps">'+
+        '<div class="ac-rsi-step"><span class="ac-rsi-step-num mono">1</span><div class="ac-grow"><strong>Copy your one-time code</strong> (expires in 30 min):<div class="ac-rsi-code-row"><code class="mono ac-rsi-code" id="ac-rsi-code">'+esc(r.code)+'</code>'+acBtn("acRsiCopy",ico("share")+"Copy code",null,"btn-sm")+'</div></div></div>'+
+        '<div class="ac-rsi-step"><span class="ac-rsi-step-num mono">2</span><div class="ac-grow"><strong>Paste it anywhere in your public RSI bio</strong> for <span class="mono">'+esc(r.handle)+'</span> and save your RSI profile.<div class="ac-actions" style="margin-top:6px"><a class="btn-sm" href="https://robertsspaceindustries.com/account/profile" target="_blank" rel="noopener noreferrer">'+ico("ext")+'Open RSI Profile Bio</a></div></div></div>'+
+        '<div class="ac-rsi-step"><span class="ac-rsi-step-num mono">3</span><div class="ac-grow"><strong>Verify your bio</strong>, then you may delete the code from RSI.'+
+        (window.Account.preview?'<div class="muted ac-small" style="margin-top:4px">Preview mode · local simulation (no live RSI fetch).</div>':"")+
+        '<div class="ac-actions" style="margin-top:8px">'+acBtn("acRsiCheck",r.stage==="checking"?"Checking RSI profile…":"Verify bio",null,"btn-sm active",dis)+acBtn("acRsiCancel","Cancel",null,"btn-sm",dis)+'</div></div></div>'+
+      '</div>';
+    }
+    if(r.message)h+='<div class="ac-auth-status" role="status">'+esc(r.message)+'</div>';
+    if(r.error)h+='<div class="ac-error" id="ac-rsi-error" role="alert">'+esc(r.error)+'</div>';
+    return acSection("profile-rsi","RSI Account",h);
+  }
+  function acRerenderRsi(){
+    const el=document.getElementById("profile-rsi");
+    if(!el){renderContent();return;}
+    const wrap=document.createElement("div");wrap.innerHTML=acRenderRsiSection();
+    if(wrap.firstElementChild)el.replaceWith(wrap.firstElementChild);
+  }
+
+  // ── Fleet Ship Import Engine (Paste & JSON only, 100% client-side) ─────────
+  const AC_IMPORT_MAX_BYTES = 2 * 1024 * 1024;
+  const acImp = { open:false, tab:"paste", pasteText:"", fileName:"", error:"", preview:null, selected:new Set() };
+  let acShipPhraseIdx = null;
+  function acNormShipText(s){
+    return acFold(String(s||"")).replace(/['’`.]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+  }
+  function acBuildShipPhraseIdx(){
+    if(acShipPhraseIdx)return acShipPhraseIdx;
+    const byPhrase=new Map();
+    const scoreShip=s=>(s.id.includes("_temp_")?0:10)-(s.name.length*0.001);
+    for(const s of SHIPS){
+      const baseName=String(s.name||"").replace(/\([^)]*\)/g,"").replace(/\bMk\s+IV\b/gi,"").replace(/\s+/g," ").trim();
+      const baseFull=String(s.full||"").replace(/\([^)]*\)/g,"").replace(/\bMk\s+IV\b/gi,"").replace(/\s+/g," ").trim();
+      const candidates=[
+        { p:acNormShipText(s.full), kind:"full" },
+        { p:acNormShipText(s.mfg+" "+s.name), kind:"mfg" },
+        { p:acNormShipText(s.mfgCode+" "+s.name), kind:"code" },
+        { p:acNormShipText(s.name), kind:"name" }
+      ];
+      if(baseFull&&acNormShipText(baseFull)!==acNormShipText(s.full))candidates.push({ p:acNormShipText(baseFull), kind:"baseFull" });
+      if(baseName&&acNormShipText(baseName)!==acNormShipText(s.name)){
+        candidates.push({ p:acNormShipText(s.mfg+" "+baseName), kind:"baseMfg" });
+        candidates.push({ p:acNormShipText(s.mfgCode+" "+baseName), kind:"baseCode" });
+        candidates.push({ p:acNormShipText(baseName), kind:"baseName" });
+      }
+      for(const c of candidates){
+        if(!c.p)continue;
+        const prev=byPhrase.get(c.p);
+        if(!prev||scoreShip(s)>scoreShip(prev.ship)){
+          byPhrase.set(c.p,{ phrase:c.p, ship:s, kind:c.kind });
+        }
+      }
+    }
+    acShipPhraseIdx=[...byPhrase.values()].sort((a,b)=>b.phrase.length-a.phrase.length);
+    return acShipPhraseIdx;
+  }
+  const AC_NON_SHIP_RE=/\b(paint|paints|livery|skin|skins|insurance|lti|hangar|poster|flair|takuetsu|plushie|trophy|monocle|top hat|armor|armour|helmet|undersuit|backpack|pistol|rifle|shotgun|smg|sniper|knife|multi tool|tractor beam|upgrade|ccu|ship upgrades|usd|eur|gbp|uec|auec|exchange|gift|reclaim|attributed|created|also contains|contains|starting money|star citizen digital download|squadron 42 digital download)\b/;
+  function acMatchShipEntry(raw){
+    const text=String(raw||"").trim();
+    if(!text)return null;
+    const norm=acNormShipText(text);
+    if(!norm||norm.length<2)return null;
+    if(AC_NON_SHIP_RE.test(norm))return null;
+    const padded=" "+norm+" ";
+    const words=norm.split(" ");
+    const idx=acBuildShipPhraseIdx();
+    for(const entry of idx){
+      if(entry.phrase.length<=3){
+        if(norm===entry.phrase||(words.length<=4&&padded.includes(" "+entry.phrase+" "))){
+          return entry.ship;
+        }
+        continue;
+      }
+      if(padded.includes(" "+entry.phrase+" "))return entry.ship;
+    }
+    return null;
+  }
+  function acAggregateShipEntries(rawEntries){
+    const matchedMap=new Map();
+    const unmatchedMap=new Map();
+    for(const raw of rawEntries){
+      const clean=String(raw||"").trim();
+      if(!clean)continue;
+      const hit=acMatchShipEntry(clean);
+      if(hit){
+        const cur=matchedMap.get(hit.id);
+        if(cur)cur.count++;
+        else matchedMap.set(hit.id,{ ship:hit, count:1, alreadyOwned:state.fleet.ships.includes(hit.id) });
+      }else{
+        const key=clean.slice(0,200);
+        const cur=unmatchedMap.get(key);
+        if(cur)cur.count++;
+        else unmatchedMap.set(key,{ raw:key, count:1 });
+      }
+    }
+    const matched=[...matchedMap.values()].sort((a,b)=>a.ship.full.localeCompare(b.ship.full));
+    const unmatched=[...unmatchedMap.values()];
+    return { matched, unmatched };
+  }
+  function acParseFleetPaste(text){
+    const lines=String(text||"").split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+    return acAggregateShipEntries(lines);
+  }
+  function acCollectJsonCandidates(root){
+    const entries=[];
+    const SKIP_KEYS=new Set(["id","uuid","url","href","image","img","icon","date","created_at","updated_at","exportedat","exported_at","price","currency","status","pledge_id","serial","sku","source","version","note","notes","description","type","kind","category","insurance"]);
+    const NAME_KEYS=["full","ship","shipname","ship_name","model","name","title","vehicle","vehiclename","vehicle_name","chassis","pledge_name","pledgename"];
+    const MFG_KEYS=["manufacturer","mfg","maker","brand"];
+    let nodes=0;
+    function walk(val,depth){
+      if(depth>20||nodes>20000||val==null)return;
+      nodes++;
+      if(typeof val==="string"){
+        const s=val.trim();
+        if(s.length>=2&&s.length<=240)entries.push(s);
+        return;
+      }
+      if(Array.isArray(val)){
+        for(const item of val)walk(item,depth+1);
+        return;
+      }
+      if(typeof val==="object"){
+        const keys=Object.keys(val);
+        let nameVal=null,mfgVal=null,hasNestedArr=false;
+        for(const k of keys){
+          const kl=k.toLowerCase();
+          const v=val[k];
+          if(Array.isArray(v))hasNestedArr=true;
+          if(typeof v==="string"&&v.trim()){
+            if(!nameVal&&NAME_KEYS.includes(kl))nameVal=v.trim();
+            else if(!mfgVal&&MFG_KEYS.includes(kl))mfgVal=v.trim();
+          }
+        }
+        if(hasNestedArr){
+          for(const k of keys){
+            const v=val[k];
+            if(Array.isArray(v)||(v&&typeof v==="object"))walk(v,depth+1);
+          }
+          return;
+        }
+        if(nameVal){
+          const combined=(mfgVal&&!acNormShipText(nameVal).includes(acNormShipText(mfgVal)))?(mfgVal+" "+nameVal):nameVal;
+          entries.push(combined);
+          return;
+        }
+        for(const k of keys){
+          if(SKIP_KEYS.has(k.toLowerCase()))continue;
+          const v=val[k];
+          if(typeof v==="object"&&v!==null)walk(v,depth+1);
+        }
+      }
+    }
+    walk(root,0);
+    return entries;
+  }
+  function acParseFleetJson(jsonText){
+    let parsed;
+    try{parsed=JSON.parse(jsonText);}catch{throw new Error("Invalid JSON file. Choose a valid .json export.");}
+    const candidates=acCollectJsonCandidates(parsed);
+    return acAggregateShipEntries(candidates);
+  }
+  function acApplyImportPreview(preview){
+    acImp.error="";
+    acImp.preview=preview;
+    acImp.selected=new Set(preview.matched.filter(m=>!m.alreadyOwned).map(m=>m.ship.id));
+    acRerenderFleetImport();
+  }
+  async function acHandleFleetJsonFile(file){
+    acImp.error="";acImp.preview=null;acImp.fileName=file.name||"";
+    if(!/\.json$/i.test(file.name||"")&&file.type!=="application/json"){
+      acImp.error="Only .json files are accepted. Use the Paste tab for plain text.";
+      acRerenderFleetImport();return;
+    }
+    if(file.size>AC_IMPORT_MAX_BYTES){
+      acImp.error="File is too large ("+(file.size/1048576).toFixed(1)+" MB). Maximum size is 2 MB.";
+      acRerenderFleetImport();return;
+    }
+    try{
+      const text=await file.text();
+      if(text.length>AC_IMPORT_MAX_BYTES*2){
+        acImp.error="File exceeds the 2 MB size cap.";
+        acRerenderFleetImport();return;
+      }
+      acApplyImportPreview(acParseFleetJson(text));
+    }catch(e){
+      acImp.error=e.message||"Could not read JSON file.";
+      acRerenderFleetImport();
+    }
+  }
+  function acRenderFleetImport(){
+    if(!acImp.open)return "";
+    let h='<div class="ac-import-panel" id="ac-fleet-import">'+
+      '<div class="ac-between"><strong class="ac-import-title">Import pledged ships</strong>'+acBtn("acFleetImportToggle",ico("close")+"Close",null,"btn-xs")+'</div>'+
+      '<p class="muted ac-small ac-import-help">RSI My Hangar is private. Paste text from Account &gt; Pledges or upload a <code>.json</code> export from '+
+      '<a href="https://chromewebstore.google.com/detail/hangar-sync/iehmaalkemjcgdknlpbkkeadjdejnopo" target="_blank" rel="noopener noreferrer">Hangar Sync</a> or '+
+      '<a href="https://openhangar.space/extension" target="_blank" rel="noopener noreferrer">Open Hangar</a> (both read your hangar in your own browser without your password). Everything runs locally in your browser.</p>'+
+      '<div class="ac-tabs" role="tablist">'+
+        acBtn("acFleetImportTab","Paste text","paste","btn-xs "+(acImp.tab==="paste"?"active":""))+
+        acBtn("acFleetImportTab","Upload .json file","file","btn-xs "+(acImp.tab==="file"?"active":""))+
+      '</div>';
+    if(acImp.tab==="paste"){
+      h+='<div class="ac-import-body"><textarea id="ac-import-paste" class="ac-import-ta" rows="5" placeholder="Paste your RSI My Hangar page text or ship names (one per line)…" aria-label="Paste hangar text or ship list">'+esc(acImp.pasteText)+'</textarea>'+
+        '<div class="ac-actions">'+acBtn("acFleetImportParsePaste","Preview matches",null,"btn-sm active")+(acImp.pasteText||acImp.preview?acBtn("acFleetImportClear","Clear",null,"btn-sm"):"")+'</div></div>';
+    }else{
+      h+='<div class="ac-import-body"><label class="ac-file-pick"><span class="btn-sm active">Choose .json file</span><input id="ac-import-json-file" type="file" accept=".json,application/json" aria-label="Choose JSON file"></label>'+
+        '<span class="muted ac-small">'+(acImp.fileName?esc(acImp.fileName):"Accepts .json files only · max 2 MB")+'</span></div>';
+    }
+    if(acImp.error)h+='<div class="ac-error" id="ac-import-error" role="alert">'+esc(acImp.error)+'</div>';
+    if(acImp.preview){
+      const pr=acImp.preview;
+      const newCount=pr.matched.filter(m=>!m.alreadyOwned).length;
+      const selCount=[...acImp.selected].filter(id=>!state.fleet.ships.includes(id)).length;
+      const hasDupes=pr.matched.some(m=>m.count>1);
+      h+='<div class="ac-import-preview" id="ac-import-preview">';
+      h+='<div class="ac-between"><strong>Matched ships ('+pr.matched.length+')</strong>'+
+        (newCount>1?'<span class="ac-actions">'+acBtn("acFleetImportAll","Select all",null,"btn-xs")+acBtn("acFleetImportNone","Select none",null,"btn-xs")+'</span>':"")+'</div>';
+      if(hasDupes)h+='<div class="muted ac-small">My Fleet stores unique ships; duplicate hangar entries are counted below.</div>';
+      if(pr.matched.length){
+        h+='<div class="ac-import-list">';
+        for(const m of pr.matched){
+          const checked=!m.alreadyOwned&&acImp.selected.has(m.ship.id);
+          h+='<label class="ac-import-row'+(m.alreadyOwned?" owned":"")+'">'+
+            '<input type="checkbox" data-imp-ship="'+esc(m.ship.id)+'"'+(checked?" checked":"")+(m.alreadyOwned?" disabled":"")+'>'+
+            '<span class="ac-grow"><strong>'+esc(m.ship.full)+'</strong><span class="muted ac-small"> · '+esc(m.ship.role)+(m.ship.cargo?" · "+fmtNum(m.ship.cargo)+" SCU":"")+'</span></span>'+
+            (m.count>1?'<span class="tag mono">×'+m.count+'</span>':"")+
+            (m.alreadyOwned?'<span class="tag">Already in fleet</span>':"")+
+          '</label>';
+        }
+        h+='</div>';
+      }else{
+        h+='<div class="muted ac-small" style="margin:6px 0">No matching ships found.</div>';
+      }
+      if(pr.unmatched.length){
+        h+='<div class="ac-import-unmatched" id="ac-import-unmatched"><strong class="ac-small">Unmatched entries ('+pr.unmatched.length+')</strong><ul class="ac-unmatched-list">'+
+          pr.unmatched.map(u=>'<li><span class="ac-unmatched-raw">'+esc(u.raw)+'</span>'+(u.count>1?' <span class="mono muted">×'+u.count+'</span>':"")+'</li>').join("")+
+        '</ul></div>';
+      }
+      h+='<div class="ac-actions" style="margin-top:10px">'+
+        acBtn("acFleetImportCommit","Add selected ("+selCount+")",null,"btn-sm active",selCount===0?" disabled":"")+
+        acBtn("acFleetImportClear","Cancel",null,"btn-sm")+
+      '</div></div>';
+    }
+    return h+'</div>';
+  }
+  function acRerenderFleetImport(){
+    const el=document.getElementById("ac-fleet-import-slot");
+    if(!el){renderContent();return;}
+    el.innerHTML=acRenderFleetImport();
+  }
   function acOptions(options,value) {
     return options.map(o=>{
       const v=Array.isArray(o)?o[0]:o, l=Array.isArray(o)?o[1]:o;
@@ -2696,7 +3265,8 @@
     let h=secBanner("fleet","Profile","Your fleet, builds, group and preferences");
     h+='<section class="panel-box ac-header"><div class="ac-identity">'+acAvatar(acName(),ac.user&&ac.user.avatarUrl,"large")+
       '<div class="ac-identity-text"><h2>'+esc(acName())+'</h2><div class="muted">'+
-      (ac.user?"Signed in with "+esc(acProviderLabel())+" · "+esc(ac.user.name):"Guest · Progress is saved in this browser")+" · "+esc(acPrivacyLabel(p.privacy))+"</div></div>"+
+      (ac.user?"Signed in with "+esc(acProviderLabel())+" · "+esc(ac.user.name):"Guest · Progress is saved in this browser")+" · "+esc(acPrivacyLabel(p.privacy))+"</div>"+
+      (p.rsiHandle?'<div class="ac-identity-rsi">'+acRsiBadgeHtml(p.rsiHandle,p.rsiOrgName,p.rsiOrgSid)+'</div>':"")+"</div>"+
       (!ac.user?acBtn("openAcct",DISCORD_MARK+"Sign in with Discord",null,"btn-sm ac-discord"):"")+"</div>"+
       '<div class="ac-fields">'+
         '<label class="ac-field"><span>Display name</span><input type="text" maxlength="32" data-ac-field="profile.displayName" value="'+esc(p.displayName)+'" placeholder="'+(ac.user?esc(ac.user.name):"Guest")+'"></label>'+
@@ -2707,14 +3277,16 @@
         acBtn("acLoop",esc(l),l,"mk-chip "+(p.loops.includes(l)?"active":""),' aria-pressed="'+p.loops.includes(l)+'"')).join("")+"</div></div></section>";
 
     h+='<div class="ac-stats">'+stats.map(s=>'<div class="ac-stat"><span class="ac-stat-val mono">'+s[1]+'</span><span class="muted">'+s[0]+"</span></div>").join("")+"</div>";
-    h+='<nav class="ac-section-nav" aria-label="Profile sections">'+[["fleet","My Fleet"],["builds","Erkul Builds"],["group","Group"],["sharing","Sharing"]].concat(ac.user?[["linked","Linked sign-ins"]]:[]).concat([["settings","Settings"]]).map(s=>acBtn("acGo",s[1],s[0])).join("")+"</nav>";
+    h+='<nav class="ac-section-nav" aria-label="Profile sections">'+[["fleet","My Fleet"],["rsi","RSI Account"],["builds","Erkul Builds"],["group","Group"],["sharing","Sharing"]].concat(ac.user?[["linked","Linked sign-ins"]]:[]).concat([["settings","Settings"]]).map(s=>acBtn("acGo",s[1],s[0])).join("")+"</nav>";
 
     const available=SHIPS.filter(s=>!state.fleet.ships.includes(s.id)).slice().sort((a,b)=>a.full.localeCompare(b.full));
     h+=acSection("profile-fleet","My Fleet",
       '<div class="ac-ship-search"><input id="ac-ship-q" type="search" enterkeyhint="done" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" placeholder="Search ships to add: name, maker, role" aria-label="Search ships to add" aria-controls="ac-ship-results" value="'+esc(acShipQ)+'">'+
       '<div id="ac-ship-results" class="ac-ship-results" role="list" aria-live="polite">'+acShipResults(acShipQ)+"</div></div>"+
+      '<div id="ac-fleet-import-slot">'+acRenderFleetImport()+'</div>'+
       (fs.ships.length?'<div class="ac-ship-grid">'+fs.ships.map(s=>acShipCard(s,true)).join("")+"</div>":'<div class="empty">Your fleet is empty. Choose a ship above to add one.</div>'),
-      '<span class="muted mono">'+fs.count+" ships · "+fmtNum(fs.cargo)+" SCU</span>");
+      '<span class="ac-actions"><span class="muted mono">'+fs.count+" ships · "+fmtNum(fs.cargo)+" SCU</span>"+acBtn("acFleetImportToggle",ico("plus")+"Import ships",null,"btn-xs "+(acImp.open?"active":""))+'</span>');
+    h+=acRenderRsiSection();
 
     const buildShips=SHIPS.slice().sort((a,b)=>{
       const x=state.fleet.ships.includes(a.id)?0:1,y=state.fleet.ships.includes(b.id)?0:1;
@@ -2795,7 +3367,7 @@
     h+='<div class="ac-members">'+g.members.map(m=>{
       const ships=m.ships.map(id=>SHIP_BY_ID[id]).filter(Boolean);
       return '<div class="ac-member">'+acAvatar(m.name,m.avatarUrl)+'<div class="ac-grow"><div class="ac-member-name"><strong>'+esc(m.name)+"</strong>"+
-        (m.id===g.ownerId?'<span class="tag">Owner</span>':"")+(m.example?'<span class="tag">Example</span>':"")+"</div>"+
+        (m.id===g.ownerId?'<span class="tag">Owner</span>':"")+(m.example?'<span class="tag">Example</span>':"")+(m.rsiHandle?acRsiBadgeHtml(m.rsiHandle,m.rsiOrgName,m.rsiOrgSid):"")+"</div>"+
         '<div class="muted ac-small">'+(m.hidden?"Fleet is private":ships.length?esc(ships.map(s=>s.full).join(", ")):"No ships")+"</div></div>"+
         '<span class="mono ac-small">'+(m.hidden?"—":ships.length+" ships")+"</span></div>";
     }).join("")+"</div>";
@@ -2825,7 +3397,7 @@
     let h=secBanner("fleet",s.kind==="fleet"?s.name+" — Fleet":s.name,"Read-only shared "+(s.kind==="fleet"?"fleet":"profile")+" · "+acPrivacyLabel(s.privacy));
     if(s.kind==="profile") {
       const b=acBase(s.homeBase);
-      h+='<section class="panel-box ac-identity">'+acAvatar(s.name,s.avatarUrl,"large")+'<div class="ac-grow"><h2>'+esc(s.name)+'</h2><div class="muted">Home base: '+esc(b[2]?b[1]+", "+b[2]:b[1])+" · Main system: "+esc(s.mainSystem)+'</div><div class="ac-chips">'+
+      h+='<section class="panel-box ac-identity">'+acAvatar(s.name,s.avatarUrl,"large")+'<div class="ac-grow"><h2>'+esc(s.name)+'</h2>'+(s.rsiHandle?'<div class="ac-identity-rsi">'+acRsiBadgeHtml(s.rsiHandle,s.rsiOrgName,s.rsiOrgSid)+'</div>':"")+'<div class="muted">Home base: '+esc(b[2]?b[1]+", "+b[2]:b[1])+" · Main system: "+esc(s.mainSystem)+'</div><div class="ac-chips">'+
         (s.loops||[]).map(l=>'<span class="tag">'+esc(l)+"</span>").join("")+"</div></div></section>";
     } else if(s.avatarUrl){}
     h+=acSection("shared-fleet","Shared Fleet",'<div class="ac-ship-grid">'+ships.map(x=>acShipCard(x,false)).join("")+"</div>",
@@ -3145,6 +3717,88 @@
     if(act==="acAddShipId"){
       if(SHIP_BY_ID[val]&&!state.fleet.ships.includes(val))toggleFleetShip(val);return;
     }
+    if(act==="acFleetImportToggle"){
+      acImp.open=!acImp.open;acImp.error="";
+      renderContent();return;
+    }
+    if(act==="acFleetImportTab"){
+      acImp.tab=val==="file"?"file":"paste";acImp.error="";
+      acRerenderFleetImport();return;
+    }
+    if(act==="acFleetImportParsePaste"){
+      const txt=acValue("ac-import-paste")||acImp.pasteText;
+      acImp.pasteText=txt;
+      if(!txt.trim()){acImp.error="Paste your hangar text or ship list first.";acImp.preview=null;acRerenderFleetImport();return;}
+      acApplyImportPreview(acParseFleetPaste(txt));return;
+    }
+    if(act==="acFleetImportAll"){
+      if(acImp.preview)acImp.selected=new Set(acImp.preview.matched.filter(m=>!m.alreadyOwned).map(m=>m.ship.id));
+      acRerenderFleetImport();return;
+    }
+    if(act==="acFleetImportNone"){
+      acImp.selected=new Set();
+      acRerenderFleetImport();return;
+    }
+    if(act==="acFleetImportClear"){
+      acImp.preview=null;acImp.error="";acImp.pasteText="";acImp.fileName="";acImp.selected=new Set();
+      acRerenderFleetImport();return;
+    }
+    if(act==="acFleetImportCommit"){
+      const toAdd=[...acImp.selected].filter(id=>SHIP_BY_ID[id]&&!state.fleet.ships.includes(id));
+      if(!toAdd.length){showToast("No new ships selected.");return;}
+      for(const id of toAdd)state.fleet.ships.push(id);
+      acImp.preview=null;acImp.pasteText="";acImp.fileName="";acImp.selected=new Set();acImp.open=false;
+      acPersist();render();showToast("Added "+toAdd.length+" "+(toAdd.length===1?"ship":"ships")+" to My Fleet");return;
+    }
+    if(act==="acRsiStart"){
+      const r=acRsiState();
+      const handle=(acValue("ac-rsi-handle")||r.input||"").trim();
+      r.input=handle;r.error="";r.message="";
+      if(!/^[A-Za-z0-9_-]{3,60}$/.test(handle)){
+        r.error="Invalid RSI handle. Use 3–60 letters, numbers, underscores, or hyphens.";
+        acRerenderRsi();return;
+      }
+      ac.busy=true;acRerenderRsi();
+      try{
+        const res=await window.Account.startRsiVerification(handle);
+        r.handle=res.handle;r.code=res.code;r.expiresAt=res.expiresAt;r.profileUrl=res.profileUrl;r.stage="pending";
+      }catch(e){r.error=e.message||"Could not generate code.";}
+      ac.busy=false;acRerenderRsi();return;
+    }
+    if(act==="acRsiCopy"){
+      const r=acRsiState();
+      if(r.code)await acCopy(r.code,"Verification code copied");return;
+    }
+    if(act==="acRsiCancel"){
+      const r=acRsiState();
+      r.code="";r.handle="";r.expiresAt="";r.stage="idle";r.error="";r.message="";
+      acRerenderRsi();return;
+    }
+    if(act==="acRsiCheck"){
+      const r=acRsiState();
+      r.error="";r.message="";r.stage="checking";ac.busy=true;acRerenderRsi();
+      try{
+        const res=await window.Account.checkRsiVerification();
+        if(res&&res.verified){
+          if(res.snapshot)await acLoad(res.snapshot);
+          r.code="";r.stage="verified";r.message="RSI handle verified. You can remove the code from your RSI bio now.";
+          ac.busy=false;render();showToast("RSI handle verified");return;
+        }
+        r.stage="pending";r.error=(res&&res.error)||"Verification code not found in your RSI bio.";
+      }catch(e){r.stage="pending";r.error=e.message||"Could not verify RSI bio.";}
+      ac.busy=false;acRerenderRsi();return;
+    }
+    if(act==="acRsiUnlink"){
+      const r=acRsiState();
+      r.error="";r.message="";ac.busy=true;acRerenderRsi();
+      try{
+        const res=await window.Account.unlinkRsiHandle();
+        if(res&&res.snapshot)await acLoad(res.snapshot);
+        r.code="";r.handle="";r.stage="idle";r.message="RSI handle unlinked.";
+        ac.busy=false;render();showToast("RSI handle unlinked");return;
+      }catch(e){r.error=e.message||"Could not unlink RSI handle.";}
+      ac.busy=false;acRerenderRsi();return;
+    }
     if(act==="acAddBuild"){
       const ship=SHIP_BY_ID[acValue("ac-build-ship")];if(!ship)return;
       const raw=acValue("ac-build-url"),url=acValidErkul(raw||ship.erkul);
@@ -3294,11 +3948,11 @@
     let html = "";
     if (state.gSearchOpen) {
       const hits = runGlobalSearch(state.gSearchQ);
-      html += '<div class="modal-backdrop" data-action="closeOverlays">' +
-        '<div class="modal-box search-modal" onclick="event.stopPropagation()">' +
+      html += '<div class="modal-backdrop search-backdrop" data-action="closeOverlays">' +
+        '<div class="modal-box search-modal" role="dialog" aria-label="Global search">' +
           '<div class="search-modal-head">' + ico("search") +
             '<input id="gsearch-input" type="text" data-bind="gSearchQ" value="' + esc(state.gSearchQ) + '" placeholder="Search everything: QuadraCell, Liberator, Savrilium, Wikelo, FR-86..." autofocus>' +
-            '<button class="btn-xs" data-action="closeOverlays">' + ico("close") + "</button>" +
+            '<button class="btn-xs search-close-btn" data-action="closeOverlays" aria-label="Close search">' + ico("close") + "</button>" +
           "</div>" +
           '<div class="search-results">' +
             (state.gSearchQ.trim()
@@ -3389,7 +4043,7 @@
     else if (act === "openSearch") { state.gSearchOpen = true; state.gSearchIdx = 0; renderOverlays(); ensureAllData().then(loaded => { if (loaded && state.gSearchOpen) renderOverlays(); }); }
     else if (act === "toggleMobDrawer") { state.mobDrawerOpen = !state.mobDrawerOpen; renderOverlays(); }
     else if (act === "closeMobDrawer") { if (actEl.classList.contains("mob-drawer-backdrop") && e.target !== actEl) return; state.mobDrawerOpen = false; renderOverlays(); }
-    else if (act === "closeOverlays") { state.gSearchOpen = false; state.mobDrawerOpen = false; state.acctModalOpen = false; renderOverlays(); }
+    else if (act === "closeOverlays") { if (actEl.classList.contains("modal-backdrop") && e.target !== actEl) return; state.gSearchOpen = false; state.mobDrawerOpen = false; state.acctModalOpen = false; renderOverlays(); }
     else if (act === "toggleRow") toggleRow(actEl.getAttribute("data-key"));
     else if (act === "toggleMat") toggleMat(actEl.getAttribute("data-key"));
     else if (act === "lootTab") { state.lootTab = val; state.lootPage = 1; state.lootScCat = "ALL"; state.lootScSize = "ALL"; state.lootScGrade = "ALL"; state.lootScClass = "ALL"; updateLocationHash("loot"); const f = LOOT_TAB_FILE[val] || "loot-core"; renderContent(); ensureData(["loot-core", f, "media"]).then(loaded => { if (loaded && state.view === "loot") renderContent(); }); }
@@ -3425,7 +4079,13 @@
     else if (act === "tradeTab") { state.tradeTab = val; renderContent(); }
     else if (act === "toggleList") toggleListItem(actEl.getAttribute("data-id"), actEl.getAttribute("data-name"), actEl.getAttribute("data-cat"));
     else if (act === "listQty") {
-      const it = state.myList.items[Number(actEl.getAttribute("data-idx"))];
+      const i = Number(actEl.getAttribute("data-idx"));
+      let it = state.myList.items[i];
+      if (typeof it === "string") {
+        const r = resolveMyListItem(it);
+        it = { id: r.rawId, name: r.name, category: r.category, have: r.have, need: r.need };
+        state.myList.items[i] = it;
+      }
       if (it) { it.have = Math.max(0, (it.have || 0) + Number(actEl.getAttribute("data-delta"))); saveList(state.myList); renderContent(); }
     }
     else if (act === "removeList") { state.myList.items.splice(Number(actEl.getAttribute("data-idx")), 1); saveList(state.myList); renderChrome(); renderContent(); }
@@ -3439,6 +4099,15 @@
       acPersist(); renderContent();
     }
     else if (act === "toggleWikeloStarFilter") { state.wikeloOnlyStarred = !state.wikeloOnlyStarred; renderContent(); }
+    else if (act === "wikOpenContract") {
+      // Clear anything that could hide the contract, open it, then scroll to its row in the list.
+      state.wikeloQuery = ""; state.wikeloCat = "ALL"; state.wikeloOnlyStarred = false;
+      const key = "wikelo:" + val;
+      state.openRows.add(key);
+      state.pendingFocusRow = key;
+      renderContent();
+      scrollToPendingRow();
+    }
     else if (act === "wikStep") {
       e.stopPropagation();
       const tid = actEl.getAttribute("data-trade"), idx = actEl.getAttribute("data-idx");
@@ -3486,7 +4155,15 @@
     else if (act === "jumpTrade") navTo("trade", { tradeTab: "commodities", filter: val, pushHistory: true });
     else if (act === "pickHit") {
       const hit = (window.__SC_HITS || [])[Number(actEl.getAttribute("data-idx"))];
-      if (hit) navTo(hit.view, { lootTab: hit.subTab, filter: hit.filter, openRow: hit.rowId });
+      if (hit) navTo(hit.view, {
+        lootTab: hit.subTab,
+        craftTab: hit.view === "crafting" ? "recipes" : undefined,
+        miningTab: hit.view === "mining" ? "ores" : undefined,
+        tradeTab: hit.view === "trade" ? "commodities" : undefined,
+        resetFilters: true,
+        filter: hit.filter,
+        openRow: hit.rowId
+      });
     }
   });
 
@@ -3542,7 +4219,15 @@
       } else if (e.key === "Enter") {
         e.preventDefault();
         const hit = hits[state.gSearchIdx] || hits[0];
-        if (hit) navTo(hit.view, { lootTab: hit.subTab, filter: hit.filter, openRow: hit.rowId });
+        if (hit) navTo(hit.view, {
+          lootTab: hit.subTab,
+          craftTab: hit.view === "crafting" ? "recipes" : undefined,
+          miningTab: hit.view === "mining" ? "ores" : undefined,
+          tradeTab: hit.view === "trade" ? "commodities" : undefined,
+          resetFilters: true,
+          filter: hit.filter,
+          openRow: hit.rowId
+        });
       }
     }
   });

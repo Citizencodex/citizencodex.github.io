@@ -1,7 +1,7 @@
 -- Mirrors the live project's observed starting grants: automatic table exposure OFF
 -- (no SELECT/INSERT/UPDATE/DELETE by default), but TRUNCATE/TRIGGER/REFERENCES granted to anon+authenticated,
 -- function EXECUTE granted by default, no sequence grants.
-create role anon nologin; create role authenticated nologin; create role service_role nologin;
+create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
 create schema auth;
 create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz, raw_app_meta_data jsonb default '{}', raw_user_meta_data jsonb default '{}', created_at timestamptz default now());
 create table auth.identities (id uuid primary key default gen_random_uuid(), user_id uuid references auth.users(id) on delete cascade, provider text, identity_data jsonb, created_at timestamptz default now());

@@ -99,3 +99,25 @@ All personal tables (`profiles`, `user_settings`, `fleet_ships`, `list_items`, `
   - project_activity: SELECT, INSERT.
 - anon: no table privileges (share links via `get_share`). No sequence grants. Default privileges unchanged.
 - T13 checks the exact grant set. `local-test-stubs.sql` mirrors the live starting grants (auto-expose off; TRUNCATE/TRIGGER/REFERENCES by default; no sequence grants). Under it the previous schema fails T7 with `permission denied for table group_projects`, matching live; the new schema passes 13/13 and applies cleanly twice.
+
+## Round 5: RSI Handle Verification & Ship Import Hardening
+- **Write isolation (profiles RSI columns):** `public.profiles` adds `rsi_handle`, `rsi_org_name`, `rsi_org_sid`, `rsi_avatar_url`, and `rsi_verified_at` with CHECK constraints (handle `^[A-Za-z0-9_-]{3,60}$`, avatar URL restricted to `^https://(cdn\.)?robertsspaceindustries\.com/`). Clients have only `SELECT` on `public.profiles`; `save_user_state()` and `import_local_data()` ignore RSI fields; and `private.guard_profile_revision()` rejects any modification to those 5 columns unless `current_user in ('service_role', 'postgres', 'supabase_admin')`.
+- **Verification tables:** `public.rsi_verification_challenges` and `public.rsi_verification_events` have RLS enabled, zero client policies, **zero** grants to `anon`/`authenticated`, and are excluded from `supabase_realtime`. Bio codes are 40-bit CSPRNG (`CODEX-XXXXXXXX`), stored only as SHA-256 hashes, expire after 30 minutes, and are consumed atomically (`where id = $1 and used_at is null and expires_at > now()`) so they are strictly single-use.
+- **Uniqueness & takeover rule:** `idx_profiles_rsi_handle_unique` enforces case-insensitive uniqueness on `lower(rsi_handle) where rsi_handle is not null`. Moving a handle from Account A to Account B happens only inside the Edge Function after Account B completes a fresh live bio code verification.
+- **Privacy enforcement in SQL:** `public.get_group()` masks `rsiHandle`, `rsiOrgName`, and `rsiOrgSid` to `null` for other members whenever `privacy = 'private'`. `public.get_share()` enforces `private`/`group`/`public` access checks and never exposes RSI fields on private profiles to non-owners.
+- **Edge Function (`verify-rsi-handle`) attack surface:**
+  - Caller identity comes strictly from `admin.auth.getUser(jwt)` on the `Authorization: Bearer` header; any `user_id` / `userId` in the JSON body is rejected with HTTP `400`.
+  - Strict `Origin` allowlist: only `https://citizencodex.github.io` by default; `localhost` / `127.0.0.1` require explicit `ALLOW_LOCAL_ORIGINS=true`; all other origins are rejected with HTTP `403`.
+  - Handle regex is validated before any outbound fetch; outbound fetches use an 8s timeout, 512 KB cap, and manual redirect validation locked to `https://robertsspaceindustries.com/` (no SSRF).
+  - Rate limits: 5 `start` and 10 `check` requests per user per hour.
+  - Cloudflare / bot-block / non-citizen HTML detection (HTTP 403/429/503, `cf-mitigated`, challenge markers, missing citizen DOM) returns HTTP `503` and never verifies.
+- **Client-side ship import:** File import accepts `.json` only (2 MB cap). Paste import is plain text only. Every matched ship and every unmatched entry is escaped via `esc()` before rendering; no HTML from files or pasted text is ever injected.
+- **SQL tests:** T14 (write protection & RPC forgery), T15 (case-insensitive unique index & takeover), T16 (30-min expiry & single-use consumption), and T17 (private/group/public privacy in `get_group()` and `get_share()`). All 17 tests (T1–T17) pass on local PostgreSQL 17.
+
+### QC1 Hardening Fixes
+- Replaced `.ilike()` handle takeover with atomic `service_role`-only RPC `public.service_set_rsi_profile()` using exact `lower(rsi_handle) = lower(p_handle)` (eliminates PostgreSQL `_` / `%` wildcard unlinking and unique-index race conditions).
+- Replaced check-then-insert rate limiting with atomic `service_role`-only RPC `public.service_check_rsi_rate_limit()` using `pg_advisory_xact_lock`.
+- Tightened `bioMatchesCodeHash()` to require exact `CODEX-[A-Z0-9]{8}` with non-alphanumeric token boundaries on both sides, and fixed `decodeHtmlEntities()` decimal regex (`/&#(\d+);/g`).
+- Extended `trg_profiles_guard_revision` to `BEFORE INSERT OR UPDATE` so non-`service_role` inserts with RSI fields are also blocked.
+- Wrapped `Deno.serve` handler in `try/catch` (generic JSON 500 with CORS headers) and guarded with `import.meta.main`.
+- Added SQL tests T18–T20 (20/20 pass) and verified full rollback SQL to `schema-r4-1159.sql` (T1–T13 pass).
