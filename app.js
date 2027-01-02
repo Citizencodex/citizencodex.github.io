@@ -291,7 +291,7 @@
 
   // ── Lazy Data Loader & Dynamic Indexes (#9) ──────────────────────────────
   const STATIC_COUNTS = {
-    ships: 308, lootTotal: 4594, craftingTotal: 1721, wikeloTrades: 90, miningOres: 38, tradeCommodities: 128,
+    ships: 307, lootTotal: 4594, craftingTotal: 1721, wikeloTrades: 90, miningOres: 38, tradeCommodities: 128,
     lootTabs: {
       "Materials": 73, "Valuables & Collectibles": 49, "Attachments & Gear": 107,
       "Consumables & Contraband": 141, "Wikelo & Mission": 62, "Weapons": 264,
@@ -1094,10 +1094,49 @@
 
   function toggleFleetShip(shipId) {
     const idx = state.fleet.ships.indexOf(shipId);
-    const ship = SHIP_BY_ID[shipId];
+    const ship = SHIP_BY_ID[shipId] || (removedShip(shipId) ? { full: removedShip(shipId).name } : null);
+    if (idx < 0 && removedShip(shipId)) return;
     if (idx >= 0) { state.fleet.ships.splice(idx, 1); showToast("Removed from Fleet: " + (ship ? ship.full : shipId)); }
     else { state.fleet.ships.push(shipId); showToast("Added to Fleet: " + (ship ? ship.full : shipId)); }
     saveFleet(state.fleet); renderChrome(); renderContent();
+  }
+
+  // Removed catalog ships are retained only for displaying existing users' saved entries.
+  function removedShip(v) {
+    if (!window.SHIPS_DATA || !Array.isArray(window.SHIPS_DATA.removedShips) || v == null) return null;
+    if (typeof v === "object") {
+      const fields=["id","ship_id","shipId","cls","full","ship","model","name","title"];
+      for(const k of fields)if(typeof v[k]==="string"){const hit=removedShip(v[k]);if(hit)return hit;}
+      return null;
+    }
+    let key=String(v).trim().toLowerCase();
+    if(key.startsWith("ship:"))key=key.slice(5);
+    if(!key)return null;
+    return window.SHIPS_DATA.removedShips.find(r=>!SHIP_BY_ID[r.id] &&
+      [r.id,r.cls,r.name,...(r.aliases||[])].some(a=>String(a||"").toLowerCase()===key))||null;
+  }
+  function removedMyListShip(it) {
+    const raw=typeof it==="string"?{id:it,name:it}:(it||{});
+    const id=String(raw.id||raw.key||"");
+    if(/^(ship:|loot:ships?:)/i.test(id))return removedShip(id.split(":").pop());
+    if(id.includes(":"))return null;
+    return removedShip(id)||removedShip(raw.name);
+  }
+  function removedFleetIds(ids) {
+    return Array.isArray(ids)?ids.filter(id=>removedShip(id)):[];
+  }
+  function removedFleetHtml(ids,editable) {
+    const list=removedFleetIds(ids);
+    if(!list.length)return "";
+    const rows=list.map(id=>{
+      const r=removedShip(id),note=editable&&state.fleet.notes&&state.fleet.notes[id];
+      return '<div class="ac-line removed-ship" data-removed-ship="'+esc(r.id)+'">'+
+        '<div class="ac-grow"><strong>'+esc(r.name)+'</strong> <span class="tag">No longer on the site</span>'+
+        (note?'<div class="muted ac-small">'+esc(note)+"</div>":"")+"</div>"+
+        (editable?acBtn("toggleFleet",ico("close")+"Remove",null,"btn-xs",' data-id="'+esc(String(id))+'" aria-label="Remove '+esc(r.name)+'"'):"")+
+        "</div>";
+    }).join("");
+    return '<div class="removed-ships" style="margin-top:10px">'+rows+"</div>";
   }
 
   function getFleetStats() {
@@ -1128,7 +1167,7 @@
     const oreCount = (window.MINING_DATA && window.MINING_DATA.ores && window.MINING_DATA.ores.length) || STATIC_COUNTS.miningOres;
     const tradeCount = (window.TRADE_DATA && window.TRADE_DATA.commodityCount) || STATIC_COUNTS.tradeCommodities;
     const modules = [
-      { view: "ships", icon: "ship", title: "Ships & Vehicles", count: shipCount, desc: "All 308 flyable 5.0 hulls grouped by 60 in-game roles, photos, galleries & Erkul links" },
+      { view: "ships", icon: "ship", title: "Ships & Vehicles", count: shipCount, desc: "All " + (SHIPS.length || STATIC_COUNTS.ships) + " flyable 5.0 hulls grouped by 60 in-game roles, photos, galleries & Erkul links" },
       { view: "loot", icon: "loot", title: "Loot Encyclopedia", count: fmtNum(TOTAL_LOOT), desc: "Every world-lootable item across Stanton, Pyro & Nyx with thumbnails & verdicts" },
       { view: "crafting", icon: "craft", title: "Crafting & Planner", count: fmtNum(craftCount), desc: "All 5.0 blueprints, per-blueprint planner cards & clickable material dropdowns" },
       { view: "wikelo", icon: "wikelo", title: "Wikelo Trades", count: wikCount, desc: "Active contracts, starred checklist, reward ship photos & clickable turn-in materials" },
@@ -1155,13 +1194,13 @@
                 "</div>" +
               "</div>"
             ).join("") +
-          "</div>"
-        : '<div class="panel-box muted">Loading your fleet hangar...</div>')
+          "</div>" + removedFleetHtml(state.fleet.ships,false)
+        : removedFleetHtml(state.fleet.ships,false) || '<div class="panel-box muted">Loading your fleet hangar...</div>')
       : '<div class="panel-box c1-empty-hangar"><div><strong>Active Fleet Hangar</strong><div class="muted" style="margin-top:2px">No ships saved yet. Add ships from Ships &amp; Vehicles or your Profile to track cargo capacity and crew seats.</div></div><div class="sec-actions"><button class="btn-sm active" data-action="nav" data-val="ships">' + ico("ship") + 'Browse Ships</button><button class="btn-sm" data-action="nav" data-val="profile">' + ico("user") + 'Open Profile</button></div></div>';
 
     return secBanner("home", "Alpha 5.0 Tactical Command Database",
       "Unified visual reference for ships, loot verdicts, crafting blueprints, mining modifiers, UEX trade & Wikelo contracts",
-      '<button class="btn-sm active" data-action="nav" data-val="ships">' + ico("ship") + "Browse 308 Ships</button>" +
+      '<button class="btn-sm active" data-action="nav" data-val="ships">' + ico("ship") + "Browse " + (SHIPS.length || STATIC_COUNTS.ships) + " Ships</button>" +
       '<button class="btn-sm" data-action="nav" data-val="mylist">' + ico("list") + "My List (" + listCount + ")</button>" +
       '<button class="btn-sm" data-action="nav" data-val="profile">' + ico("fleet") + "Profile (" + state.fleet.ships.length + (fs.cargo ? " · " + fmtNum(fs.cargo) + " SCU" : "") + ")</button>"
     ) +
@@ -1347,7 +1386,7 @@
   function renderShips() {
     if (!SHIPS.length) {
       ensureData(["ships", "media", "erkul"]).then(loaded => { if (loaded && state.view === "ships") renderContent(); });
-      return secBanner("ships", "Ships & Vehicles", "Loading 308 flyable 5.0 hulls...") + '<div class="empty">Loading ship catalog...</div>';
+      return secBanner("ships", "Ships & Vehicles", "Loading " + STATIC_COUNTS.ships + " flyable 5.0 hulls...") + '<div class="empty">Loading ship catalog...</div>';
     }
     const q = state.shipQuery.trim().toLowerCase();
     // Apply non-role filters first so role chips reflect live filtered counts!
@@ -1527,7 +1566,7 @@
       '<button class="chip-btn ' + (state.shipOnlyOwned ? "active" : "") + '" data-action="toggleShipOwned">Owned</button>' +
       '<span class="result-meta">' + fmtNum(list.length) + " hulls</span>" +
     "</div>" +
-    bodyHtml;
+    bodyHtml + (state.shipOnlyOwned ? removedFleetHtml(state.fleet.ships,false) : "");
   }
 
   function renderMining() {
@@ -2241,6 +2280,11 @@
   };
 
   function resolveMyListItem(raw) {
+    const removed = removedMyListShip(raw);
+    if (removed) {
+      const saved = typeof raw === "string" ? {id:raw,name:raw} : raw;
+      return {raw:saved,rawId:String(saved.id||saved.key||saved.name||""),name:removed.name,category:"Ship",img:null,fbIco:"ship",erkulUrl:null,removed:true,have:Number(saved.have)||0,need:Math.max(1,Number(saved.need)||1)};
+    }
     const it = typeof raw === "string" ? { id: raw, name: raw, category: "", have: 0, need: 1 } : (raw || {});
     const rawId = String(it.id || it.key || it.name || "");
     let prefix = "";
@@ -2320,6 +2364,12 @@
     const items = state.myList.items || [];
     const rowsHtml = items.map((it, idx) => {
       const r = resolveMyListItem(it);
+      if (r.removed) {
+        return '<div class="item-row removed-ship" data-removed-ship="' + esc(removedMyListShip(it).id) + '">' +
+          '<div class="ac-line"><div class="ac-grow"><span class="mylist-item-title">' + esc(r.name) + '</span> <span class="tag">Ship</span> <span class="tag">No longer on the site</span></div>' +
+          '<span class="mono muted">' + r.have + " / " + r.need + "</span>" +
+          '<button class="btn-xs" data-action="removeList" data-idx="' + idx + '" aria-label="Remove ' + esc(r.name) + ' from My List">' + ico("close") + "</button></div></div>";
+      }
       const mKey = "mylist:" + idx + ":" + r.name;
       const mOpen = state.openMats.has(mKey);
       return '<div class="item-row ' + (mOpen ? "open" : "") + '">' +
@@ -2347,6 +2397,7 @@
       let estTotalBuy = 0;
       items.forEach(rawIt => {
         const r = resolveMyListItem(rawIt);
+        if (r.removed) return;
         const it = { id: r.rawId, name: r.name, have: r.have, need: r.need };
         const needMult = Math.max(1, Number(it.need) || 1);
         const idStr = String(it.id || "");
@@ -3390,7 +3441,7 @@
       '<div class="ac-ship-search"><input id="ac-ship-q" type="search" enterkeyhint="done" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" placeholder="Search ships to add: name, maker, role" aria-label="Search ships to add" aria-controls="ac-ship-results" value="'+esc(acShipQ)+'">'+
       '<div id="ac-ship-results" class="ac-ship-results" role="list" aria-live="polite">'+acShipResults(acShipQ)+"</div></div>"+
       '<div id="ac-fleet-import-slot">'+acRenderFleetImport()+'</div>'+
-      (fs.ships.length?'<div class="ac-ship-grid">'+fs.ships.map(s=>acShipCard(s,true)).join("")+"</div>":'<div class="empty">Your fleet is empty. Choose a ship above to add one.</div>'),
+      (fs.ships.length?'<div class="ac-ship-grid">'+fs.ships.map(s=>acShipCard(s,true)).join("")+"</div>":removedFleetIds(state.fleet.ships).length?"":'<div class="empty">Your fleet is empty. Choose a ship above to add one.</div>')+removedFleetHtml(state.fleet.ships,true),
       '<span class="ac-actions"><span class="muted mono">'+fs.count+" ships · "+fmtNum(fs.cargo)+" SCU</span>"+acBtn("acFleetImportToggle",ico("plus")+"Import ships",null,"btn-xs "+(acImp.open?"active":""))+'</span>');
     h+=acRenderRsiSection();
 
@@ -3401,7 +3452,7 @@
     const builds=state.erkulBuilds.map(b=>{
       const s=SHIP_BY_ID[b.shipId];
       return '<div class="ac-line">'+ (s?thumbBox(s.img,s.full,"ac-list-photo","ship",s.mfgCode||"SC"):"")+
-        '<div class="ac-grow"><strong>'+esc(b.name)+'</strong><div class="muted ac-small">'+(s?esc(s.full):"Ship")+"</div></div>"+
+        '<div class="ac-grow"><strong>'+esc(b.name)+'</strong><div class="muted ac-small">'+(s?esc(s.full):removedShip(b.shipId)?esc(removedShip(b.shipId).name)+' <span class="tag">No longer on the site</span>':"Ship")+"</div></div>"+
         '<a class="btn-sm" href="'+esc(b.url)+'" target="_blank" rel="noopener">'+ico("ext")+"Open in Erkul</a>"+
         acBtn("acRemoveBuild",ico("close"),b.id,"btn-xs",' aria-label="Remove '+esc(b.name)+'"')+"</div>";
     }).join("");
@@ -3579,9 +3630,11 @@
     if(acGroupPromptVisible())h+=acGroupSharePrompt();
     h+='<div class="ac-members">'+g.members.map(m=>{
       const ships=acGroupMemberShips(m);
+      const removed=m.hidden?[]:removedFleetIds(m.ships).map(id=>removedShip(id).name+" (No longer on the site)");
+      const memberNames=ships.map(s=>s.full).concat(removed);
       return '<div class="ac-member">'+acAvatar(m.name,m.avatarUrl)+'<div class="ac-grow"><div class="ac-member-name"><strong>'+esc(m.name)+"</strong>"+
         (m.id===g.ownerId?'<span class="tag">Owner</span>':"")+(m.example?'<span class="tag">Example</span>':"")+(m.rsiHandle?acRsiBadgeHtml(m.rsiHandle,m.rsiOrgName,m.rsiOrgSid):"")+"</div>"+
-        '<div class="muted ac-small">'+(m.hidden?"Fleet is private — ships are not shown to the group":ships.length?esc(ships.map(s=>s.full).join(", ")):"No ships")+"</div></div>"+
+        '<div class="muted ac-small">'+(m.hidden?"Fleet is private — ships are not shown to the group":memberNames.length?esc(memberNames.join(", ")):"No ships")+"</div></div>"+
         '<span class="mono ac-small">'+(m.hidden?"—":ships.length+" ships")+"</span></div>";
     }).join("")+"</div>";
     if(state.profile.privacy==="private")h+='<div class="ac-notice" id="ac-own-private">Your fleet is private and is not included in this group. <span>'+acBtn("acPrivacy","Share with group","group","btn-xs")+"</span></div>";
@@ -3593,7 +3646,11 @@
     if(privateCount)h+='<p class="ac-p ac-group-private-count" id="ac-group-private-count"><strong>'+
       (privateCount===1?"1 member's fleet is private":privateCount+" members' fleets are private")+
       "</strong> and "+(privateCount===1?"is":"are")+" not included below. "+(privateCount===1?"That member can":"Each private member can")+" choose to share from Profile &gt; Group.</p>";
-    const unknownCount=SHIPS.length?g.members.reduce((n,m)=>n+(!m.hidden&&Array.isArray(m.ships)?m.ships.filter(id=>!acGroupShip(id)).length:0),0):0;
+    const unknownCount=SHIPS.length?g.members.reduce((n,m)=>n+(!m.hidden&&Array.isArray(m.ships)?m.ships.filter(id=>!acGroupShip(id)&&!removedShip(id)).length:0),0):0;
+    const removedGroup=[];
+    if(SHIPS.length)g.members.forEach(m=>{if(!m.hidden)removedFleetIds(m.ships).forEach(id=>{if(!acGroupShip(id))removedGroup.push({ship:removedShip(id),owner:m});});});
+    if(removedGroup.length)h+='<div class="ac-group-ships removed-ships" id="ac-group-removed">'+removedGroup.map(e=>
+      '<div class="ac-group-ship removed-ship" data-removed-ship="'+esc(e.ship.id)+'"><div class="ac-grow"><strong>'+esc(e.ship.name)+'</strong> <span class="tag">No longer on the site</span><div class="ac-owner">'+acAvatar(e.owner.name,e.owner.avatarUrl,"tiny")+esc(e.owner.name)+"</div></div></div>").join("")+"</div>";
     if(unknownCount)h+='<p class="muted ac-p" id="ac-group-unknown">'+unknownCount+" saved "+(unknownCount===1?"ship was":"ships were")+" not recognized and "+(unknownCount===1?"is":"are")+" not shown.</p>";
     h+='<div class="ac-group-totals mono" id="ac-group-totals">'+
       totals.count+" ships · "+fmtNum(totals.cargo)+" SCU · "+acCrew(totals)+" crew seats · "+g.members.length+" members</div>";
@@ -3622,7 +3679,7 @@
       h+='<section class="panel-box ac-identity">'+acAvatar(s.name,s.avatarUrl,"large")+'<div class="ac-grow"><h2>'+esc(s.name)+'</h2>'+(s.rsiHandle?'<div class="ac-identity-rsi">'+acRsiBadgeHtml(s.rsiHandle,s.rsiOrgName,s.rsiOrgSid)+'</div>':"")+'<div class="muted">Home base: '+esc(b[2]?b[1]+", "+b[2]:b[1])+" · Main system: "+esc(s.mainSystem)+'</div><div class="ac-chips">'+
         (s.loops||[]).map(l=>'<span class="tag">'+esc(l)+"</span>").join("")+"</div></div></section>";
     } else if(s.avatarUrl){}
-    h+=acSection("shared-fleet","Shared Fleet",'<div class="ac-ship-grid">'+ships.map(x=>acShipCard(x,false)).join("")+"</div>",
+    h+=acSection("shared-fleet","Shared Fleet",'<div class="ac-ship-grid">'+ships.map(x=>acShipCard(x,false)).join("")+"</div>"+removedFleetHtml(s.ships,false),
       '<span class="mono muted">'+t.count+" ships · "+fmtNum(t.cargo)+" SCU · "+acCrew(t)+" crew seats</span>");
     return h;
   }
@@ -3787,11 +3844,11 @@
     const str=(v,n=200)=>String(v==null?"":v).slice(0,n);
     const num=(v,def)=>Number.isFinite(Number(v))?Math.max(0,Math.min(999999,Number(v))):def;
     const ships=[...new Set(d.fleet.ships.map(String))];
-    if(ships.some(id=>!SHIP_BY_ID[id]))throw new Error("Invalid import: unknown ship.");
+    if(ships.some(id=>!SHIP_BY_ID[id]&&!removedShip(id)))throw new Error("Invalid import: unknown ship.");
     const builds=d.erkulBuilds.map(b=>{
       const url=acValidErkul(b.url);
       const sid=b.shipId?str(b.shipId):"";
-      if(!url||(sid&&!SHIP_BY_ID[sid]))throw new Error("Invalid import: Erkul build.");
+      if(!url||(sid&&!SHIP_BY_ID[sid]&&!removedShip(sid)))throw new Error("Invalid import: Erkul build.");
       return {id:str(b.id),name:str(b.name,60),shipId:sid,url};
     });
     const notes={};
